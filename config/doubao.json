@@ -1,0 +1,14 @@
+{
+    "ws_connect_config": {
+        "host": "openspeech.bytedance.com",
+        "port": "443",
+        "target": "/api/v3/realtime/dialogue",
+        "headers": {
+            "X-Api-App-ID": "",
+            "X-Api-Access-Key": "",
+            "X-Api-Resource-Id": "",
+            "X-Api-App-Key": "",
+            "X-Api-Connect-Id": ""
+        }
+    }
+}

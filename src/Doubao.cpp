@@ -1,0 +1,446 @@
+/***
+ * @Author: konodoki 1326898804@qq.com
+ * @Date: 2026-03-03 12:28:12
+ * @LastEditors: konodoki 1326898804@qq.com
+ * @LastEditTime: 2026-03-03 12:29:59
+ * @FilePath: /awsome_doubao2/src/Doubao.cpp
+ * @Description:
+ * @
+ * @Copyright (c) 2026 by konodoki, All Rights Reserved.
+ */
+#include "Doubao.hpp"
+#include "AudioDevice.h"
+#include "boost/json/serialize.hpp"
+#include <algorithm>
+#include <cstdint>
+#include <cstdio>
+#include <fstream>
+#include <iostream>
+#include <memory>
+#include <sndfile.h>
+#include <string>
+#include <thread>
+#include <vector>
+namespace konodoki
+{
+/* -------------------------------------------------------------------------- */
+/*                                    会话管理 */
+/* -------------------------------------------------------------------------- */
+DoubaoSession::DoubaoSession(std::string config_json, DoubaoSessionTTSCb tts_cb)
+    : ctx_(ssl::context::tlsv12_client)
+    , ws_(ioc_, ctx_)
+    , tts_cb_(tts_cb)
+{
+    try {
+        std::ifstream ifs(config_json);
+        std::string content((std::istreambuf_iterator<char>(ifs)),
+                            std::istreambuf_iterator<char>());
+        boost::json::value jv = boost::json::parse(content);
+        boost::json::value ws_connect_config = jv.at("ws_connect_config");
+        boost::json::value header = ws_connect_config.at("headers");
+
+        // 解析域名并连接底层 TCP
+        std::string host = ws_connect_config.at("host").as_string().c_str();
+        std::string port = ws_connect_config.at("port").as_string().c_str();
+        std::string target = ws_connect_config.at("target").as_string().c_str();
+        tcp::resolver resolver{ ioc_ };
+        auto const results = resolver.resolve(host, port);
+        beast::get_lowest_layer(ws_).connect(results);
+        if (!SSL_set_tlsext_host_name(ws_.next_layer().native_handle(),
+                                      host.c_str())) {
+            throw boost::system::system_error(
+                static_cast<int>(::ERR_get_error()),
+                boost::asio::error::get_ssl_category());
+        }
+        // SSL 握手
+        ws_.next_layer().handshake(ssl::stream_base::client);
+
+        // 设置 WebSocket 握手时的自定义 Header (关键步骤)
+        struct HeaderDecorator {
+            boost::json::value const &header;
+            std::string &logid;
+
+            // 重载 1：处理发送请求 (Request)
+            void operator()(boost::beast::websocket::request_type &req) const
+            {
+                printf("发送连接请求\r\n");
+
+                req.set("X-Api-App-ID",
+                        header.at("X-Api-App-ID").as_string().c_str());
+                req.set("X-Api-Access-Key",
+                        header.at("X-Api-Access-Key").as_string().c_str());
+                req.set("X-Api-Resource-Id",
+                        header.at("X-Api-Resource-Id").as_string().c_str());
+                req.set("X-Api-App-Key",
+                        header.at("X-Api-App-Key").as_string().c_str());
+                req.set("X-Api-Connect-Id",
+                        header.at("X-Api-Connect-Id").as_string().c_str());
+                req.set(boost::beast::http::field::user_agent,
+                        "BoostBeastClient");
+            }
+
+            // 重载 2：处理接收响应 (Response)
+            void operator()(boost::beast::websocket::response_type &res) const
+            {
+                printf("收到连接响应\r\n");
+                auto it = res.find("X-Tt-Logid");
+                if (it != res.end()) {
+                    logid = std::string(it->value());
+                }
+            }
+        };
+        std::string logid;
+        ws_.set_option(websocket::stream_base::decorator(
+            HeaderDecorator{ header, logid }));
+        // 执行 WebSocket 握手
+        ws_.handshake(host, target);
+        std::cout << "成功连接至火山方舟，LogID: " << logid << std::endl;
+    } catch (std::exception const &e) {
+        std::cerr << "握手失败，错误信息: " << e.what() << std::endl;
+    }
+    ReadLoop();
+}
+void DoubaoSession::run()
+{
+    ioc_.run();
+}
+void DoubaoSession::ReadLoop()
+{
+    ws_.async_read(buffer_, [this](beast::error_code ec,
+                                   std::size_t bytes_transferred) {
+        if (ec) {
+            std::cerr << "连接断开: " << ec.message() << std::endl;
+            return;
+        }
+        // 解析包
+        DoubaoBinaryPacket p = solvePacket(buffer_);
+        // 业务逻辑分发
+        HandlePacket(p);
+        // 继续读取下一帧
+        ReadLoop();
+    });
+}
+void DoubaoSession::HandlePacket(const DoubaoBinaryPacket &p)
+{
+    if (p.header.MessageTypeSpecificFlags != 4) {
+        return;
+    }
+    //回调
+    int event_id = p.option.event;
+    auto it = DOUBAO_EVENT_MAP.find(event_id);
+    std::string event_name = (it != DOUBAO_EVENT_MAP.end()) ? it->second :
+                                                              "未知事件";
+    std::cout << "[收到事件] ID: " << event_id << " | 名称: " << event_name
+              << std::endl;
+    std::cout << p.toString();
+    switch (event_id) {
+    case 150: //会话启动
+    {
+        //提取其中的dialog id
+        try {
+            std::string json_str(p.payload.begin(), p.payload.end());
+            boost::json::value jv = boost::json::parse(json_str);
+            if (jv.is_object()) {
+                auto const &obj = jv.as_object();
+                if (obj.contains("dialog_id")) {
+                    std::string sid =
+                        boost::json::value_to<std::string>(obj.at("dialog_id"));
+                    dialog_id = sid;
+                    std::cout << "Dialog_id ID: " << sid << std::endl;
+                }
+            }
+        } catch (const std::exception &e) {
+            std::cerr << "异常: " << e.what() << std::endl;
+        }
+        break;
+    }
+    case 352: //返回模型生成的音频数据
+    {
+        tts_cb_(p.payload);
+    }
+    }
+}
+void DoubaoSession::StartConnection()
+{
+    //开始连接包
+    DoubaoBinaryPacket start_connection_packet = {
+        .header = { .ProtocolVersion = 0b0001,
+                    .HeaderSize = 0b0001,
+                    .MessageType = 0b0001,
+                    .MessageTypeSpecificFlags = 0b0100,
+                    .SerializationMethod = 0b0001,
+                    .CompressionMethod = 0b0000,
+                    .Reserved = 0 },
+        .option = { .event = 1, .connect_id_size = 0 },
+        .payload_size = 2,
+        .payload = { '{', '}' }
+    };
+    std::vector<uint8_t> bytes = start_connection_packet.toBinary();
+    ws_.write(boost::asio::buffer(bytes));
+}
+void DoubaoSession::FinishConnection()
+{
+    //结束连接包
+    DoubaoBinaryPacket finish_connection_packet = {
+        .header = { .ProtocolVersion = 0b0001,
+                    .HeaderSize = 0b0001,
+                    .MessageType = 0b0001,
+                    .MessageTypeSpecificFlags = 0b0100,
+                    .SerializationMethod = 0b0001,
+                    .CompressionMethod = 0b0000,
+                    .Reserved = 0 },
+        .option = { .event = 2, .connect_id_size = 0 },
+        .payload_size = 2,
+        .payload = { '{', '}' }
+    };
+    std::vector<uint8_t> bytes = finish_connection_packet.toBinary();
+    ws_.write(boost::asio::buffer(bytes));
+}
+void DoubaoSession::StartSession(std::string &config_json)
+{
+    boost::uuids::random_generator gen;
+    boost::uuids::uuid u = gen();
+    session_id = boost::uuids::to_string(u);
+    //开始会话包
+    DoubaoBinaryPacket start_session_packet = {
+        .header = { .ProtocolVersion = 0b0001,
+                    .HeaderSize = 0b0001,
+                    .MessageType = 0b0001,
+                    .MessageTypeSpecificFlags = 0b0100,
+                    .SerializationMethod = 0b0001,
+                    .CompressionMethod = 0b0000,
+                    .Reserved = 0 },
+        .option = { .event = 100 },
+        .payload_size = 0,
+        .payload = {}
+    };
+    // session id
+    start_session_packet.option.session_id.assign(session_id.begin(),
+                                                  session_id.end());
+    start_session_packet.option.session_id_size =
+        static_cast<uint32_t>(start_session_packet.option.session_id.size());
+    //配置
+    start_session_packet.payload.assign(config_json.begin(), config_json.end());
+    start_session_packet.payload_size =
+        static_cast<uint32_t>(start_session_packet.payload.size());
+    std::vector<uint8_t> bytes = start_session_packet.toBinary();
+    ws_.write(boost::asio::buffer(bytes));
+}
+void DoubaoSession::FinishSession()
+{
+    //结束连接包
+    DoubaoBinaryPacket finish_session_packet = { .header = { .ProtocolVersion = 0b0001,
+                                                   .HeaderSize = 0b0001,
+                                                   .MessageType = 0b0001,
+                                                   .MessageTypeSpecificFlags =
+                                                       0b0100,
+                                                   .SerializationMethod =
+                                                       0b0001,
+                                                   .CompressionMethod = 0b0000,
+                                                   .Reserved = 0 },
+                                       .option = {
+                                            .event = 102,
+                                       },
+                                    .payload_size=2,
+                                .payload={'{','}'}};
+    // session id
+    finish_session_packet.option.session_id.assign(session_id.begin(),
+                                                   session_id.end());
+    finish_session_packet.option.session_id_size =
+        static_cast<uint32_t>(finish_session_packet.option.session_id.size());
+    std::vector<uint8_t> bytes = finish_session_packet.toBinary();
+    ws_.write(boost::asio::buffer(bytes));
+}
+void DoubaoSession::SayHello(std::string hello)
+{
+    DoubaoBinaryPacket say_hello_packet = { .header = { .ProtocolVersion = 0b0001,
+                                                .HeaderSize = 0b0001,
+                                                .MessageType = 0b0001,
+                                                .MessageTypeSpecificFlags =
+                                                    0b0100,
+                                                .SerializationMethod =
+                                                    0b0001,
+                                                .CompressionMethod = 0b0000,
+                                                .Reserved = 0 },
+                                    .option = {
+                                        .event = 300,
+                                    },
+                                .payload_size=0,
+                            .payload={}};
+    // session id
+    say_hello_packet.option.session_id.assign(session_id.begin(),
+                                              session_id.end());
+    say_hello_packet.option.session_id_size =
+        static_cast<uint32_t>(say_hello_packet.option.session_id.size());
+    //内容
+    boost::json::value jv = { { "content", hello } };
+    std::string json = boost::json::serialize(jv);
+    say_hello_packet.payload.assign(json.begin(), json.end());
+    say_hello_packet.payload_size =
+        static_cast<uint32_t>(say_hello_packet.payload.size());
+    std::vector<uint8_t> bytes = say_hello_packet.toBinary();
+    ws_.write(boost::asio::buffer(bytes));
+}
+
+DoubaoBinaryPacket DoubaoSession::solvePacket(boost::beast::flat_buffer &data)
+{
+    DoubaoBinaryPacket packet;
+
+    // 辅助函数：安全读取大端序 32 位整数并消耗掉 buffer
+    auto peek_be32 = [&](boost::beast::flat_buffer &b) {
+        auto cp = b.data(); // 获取当前视图
+        const uint8_t *p = static_cast<const uint8_t *>(cp.data());
+        uint32_t val = (p[0] << 24) | (p[1] << 16) | (p[2] << 8) | p[3];
+        return val;
+    };
+    auto read_be32 = [&](boost::beast::flat_buffer &b) {
+        uint32_t val = peek_be32(b);
+        b.consume(4);
+        return val;
+    };
+
+    /* ------------------- 解析 Header (4B) ------------------- */
+    if (data.size() < 4)
+        return packet; // 长度保护
+    const uint8_t *h_ptr = static_cast<const uint8_t *>(data.data().data());
+    packet.header.ProtocolVersion = h_ptr[0] >> 4;
+    packet.header.HeaderSize = h_ptr[0] & 0x0f;
+    packet.header.MessageType = h_ptr[1] >> 4;
+    packet.header.MessageTypeSpecificFlags = h_ptr[1] & 0x0f;
+    packet.header.SerializationMethod = h_ptr[2] >> 4;
+    packet.header.CompressionMethod = h_ptr[2] & 0x0f;
+    packet.header.Reserved = h_ptr[3];
+    data.consume(4);
+
+    /* ----------------- 解析 Optional 字段 ------------------ */
+    // 根据 Specific Flags 确定第一个 4 字节的含义
+    if (data.size() >= 4) {
+        uint32_t first_val = read_be32(data);
+        uint8_t flags = packet.header.MessageTypeSpecificFlags;
+
+        if (flags == 0x0F) { // 15: Error
+            packet.option.sequence = 0;
+            packet.option.code = first_val;
+            packet.option.event = 0;
+        } else if (flags >= 0x00 && flags <= 0x03) { // Sequence 相关
+            packet.option.sequence = first_val;
+            packet.option.code = 0;
+            packet.option.event = 0;
+        } else if (flags == 0x04) { // 4: Event
+            packet.option.sequence = 0;
+            packet.option.code = 0;
+            packet.option.event = first_val;
+        }
+    }
+
+    // 根据文档，如果存在 Event ID，后续可能跟着变长的 ID 字段
+    // 注意：Connect ID 和 Session ID 通常都有自己的 size 字段
+    if (data.size() >= 4) {
+        // 解析变长 ID 的长度
+        uint32_t id_size = peek_be32(data); //这个不一定存在，所以得peek一下
+        if (id_size > 0 && data.size() >= id_size) {
+            std::vector<uint8_t> id_data(id_size);
+            boost::asio::buffer_copy(boost::asio::buffer(id_data), data.data());
+            // 判断是 Connect ID 还是 Session ID (通常根据 Event 类型判断)
+            //  Event 1/2/50/51/52 是 Connect 类，其他是 Session 类
+            if (packet.option.event == 1 || packet.option.event == 2 ||
+                packet.option.event == 50 || packet.option.event == 51 ||
+                packet.option.event == 52) {
+                packet.option.connect_id = std::move(id_data);
+                data.consume(id_size + 4);
+            } else if (packet.option.event != 0) {
+                packet.option.session_id = std::move(id_data);
+                data.consume(id_size + 4);
+            }
+        } else {
+            printf("id长度出错 期待：%d ,实际：%lu\r\n", id_size, data.size());
+        }
+    }
+
+    /* ------------------- 解析 Payload ---------------------- */
+    if (data.size() >= 4) {
+        uint32_t p_size = read_be32(data);
+        packet.payload_size = p_size;
+
+        if (p_size > 0 && data.size() >= p_size) {
+            packet.payload.resize(p_size);
+            boost::asio::buffer_copy(boost::asio::buffer(packet.payload),
+                                     data.data());
+            data.consume(p_size);
+        } else {
+            printf("Payload长度出错 期待：%d ,实际：%lu\r\n", p_size,
+                   data.size());
+        }
+    } else {
+        packet.payload_size = 0;
+    }
+
+    /* ---------------------------- 如果存在错误解析错误字符串打印出来
+     * --------------------------- */
+
+    if (packet.header.MessageType == 15) {
+        std::cout << "请求出错了哦"
+                  << std::string(packet.payload.begin(), packet.payload.end())
+                  << std::endl;
+    }
+
+    return packet;
+};
+/* -------------------------------------------------------------------------- */
+/*                                    豆包主类 */
+/* -------------------------------------------------------------------------- */
+#define SampleRate 16000
+#define FrameSize 320 //20ms
+//注意framesize只支持10ms，20ms，30ms。否则vad失效
+Doubao::Doubao(std::string config_file, std::string session_file)
+    : config_file_path(config_file)
+    , session_file_path(session_file)
+    , sesson(config_file,
+             [this](std::vector<uint8_t> ttsdata) { Tts_Callback(ttsdata); })
+    , audio_guard_()
+    , audio_device_(SampleRate, FrameSize, 20, true,
+                    [this](bool isSpeech, AudioDeviceFrameType *micro,
+                           size_t frameSize) {
+                        Micro_upload(isSpeech, micro, frameSize);
+                    })
+{
+    //打开输出wav文件
+    SF_INFO sfinfo;
+    sfinfo.samplerate = SampleRate;
+    sfinfo.channels = 1;
+    sfinfo.format = SF_FORMAT_WAV | SF_FORMAT_PCM_16;
+    sfinfo.frames = 0;
+    output_sndfile = sf_open("wavs/result.wav", SFM_WRITE, &sfinfo);
+    if (!output_sndfile) {
+        std::cout << "无法创建wav文件" << std::endl;
+    }
+    tts_frame_buf_ = std::shared_ptr<AudioDeviceFrameType[]>(new AudioDeviceFrameType[FrameSize]);
+    sesson.StartConnection();
+    // //加载对话配置文件
+    std::ifstream ifs(session_file);
+    std::string session_content((std::istreambuf_iterator<char>(ifs)),
+                                std::istreambuf_iterator<char>());
+    sesson.StartSession(session_content);
+    sesson.SayHello("你好,我是豆包!");
+    
+}
+void Doubao::Tts_Callback(std::vector<uint8_t> &ttsdata)
+{
+    while (audio_device_.getPlayingSize() > 2* FrameSize) {};
+    audio_device_.write((int16_t *)ttsdata.data(), ttsdata.size()/2);
+}
+void Doubao::Micro_upload(bool isSpeech, AudioDeviceFrameType *micro,
+                          size_t frameSize)
+{
+    sf_write_short(output_sndfile, micro, frameSize);
+}
+void Doubao::Run()
+{
+    sesson.run();
+}
+Doubao::~Doubao()
+{
+    sesson.FinishSession();
+    sesson.FinishConnection();
+}
+}
