@@ -1,0 +1,6 @@
+[submodule "thirdpart/boost"]
+	path = thirdpart/boost
+	url = https://github.com/boostorg/boost.git
+[submodule "thirdpart/portaudio"]
+	path = thirdpart/portaudio
+	url = https://github.com/PortAudio/portaudio.git
