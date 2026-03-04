@@ -302,6 +302,9 @@ void DoubaoSession::HandlePacket(const DoubaoBinaryPacket &p)
     case 450: //首字返回的事件
     {
         std::cout << "[用户开始说话]" << std::endl;
+        if(interrup_speaker_fuc_!=nullptr){
+            interrup_speaker_fuc_();
+        }
         break;
     }
     case 451: //模型识别出用户说话的文本内容
@@ -414,8 +417,10 @@ void DoubaoSession::FinishConnection()
     std::vector<uint8_t> bytes = finish_connection_packet.toBinary();
     ws_.write(boost::asio::buffer(bytes));
 }
-void DoubaoSession::StartSession(boost::json::value &session_jv)
+void DoubaoSession::StartSession(boost::json::value &session_jv,
+                                 std::function<void(void)> interrup_speaker_fuc)
 {
+    interrup_speaker_fuc_ = interrup_speaker_fuc;
     boost::uuids::random_generator gen;
     boost::uuids::uuid u = gen();
     session_id = boost::uuids::to_string(u);
@@ -447,6 +452,7 @@ void DoubaoSession::StartSession(boost::json::value &session_jv)
 }
 void DoubaoSession::FinishSession()
 {
+    interrup_speaker_fuc_ = nullptr;
     //结束连接包
     DoubaoBinaryPacket finish_session_packet = { .header = { .ProtocolVersion = 0b0001,
                                                    .HeaderSize = 0b0001,
@@ -530,7 +536,13 @@ void DoubaoSession::TaskRequest(int16_t *data, size_t size)
     task_request_packet.payload.assign(byte_ptr,
                                        byte_ptr + (size * sizeof(int16_t)));
     std::vector<uint8_t> bytes = task_request_packet.toBinary();
-    ws_.write(boost::asio::buffer(bytes));
+    boost::asio::post(ioc_, [this, bytes]() {
+        beast::error_code ec;
+        ws_.write(boost::asio::buffer(bytes), ec);
+        if (ec) {
+            LOG(ERROR) << "TaskRequest发送失败: " << ec.message();
+        }
+    });
 }
 DoubaoBinaryPacket DoubaoSession::solvePacket(boost::beast::flat_buffer &data)
 {
@@ -685,14 +697,48 @@ Doubao::Doubao(std::string config_file, std::string session_file)
         config_json,
         [this](std::vector<uint8_t> ttsdata) { Tts_Callback(ttsdata); });
     sesson->StartConnection();
-    sesson->StartSession(session_json);
+    sesson->StartSession(session_json, [this]() {
+        {
+            std::lock_guard<std::mutex> lock(queue_mtx_);
+            std::queue<std::vector<AudioDeviceFrameType>> empty;
+            std::swap(play_queue_, empty);
+        }
+    });
+    std::thread([this]() {
+        while (true) {
+            std::vector<AudioDeviceFrameType> buffer;
+            {
+                std::unique_lock<std::mutex> lock(queue_mtx_);
+                queue_cv_.wait(lock, [this] {
+                    return !play_queue_.empty() ;
+                });
+                buffer = std::move(play_queue_.front());
+                play_queue_.pop();
+            }
+            while (audio_device_.getPlayingSize() >  FrameSize) {
+                std::this_thread::sleep_for(
+                    std::chrono::milliseconds(5)); // 休眠避免 CPU 100%
+            }
+            // 写入音频设备
+            audio_device_.write(buffer.data(), buffer.size());
+        }
+    }).detach();
 }
 void Doubao::Tts_Callback(std::vector<uint8_t> &ttsdata)
 {
     std::vector<uint8_t> tts_16k = downsample(sample_conver_rate, ttsdata);
-    while (audio_device_.getPlayingSize() > 2 * FrameSize) {
-    };
-    audio_device_.write((int16_t *)tts_16k.data(), tts_16k.size() / 2);
+    std::vector<AudioDeviceFrameType> buffer;
+    buffer.resize(tts_16k.size() / 2);
+    memcpy(buffer.data(), tts_16k.data(), tts_16k.size());
+    {
+        std::lock_guard<std::mutex> lock(queue_mtx_);
+        play_queue_.push(std::move(buffer));
+    }
+    queue_cv_.notify_one();
+    // std::vector<uint8_t> tts_16k = downsample(sample_conver_rate, ttsdata);
+    // while (audio_device_.getPlayingSize() > 2 * FrameSize) {
+    // };
+    // audio_device_.write((int16_t *)tts_16k.data(), tts_16k.size() / 2);
 }
 void Doubao::Micro_upload(bool isSpeech, AudioDeviceFrameType *micro,
                           size_t frameSize)

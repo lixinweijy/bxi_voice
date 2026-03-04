@@ -71,6 +71,9 @@
 #include <vector>
 #include <functional>
 #include <ng-log/logging.h>
+#include <queue>
+#include <mutex>
+#include <condition_variable>
 namespace konodoki
 {
 /* -------------------------------------------------------------------------- */
@@ -416,6 +419,7 @@ private:
     std::stringstream ASR_stream_;
     std::stringstream ChatResponse_stream_;
     int64_t in_text_token_sum,in_audio_token_sum,out_text_token_sum,out_audio_token_sum,cached_text_token_sum;
+    std::function<void(void)> interrup_speaker_fuc_;
 public:
     DoubaoSession(boost::json::value &config_jv, DoubaoSessionTTSCb tts_cb_);
     void run();
@@ -423,7 +427,7 @@ public:
     std::string getUsage();
     void StartConnection();
     void FinishConnection();
-    void StartSession(boost::json::value &session_jv);
+    void StartSession(boost::json::value &session_jv,std::function<void(void)> interrup_speaker_fuc);
     void FinishSession();
     void SayHello(std::string hello);
     void TaskRequest(int16_t *data,size_t size);
@@ -469,6 +473,10 @@ private:
     PortAudioGuard audio_guard_; //必须在AudioDevice前面！！！！！！！
     AudioDevice audio_device_;
     float sample_conver_rate;//服务器与本地samplerate转换
+    //音频缓存队列
+    std::queue<std::vector<AudioDeviceFrameType>> play_queue_;
+    std::mutex queue_mtx_;
+    std::condition_variable queue_cv_;
     void Tts_Callback(std::vector<uint8_t> &ttsdata);
     void Micro_upload(bool isSpeech, AudioDeviceFrameType *micro,
                       size_t frameSize);
