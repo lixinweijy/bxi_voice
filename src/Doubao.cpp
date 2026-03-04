@@ -646,7 +646,7 @@ Doubao::Doubao(std::string config_file, std::string session_file)
     : config_file_path(config_file)
     , session_file_path(session_file)
     , audio_guard_()
-    , audio_device_(SampleRate, FrameSize, 20, true,
+    , audio_device_(SampleRate, FrameSize, -1, true,
                     [this](bool isSpeech, AudioDeviceFrameType *micro,
                            size_t frameSize) {
                         Micro_upload(isSpeech, micro, frameSize);
@@ -700,7 +700,6 @@ void Doubao::Micro_upload(bool isSpeech, AudioDeviceFrameType *micro,
     static int not_speech_cnt = 0;
     if (sesson == nullptr)
         return;
-    sf_write_short(output_sndfile, micro, frameSize);
     if (isSpeech) {
         not_speech_cnt = 0;
     } else {
@@ -709,6 +708,7 @@ void Doubao::Micro_upload(bool isSpeech, AudioDeviceFrameType *micro,
     if (not_speech_cnt < 150) {
         //说话时
         //没说话时发送50包静音
+        sf_write_short(output_sndfile, micro, frameSize);
         sesson->TaskRequest(micro, frameSize);
     }
 }

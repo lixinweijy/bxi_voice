@@ -62,7 +62,7 @@ class AudioDevice {
 private:
     const int _SampleRate;
     const int _FrameSize;
-    const int _DelayMs;
+    int _DelayMs;
     PaStream *stream;
     static int paCallback(const void *inputBuffer, void *outputBuffer,
                           unsigned long framesPerBuffer,
