@@ -2,4 +2,6 @@
 build/
 logs/*
 wavs/*
+!logs/.gitkeep
+!wavs/.gitkeep
 awsome_release/
