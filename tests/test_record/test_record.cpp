@@ -1,3 +1,13 @@
+/*** 
+ * @Author: konodoki 1326898804@qq.com
+ * @Date: 2026-03-02 13:04:22
+ * @LastEditors: konodoki 1326898804@qq.com
+ * @LastEditTime: 2026-03-04 14:42:43
+ * @FilePath: /awsome_doubao2/tests/test_record/test_record.cpp
+ * @Description: 
+ * @
+ * @Copyright (c) 2026 by konodoki, All Rights Reserved. 
+ */
 #include "iostream"
 #include "portaudio.h"
 #include <chrono>

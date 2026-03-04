@@ -18,6 +18,7 @@
 #include <iostream>
 #include <memory>
 #include <sndfile.h>
+#include <sstream>
 #include <string>
 #include <thread>
 #include <vector>
@@ -99,9 +100,39 @@ DoubaoSession::DoubaoSession(boost::json::value &config_jv,
     }
     ReadLoop();
 }
+std::string DoubaoSession::getUsage()
+{
+    std::stringstream ss;
+    ss << std::endl
+       << "[消耗统计]" << std::endl
+       << "输入: 文本(" << in_text_token_sum << ") 音频(" << in_audio_token_sum
+       << ")" << std::endl
+       << "输出: 文本(" << out_text_token_sum << ") 音频("
+       << out_audio_token_sum << ")" << std::endl
+       << "总共消耗Tokens:"
+       << in_text_token_sum + in_audio_token_sum + out_text_token_sum +
+              out_audio_token_sum
+       << std::endl;
+    ss << "缓存命中: " << cached_text_token_sum;
+    return ss.str();
+}
 void DoubaoSession::run()
 {
-    ioc_.run();
+    try {
+        ioc_.run();
+    } catch (const std::exception &e) {
+        LOG(ERROR) << "IO 上下文运行异常: " << e.what();
+    }
+}
+void DoubaoSession::stop()
+{
+    beast::error_code ec;
+    ws_.close(websocket::close_code::normal, ec);
+    if (ec) {
+        LOG(ERROR) << "WebSocket 关闭失败: " << ec.message();
+    }
+    ws_.next_layer().next_layer().socket().close(ec);
+    ioc_.stop();
 }
 void DoubaoSession::ReadLoop()
 {
@@ -180,23 +211,33 @@ void DoubaoSession::HandlePacket(const DoubaoBinaryPacket &p)
                 int64_t in_audio = get_val("input_audio_tokens");
                 int64_t out_text = get_val("output_text_tokens");
                 int64_t out_audio = get_val("output_audio_tokens");
+                in_text_token_sum += in_text;
+                in_audio_token_sum += in_audio;
+                out_text_token_sum += out_text;
+                out_audio_token_sum += out_audio;
                 LOG(INFO) << std::endl
                           << "[消耗统计]" << std::endl
                           << "输入: 文本(" << in_text << ") 音频(" << in_audio
                           << ")" << std::endl
-                          << "输出: 文本(" << out_text << ") 音频("
-                          << out_audio << ")";
+                          << "输出: 文本(" << out_text << ") 音频(" << out_audio
+                          << ")" << std::endl
+                          << "总共消耗Tokens:"
+                          << in_text + in_audio + out_text + out_audio;
                 std::cout << std::endl
                           << "[消耗统计]" << std::endl
                           << "输入: 文本(" << in_text << ") 音频(" << in_audio
                           << ")" << std::endl
-                          << "输出: 文本(" << out_text << ") 音频("
-                          << out_audio << ")"<< std::endl;
+                          << "输出: 文本(" << out_text << ") 音频(" << out_audio
+                          << ")" << std::endl
+                          << "总共消耗Tokens:"
+                          << in_text + in_audio + out_text + out_audio
+                          << std::endl;
                 // 缓存命中可视化
                 if (usage.contains("cached_text_tokens")) {
-                    LOG(INFO)
-                        << "缓存命中: " << get_val("cached_text_tokens");
-                    std::cout << "缓存命中: " << get_val("cached_text_tokens")<< std::endl;
+                    int64_t cache = get_val("cached_text_tokens");
+                    LOG(INFO) << "缓存命中: " << cache;
+                    std::cout << "缓存命中: " << cache << std::endl;
+                    cached_text_token_sum += cache;
                 }
             }
         } catch (const std::exception &e) {
@@ -431,6 +472,8 @@ void DoubaoSession::FinishSession()
 }
 void DoubaoSession::SayHello(std::string hello)
 {
+    if (!session_started_)
+        return;
     DoubaoBinaryPacket say_hello_packet = { .header = { .ProtocolVersion = 0b0001,
                                                 .HeaderSize = 0b0001,
                                                 .MessageType = 0b0001,
@@ -643,7 +686,6 @@ Doubao::Doubao(std::string config_file, std::string session_file)
         [this](std::vector<uint8_t> ttsdata) { Tts_Callback(ttsdata); });
     sesson->StartConnection();
     sesson->StartSession(session_json);
-    sesson->SayHello("你好,我是豆包!");
 }
 void Doubao::Tts_Callback(std::vector<uint8_t> &ttsdata)
 {
@@ -664,7 +706,7 @@ void Doubao::Micro_upload(bool isSpeech, AudioDeviceFrameType *micro,
     } else {
         not_speech_cnt++;
     }
-    if (not_speech_cnt < 50) {
+    if (not_speech_cnt < 150) {
         //说话时
         //没说话时发送50包静音
         sesson->TaskRequest(micro, frameSize);
@@ -673,6 +715,12 @@ void Doubao::Micro_upload(bool isSpeech, AudioDeviceFrameType *micro,
 void Doubao::Run()
 {
     sesson->run();
+}
+void Doubao::Stop()
+{
+    sesson->FinishSession();
+    sesson->FinishConnection();
+    sesson->stop();
 }
 Doubao::~Doubao()
 {

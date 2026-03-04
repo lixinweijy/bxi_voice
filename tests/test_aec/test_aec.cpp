@@ -1,3 +1,13 @@
+/*** 
+ * @Author: konodoki 1326898804@qq.com
+ * @Date: 2026-03-02 19:03:31
+ * @LastEditors: konodoki 1326898804@qq.com
+ * @LastEditTime: 2026-03-04 14:42:36
+ * @FilePath: /awsome_doubao2/tests/test_aec/test_aec.cpp
+ * @Description: 
+ * @
+ * @Copyright (c) 2026 by konodoki, All Rights Reserved. 
+ */
 #include "iostream"
 #include "sndfile.h"
 #include "AudioDevice.h"

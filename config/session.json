@@ -21,14 +21,6 @@
           "city": "上海"
         },
         "dialog_context":[
-           {
-            "role": "user",
-            "text": "我想吃屎"
-           },
-            {
-            "role": "assistant",
-            "text": "不允许"
-           }
         ],
         "extra" : {
             "strict_audit": false,
