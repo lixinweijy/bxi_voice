@@ -1,5 +1,5 @@
 .cache/
 build/
-logs/
-wavs/
+logs/*
+wavs/*
 awsome_release/
