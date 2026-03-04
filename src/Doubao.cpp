@@ -302,8 +302,17 @@ void DoubaoSession::HandlePacket(const DoubaoBinaryPacket &p)
     case 450: //首字返回的事件
     {
         std::cout << "[用户开始说话]" << std::endl;
-        if(interrup_speaker_fuc_!=nullptr){
+        if (interrup_speaker_fuc_ != nullptr) {
             interrup_speaker_fuc_();
+        }
+        if (ChatResponse_stream_.str().size() > 0) {
+            LOG(INFO) << std::endl
+                      << "[模型回复]" << std::endl
+                      << ChatResponse_stream_.str() << std::endl;
+            std::cout << "\n"
+                      << "[模型回复]" << std::endl
+                      << ChatResponse_stream_.str() << std::endl;
+            std::stringstream().swap(ChatResponse_stream_);
         }
         break;
     }
@@ -709,15 +718,11 @@ Doubao::Doubao(std::string config_file, std::string session_file)
             std::vector<AudioDeviceFrameType> buffer;
             {
                 std::unique_lock<std::mutex> lock(queue_mtx_);
-                queue_cv_.wait(lock, [this] {
-                    return !play_queue_.empty() ;
-                });
+                queue_cv_.wait(lock, [this] { return !play_queue_.empty(); });
                 buffer = std::move(play_queue_.front());
                 play_queue_.pop();
             }
-            while (audio_device_.getPlayingSize() >  FrameSize) {
-                std::this_thread::sleep_for(
-                    std::chrono::milliseconds(5)); // 休眠避免 CPU 100%
+            while (audio_device_.getPlayingSize() > FrameSize) {
             }
             // 写入音频设备
             audio_device_.write(buffer.data(), buffer.size());

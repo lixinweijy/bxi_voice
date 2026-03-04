@@ -40,7 +40,8 @@ AudioDevice::AudioDevice(int SampleRate, int FrameSize, int DelayMs,
                micro->defaultLowInputLatency + speaker->defaultLowOutputLatency,
                micro->defaultHighInputLatency +
                    speaker->defaultHighOutputLatency);
-        _DelayMs = (micro->defaultLowInputLatency + speaker->defaultLowOutputLatency)*1000;
+        _DelayMs = (micro->defaultLowInputLatency + speaker->defaultLowOutputLatency+micro->defaultHighInputLatency +
+                   speaker->defaultHighOutputLatency)*1000/2;
     }
     //创建音频流
     PaStream *stream;
