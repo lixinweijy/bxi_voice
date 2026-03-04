@@ -4,7 +4,7 @@
         "audio_config": {
             "channel": 1,
             "format": "pcm_s16le",
-            "sample_rate": 16000
+            "sample_rate": 24000
         }
     },
     "asr": {
@@ -38,7 +38,7 @@
             "volc_websearch_api_key": "",
             "volc_websearch_result_count": 1,
             "volc_websearch_no_result_message": "我去了，我搜不到啊",
-            "input_mod": "audio",
+            "input_mod": "keep_alive",
             "enable_music": false,
             "enable_loudness_norm": true,
             "enable_conversation_truncate": true,

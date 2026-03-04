@@ -4,3 +4,6 @@
 [submodule "thirdpart/portaudio"]
 	path = thirdpart/portaudio
 	url = https://github.com/PortAudio/portaudio.git
+[submodule "thirdpart/ng-log"]
+	path = thirdpart/ng-log
+	url = https://github.com/ng-log/ng-log.git

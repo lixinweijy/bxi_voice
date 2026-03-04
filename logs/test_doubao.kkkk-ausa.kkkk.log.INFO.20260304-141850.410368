@@ -1,0 +1,3434 @@
+Log file created at: 2026/03/04 14:18:50
+Running on machine: kkkk-ausa
+Running duration (h:mm:ss): 0:00:00
+Log line format: [IWEF]yyyymmdd hh:mm:ss.uuuuuu threadid file:line] msg
+I20260304 14:18:50.844324 140118248333184 Doubao.cpp:96] 成功连接至火山方舟，LogID: 
+I20260304 14:18:50.882034 140118248333184 Doubao.cpp:132] 
+[收到事件] ID: 50 | 名称: 连接已建立 (ConnectionStarted)
+I20260304 14:18:50.882055 140118248333184 Doubao.cpp:134] 
+[DoubaoHeader] 
+Ver: 1, HeaderSize: 1, Type: 9, SpecificFlags: 4, Serial: JSON, Compress: None
+[Option] 
+Code: 0, Seq: 0, Event: 50
+ConnectID(36): 00 00 00 24 64 31 64 63 64 39 39 39 2d 39 61 39 65 2d 34 65 64 36 2d 62 32 32 37 2d 38 36 34 39 65 39 34 36 
+SessionID(0): None
+Payload(2)：7b 7d 
+W20260304 14:18:50.882077 140118248333184 Doubao.cpp:333] 
+[未处理的事件] ID: 50 | 名称: 连接已建立 (ConnectionStarted)
+I20260304 14:18:51.170490 140118248333184 Doubao.cpp:132] 
+[收到事件] ID: 150 | 名称: 会话已启动 (SessionStarted)
+I20260304 14:18:51.170508 140118248333184 Doubao.cpp:134] 
+[DoubaoHeader] 
+Ver: 1, HeaderSize: 1, Type: 9, SpecificFlags: 4, Serial: JSON, Compress: None
+[Option] 
+Code: 0, Seq: 0, Event: 150
+ConnectID(0): None
+SessionID(36): 00 00 00 24 33 32 63 39 39 32 37 64 2d 38 34 32 63 2d 34 38 36 30 2d 61 38 39 61 2d 65 61 31 36 32 65 66 32 
+Payload(52)：7b 22 64 69 61 6c 6f 67 5f 69 64 22 3a 22 36 33 35 37 62 31 33 34 2d 30 63 30 66 
+I20260304 14:18:51.170584 140118248333184 Doubao.cpp:149] Dialog_id ID: 6357b134-0c0f-4f1e-bc25-e5539c94909c
+I20260304 14:18:51.253908 140118248333184 Doubao.cpp:132] 
+[收到事件] ID: 350 | 名称: 语音合成起始 (TTSSentenceStart)
+I20260304 14:18:51.253926 140118248333184 Doubao.cpp:134] 
+[DoubaoHeader] 
+Ver: 1, HeaderSize: 1, Type: 9, SpecificFlags: 4, Serial: JSON, Compress: None
+[Option] 
+Code: 0, Seq: 0, Event: 350
+ConnectID(0): None
+SessionID(36): 00 00 00 24 33 32 63 39 39 32 37 64 2d 38 34 32 63 2d 34 38 36 30 2d 61 38 39 61 2d 65 61 31 36 32 65 66 32 
+Payload(934)：7b 22 65 6e 61 62 6c 65 5f 76 33 5f 6c 6f 75 64 6e 65 73 73 5f 62 61 6c 61 6e 63 
+I20260304 14:18:51.254100 140118248333184 Doubao.cpp:240] [合成音频开始]
+客户文本合成: 你好,我是豆包!
+I20260304 14:18:51.830691 140118248333184 Doubao.cpp:132] 
+[收到事件] ID: 352 | 名称: 语音音频数据 (TTSResponse)
+I20260304 14:18:51.830709 140118248333184 Doubao.cpp:134] 
+[DoubaoHeader] 
+Ver: 1, HeaderSize: 1, Type: 11, SpecificFlags: 4, Serial: Binary, Compress: None
+[Option] 
+Code: 0, Seq: 0, Event: 352
+ConnectID(0): None
+SessionID(36): 00 00 00 24 33 32 63 39 39 32 37 64 2d 38 34 32 63 2d 34 38 36 30 2d 61 38 39 61 2d 65 61 31 36 32 65 66 32 
+Payload(960)：45 00 47 00 3f 00 41 00 43 00 51 00 49 00 4b 00 47 00 49 00 49 00 4b 00 4d 00 49 
+I20260304 14:18:51.833633 140118248333184 Doubao.cpp:132] 
+[收到事件] ID: 352 | 名称: 语音音频数据 (TTSResponse)
+I20260304 14:18:51.833639 140118248333184 Doubao.cpp:134] 
+[DoubaoHeader] 
+Ver: 1, HeaderSize: 1, Type: 11, SpecificFlags: 4, Serial: Binary, Compress: None
+[Option] 
+Code: 0, Seq: 0, Event: 352
+ConnectID(0): None
+SessionID(36): 00 00 00 24 33 32 63 39 39 32 37 64 2d 38 34 32 63 2d 34 38 36 30 2d 61 38 39 61 2d 65 61 31 36 32 65 66 32 
+Payload(960)：05 00 03 00 03 00 01 00 05 00 03 00 03 00 03 00 05 00 01 00 05 00 03 00 03 00 01 
+I20260304 14:18:51.833703 140118248333184 Doubao.cpp:132] 
+[收到事件] ID: 352 | 名称: 语音音频数据 (TTSResponse)
+I20260304 14:18:51.833706 140118248333184 Doubao.cpp:134] 
+[DoubaoHeader] 
+Ver: 1, HeaderSize: 1, Type: 11, SpecificFlags: 4, Serial: Binary, Compress: None
+[Option] 
+Code: 0, Seq: 0, Event: 352
+ConnectID(0): None
+SessionID(36): 00 00 00 24 33 32 63 39 39 32 37 64 2d 38 34 32 63 2d 34 38 36 30 2d 61 38 39 61 2d 65 61 31 36 32 65 66 32 
+Payload(960)：1d 00 21 00 1d 00 1f 00 1b 00 1d 00 1d 00 1f 00 1f 00 1d 00 1f 00 1f 00 1d 00 1f 
+I20260304 14:18:51.833724 140118248333184 Doubao.cpp:132] 
+[收到事件] ID: 352 | 名称: 语音音频数据 (TTSResponse)
+I20260304 14:18:51.833726 140118248333184 Doubao.cpp:134] 
+[DoubaoHeader] 
+Ver: 1, HeaderSize: 1, Type: 11, SpecificFlags: 4, Serial: Binary, Compress: None
+[Option] 
+Code: 0, Seq: 0, Event: 352
+ConnectID(0): None
+SessionID(36): 00 00 00 24 33 32 63 39 39 32 37 64 2d 38 34 32 63 2d 34 38 36 30 2d 61 38 39 61 2d 65 61 31 36 32 65 66 32 
+Payload(960)：87 00 87 00 87 00 87 00 89 00 87 00 89 00 89 00 8b 00 87 00 8b 00 8b 00 89 00 8b 
+I20260304 14:18:51.837022 140118248333184 Doubao.cpp:132] 
+[收到事件] ID: 352 | 名称: 语音音频数据 (TTSResponse)
+I20260304 14:18:51.837025 140118248333184 Doubao.cpp:134] 
+[DoubaoHeader] 
+Ver: 1, HeaderSize: 1, Type: 11, SpecificFlags: 4, Serial: Binary, Compress: None
+[Option] 
+Code: 0, Seq: 0, Event: 352
+ConnectID(0): None
+SessionID(36): 00 00 00 24 33 32 63 39 39 32 37 64 2d 38 34 32 63 2d 34 38 36 30 2d 61 38 39 61 2d 65 61 31 36 32 65 66 32 
+Payload(960)：9d 00 99 00 99 00 9b 00 99 00 9b 00 99 00 99 00 9b 00 99 00 99 00 9b 00 9b 00 99 
+I20260304 14:18:51.867316 140118248333184 Doubao.cpp:132] 
+[收到事件] ID: 352 | 名称: 语音音频数据 (TTSResponse)
+I20260304 14:18:51.867332 140118248333184 Doubao.cpp:134] 
+[DoubaoHeader] 
+Ver: 1, HeaderSize: 1, Type: 11, SpecificFlags: 4, Serial: Binary, Compress: None
+[Option] 
+Code: 0, Seq: 0, Event: 352
+ConnectID(0): None
+SessionID(36): 00 00 00 24 33 32 63 39 39 32 37 64 2d 38 34 32 63 2d 34 38 36 30 2d 61 38 39 61 2d 65 61 31 36 32 65 66 32 
+Payload(960)：4d 00 4d 00 4f 00 4d 00 4d 00 4d 00 4b 00 4b 00 4d 00 4b 00 4d 00 4b 00 4b 00 4b 
+I20260304 14:18:51.887566 140118248333184 Doubao.cpp:132] 
+[收到事件] ID: 352 | 名称: 语音音频数据 (TTSResponse)
+I20260304 14:18:51.887576 140118248333184 Doubao.cpp:134] 
+[DoubaoHeader] 
+Ver: 1, HeaderSize: 1, Type: 11, SpecificFlags: 4, Serial: Binary, Compress: None
+[Option] 
+Code: 0, Seq: 0, Event: 352
+ConnectID(0): None
+SessionID(36): 00 00 00 24 33 32 63 39 39 32 37 64 2d 38 34 32 63 2d 34 38 36 30 2d 61 38 39 61 2d 65 61 31 36 32 65 66 32 
+Payload(960)：39 00 3b 00 3b 00 39 00 3b 00 3b 00 39 00 37 00 39 00 3b 00 3d 00 3b 00 39 00 39 
+I20260304 14:18:51.909310 140118248333184 Doubao.cpp:132] 
+[收到事件] ID: 352 | 名称: 语音音频数据 (TTSResponse)
+I20260304 14:18:51.909318 140118248333184 Doubao.cpp:134] 
+[DoubaoHeader] 
+Ver: 1, HeaderSize: 1, Type: 11, SpecificFlags: 4, Serial: Binary, Compress: None
+[Option] 
+Code: 0, Seq: 0, Event: 352
+ConnectID(0): None
+SessionID(36): 00 00 00 24 33 32 63 39 39 32 37 64 2d 38 34 32 63 2d 34 38 36 30 2d 61 38 39 61 2d 65 61 31 36 32 65 66 32 
+Payload(960)：23 00 21 00 23 00 21 00 21 00 21 00 21 00 1f 00 21 00 21 00 21 00 1f 00 1f 00 1d 
+I20260304 14:18:51.937018 140118248333184 Doubao.cpp:132] 
+[收到事件] ID: 352 | 名称: 语音音频数据 (TTSResponse)
+I20260304 14:18:51.937025 140118248333184 Doubao.cpp:134] 
+[DoubaoHeader] 
+Ver: 1, HeaderSize: 1, Type: 11, SpecificFlags: 4, Serial: Binary, Compress: None
+[Option] 
+Code: 0, Seq: 0, Event: 352
+ConnectID(0): None
+SessionID(36): 00 00 00 24 33 32 63 39 39 32 37 64 2d 38 34 32 63 2d 34 38 36 30 2d 61 38 39 61 2d 65 61 31 36 32 65 66 32 
+Payload(960)：f7 ff f7 ff f9 ff f9 ff f9 ff f7 ff f7 ff f9 ff f9 ff f5 ff f9 ff f9 ff f7 ff f7 
+I20260304 14:18:51.956513 140118248333184 Doubao.cpp:132] 
+[收到事件] ID: 352 | 名称: 语音音频数据 (TTSResponse)
+I20260304 14:18:51.956516 140118248333184 Doubao.cpp:134] 
+[DoubaoHeader] 
+Ver: 1, HeaderSize: 1, Type: 11, SpecificFlags: 4, Serial: Binary, Compress: None
+[Option] 
+Code: 0, Seq: 0, Event: 352
+ConnectID(0): None
+SessionID(36): 00 00 00 24 33 32 63 39 39 32 37 64 2d 38 34 32 63 2d 34 38 36 30 2d 61 38 39 61 2d 65 61 31 36 32 65 66 32 
+Payload(960)：07 00 07 00 07 00 07 00 07 00 09 00 09 00 09 00 07 00 07 00 07 00 07 00 09 00 07 
+I20260304 14:18:51.956538 140118248333184 Doubao.cpp:132] 
+[收到事件] ID: 352 | 名称: 语音音频数据 (TTSResponse)
+I20260304 14:18:51.956540 140118248333184 Doubao.cpp:134] 
+[DoubaoHeader] 
+Ver: 1, HeaderSize: 1, Type: 11, SpecificFlags: 4, Serial: Binary, Compress: None
+[Option] 
+Code: 0, Seq: 0, Event: 352
+ConnectID(0): None
+SessionID(36): 00 00 00 24 33 32 63 39 39 32 37 64 2d 38 34 32 63 2d 34 38 36 30 2d 61 38 39 61 2d 65 61 31 36 32 65 66 32 
+Payload(960)：1f 00 1f 00 1f 00 1f 00 21 00 1f 00 1f 00 1f 00 1f 00 1d 00 1f 00 1f 00 21 00 1f 
+I20260304 14:18:51.978238 140118248333184 Doubao.cpp:132] 
+[收到事件] ID: 352 | 名称: 语音音频数据 (TTSResponse)
+I20260304 14:18:51.978259 140118248333184 Doubao.cpp:134] 
+[DoubaoHeader] 
+Ver: 1, HeaderSize: 1, Type: 11, SpecificFlags: 4, Serial: Binary, Compress: None
+[Option] 
+Code: 0, Seq: 0, Event: 352
+ConnectID(0): None
+SessionID(36): 00 00 00 24 33 32 63 39 39 32 37 64 2d 38 34 32 63 2d 34 38 36 30 2d 61 38 39 61 2d 65 61 31 36 32 65 66 32 
+Payload(960)：09 00 09 00 0b 00 0b 00 0b 00 09 00 09 00 0b 00 0b 00 0b 00 0b 00 0b 00 09 00 09 
+I20260304 14:18:51.996731 140118248333184 Doubao.cpp:132] 
+[收到事件] ID: 352 | 名称: 语音音频数据 (TTSResponse)
+I20260304 14:18:51.996736 140118248333184 Doubao.cpp:134] 
+[DoubaoHeader] 
+Ver: 1, HeaderSize: 1, Type: 11, SpecificFlags: 4, Serial: Binary, Compress: None
+[Option] 
+Code: 0, Seq: 0, Event: 352
+ConnectID(0): None
+SessionID(36): 00 00 00 24 33 32 63 39 39 32 37 64 2d 38 34 32 63 2d 34 38 36 30 2d 61 38 39 61 2d 65 61 31 36 32 65 66 32 
+Payload(960)：05 00 05 00 05 00 05 00 05 00 03 00 01 00 03 00 03 00 05 00 05 00 03 00 05 00 05 
+I20260304 14:18:52.018452 140118248333184 Doubao.cpp:132] 
+[收到事件] ID: 352 | 名称: 语音音频数据 (TTSResponse)
+I20260304 14:18:52.018455 140118248333184 Doubao.cpp:134] 
+[DoubaoHeader] 
+Ver: 1, HeaderSize: 1, Type: 11, SpecificFlags: 4, Serial: Binary, Compress: None
+[Option] 
+Code: 0, Seq: 0, Event: 352
+ConnectID(0): None
+SessionID(36): 00 00 00 24 33 32 63 39 39 32 37 64 2d 38 34 32 63 2d 34 38 36 30 2d 61 38 39 61 2d 65 61 31 36 32 65 66 32 
+Payload(960)：ff ff fd ff ff ff ff ff fd ff ff ff fb ff fb ff fd ff ff ff ff ff ff ff ff ff fb 
+I20260304 14:18:52.036905 140118248333184 Doubao.cpp:132] 
+[收到事件] ID: 352 | 名称: 语音音频数据 (TTSResponse)
+I20260304 14:18:52.036908 140118248333184 Doubao.cpp:134] 
+[DoubaoHeader] 
+Ver: 1, HeaderSize: 1, Type: 11, SpecificFlags: 4, Serial: Binary, Compress: None
+[Option] 
+Code: 0, Seq: 0, Event: 352
+ConnectID(0): None
+SessionID(36): 00 00 00 24 33 32 63 39 39 32 37 64 2d 38 34 32 63 2d 34 38 36 30 2d 61 38 39 61 2d 65 61 31 36 32 65 66 32 
+Payload(960)：fb ff f7 ff fb ff f7 ff f9 ff fd ff fd ff f9 ff ff ff ff ff fd ff ff ff fd ff f9 
+I20260304 14:18:52.057022 140118248333184 Doubao.cpp:132] 
+[收到事件] ID: 352 | 名称: 语音音频数据 (TTSResponse)
+I20260304 14:18:52.057026 140118248333184 Doubao.cpp:134] 
+[DoubaoHeader] 
+Ver: 1, HeaderSize: 1, Type: 11, SpecificFlags: 4, Serial: Binary, Compress: None
+[Option] 
+Code: 0, Seq: 0, Event: 352
+ConnectID(0): None
+SessionID(36): 00 00 00 24 33 32 63 39 39 32 37 64 2d 38 34 32 63 2d 34 38 36 30 2d 61 38 39 61 2d 65 61 31 36 32 65 66 32 
+Payload(960)：00 00 ff ff fd ff 00 00 fd ff f3 ff f5 ff fd ff 03 00 05 00 05 00 fd ff f9 ff fb 
+I20260304 14:18:52.076010 140118248333184 Doubao.cpp:132] 
+[收到事件] ID: 352 | 名称: 语音音频数据 (TTSResponse)
+I20260304 14:18:52.076015 140118248333184 Doubao.cpp:134] 
+[DoubaoHeader] 
+Ver: 1, HeaderSize: 1, Type: 11, SpecificFlags: 4, Serial: Binary, Compress: None
+[Option] 
+Code: 0, Seq: 0, Event: 352
+ConnectID(0): None
+SessionID(36): 00 00 00 24 33 32 63 39 39 32 37 64 2d 38 34 32 63 2d 34 38 36 30 2d 61 38 39 61 2d 65 61 31 36 32 65 66 32 
+Payload(960)：00 00 f9 ff ff ff f9 ff f9 ff fd ff ff ff fb ff ff ff ff ff fb ff fd ff fd ff fb 
+I20260304 14:18:52.096097 140118248333184 Doubao.cpp:132] 
+[收到事件] ID: 352 | 名称: 语音音频数据 (TTSResponse)
+I20260304 14:18:52.096101 140118248333184 Doubao.cpp:134] 
+[DoubaoHeader] 
+Ver: 1, HeaderSize: 1, Type: 11, SpecificFlags: 4, Serial: Binary, Compress: None
+[Option] 
+Code: 0, Seq: 0, Event: 352
+ConnectID(0): None
+SessionID(36): 00 00 00 24 33 32 63 39 39 32 37 64 2d 38 34 32 63 2d 34 38 36 30 2d 61 38 39 61 2d 65 61 31 36 32 65 66 32 
+Payload(960)：01 00 03 00 ff ff 0b 00 f9 ff 01 00 ff ff 00 00 fb ff e9 ff f1 ff ed ff f9 ff f7 
+I20260304 14:18:52.116155 140118248333184 Doubao.cpp:132] 
+[收到事件] ID: 352 | 名称: 语音音频数据 (TTSResponse)
+I20260304 14:18:52.116158 140118248333184 Doubao.cpp:134] 
+[DoubaoHeader] 
+Ver: 1, HeaderSize: 1, Type: 11, SpecificFlags: 4, Serial: Binary, Compress: None
+[Option] 
+Code: 0, Seq: 0, Event: 352
+ConnectID(0): None
+SessionID(36): 00 00 00 24 33 32 63 39 39 32 37 64 2d 38 34 32 63 2d 34 38 36 30 2d 61 38 39 61 2d 65 61 31 36 32 65 66 32 
+Payload(720)：03 00 ff ff fd ff 19 00 07 00 f9 ff 07 00 ed ff 0d 00 13 00 f3 ff 0d 00 0d 00 0b 
+I20260304 14:18:52.136190 140118248333184 Doubao.cpp:132] 
+[收到事件] ID: 352 | 名称: 语音音频数据 (TTSResponse)
+I20260304 14:18:52.136193 140118248333184 Doubao.cpp:134] 
+[DoubaoHeader] 
+Ver: 1, HeaderSize: 1, Type: 11, SpecificFlags: 4, Serial: Binary, Compress: None
+[Option] 
+Code: 0, Seq: 0, Event: 352
+ConnectID(0): None
+SessionID(36): 00 00 00 24 33 32 63 39 39 32 37 64 2d 38 34 32 63 2d 34 38 36 30 2d 61 38 39 61 2d 65 61 31 36 32 65 66 32 
+Payload(960)：83 00 51 00 69 00 75 00 6d 00 87 00 51 00 57 00 63 00 5d 00 71 00 65 00 4f 00 3f 
+I20260304 14:18:52.156416 140118248333184 Doubao.cpp:132] 
+[收到事件] ID: 352 | 名称: 语音音频数据 (TTSResponse)
+I20260304 14:18:52.156419 140118248333184 Doubao.cpp:134] 
+[DoubaoHeader] 
+Ver: 1, HeaderSize: 1, Type: 11, SpecificFlags: 4, Serial: Binary, Compress: None
+[Option] 
+Code: 0, Seq: 0, Event: 352
+ConnectID(0): None
+SessionID(36): 00 00 00 24 33 32 63 39 39 32 37 64 2d 38 34 32 63 2d 34 38 36 30 2d 61 38 39 61 2d 65 61 31 36 32 65 66 32 
+Payload(960)：9b f3 cf f2 e7 f0 8c f1 3a f1 59 f0 51 f0 88 ef 0a ef 1a ef 0f ee 6d ee 4b ed e3 
+I20260304 14:18:52.176631 140118248333184 Doubao.cpp:132] 
+[收到事件] ID: 352 | 名称: 语音音频数据 (TTSResponse)
+I20260304 14:18:52.176636 140118248333184 Doubao.cpp:134] 
+[DoubaoHeader] 
+Ver: 1, HeaderSize: 1, Type: 11, SpecificFlags: 4, Serial: Binary, Compress: None
+[Option] 
+Code: 0, Seq: 0, Event: 352
+ConnectID(0): None
+SessionID(36): 00 00 00 24 33 32 63 39 39 32 37 64 2d 38 34 32 63 2d 34 38 36 30 2d 61 38 39 61 2d 65 61 31 36 32 65 66 32 
+Payload(960)：25 e6 f2 e8 94 e9 eb e4 d8 e7 91 e8 3f f3 04 fa f3 f7 5f f9 65 f6 3d fb fb 02 cf 
+I20260304 14:18:52.196883 140118248333184 Doubao.cpp:132] 
+[收到事件] ID: 352 | 名称: 语音音频数据 (TTSResponse)
+I20260304 14:18:52.196888 140118248333184 Doubao.cpp:134] 
+[DoubaoHeader] 
+Ver: 1, HeaderSize: 1, Type: 11, SpecificFlags: 4, Serial: Binary, Compress: None
+[Option] 
+Code: 0, Seq: 0, Event: 352
+ConnectID(0): None
+SessionID(36): 00 00 00 24 33 32 63 39 39 32 37 64 2d 38 34 32 63 2d 34 38 36 30 2d 61 38 39 61 2d 65 61 31 36 32 65 66 32 
+Payload(960)：9a fd 1b 09 39 08 cf fa 18 f7 8c f7 0a fa 75 f1 a4 e8 26 f0 97 f9 e2 f5 47 ea 27 
+I20260304 14:18:52.217048 140118248333184 Doubao.cpp:132] 
+[收到事件] ID: 352 | 名称: 语音音频数据 (TTSResponse)
+I20260304 14:18:52.217053 140118248333184 Doubao.cpp:134] 
+[DoubaoHeader] 
+Ver: 1, HeaderSize: 1, Type: 11, SpecificFlags: 4, Serial: Binary, Compress: None
+[Option] 
+Code: 0, Seq: 0, Event: 352
+ConnectID(0): None
+SessionID(36): 00 00 00 24 33 32 63 39 39 32 37 64 2d 38 34 32 63 2d 34 38 36 30 2d 61 38 39 61 2d 65 61 31 36 32 65 66 32 
+Payload(960)：b8 f5 0e fd 05 fe 3a fc 27 f5 3c f9 d4 ff 4b 00 2a fb 5c fb 82 f7 8c f4 47 f0 89 
+I20260304 14:18:52.247150 140118248333184 Doubao.cpp:132] 
+[收到事件] ID: 352 | 名称: 语音音频数据 (TTSResponse)
+I20260304 14:18:52.247153 140118248333184 Doubao.cpp:134] 
+[DoubaoHeader] 
+Ver: 1, HeaderSize: 1, Type: 11, SpecificFlags: 4, Serial: Binary, Compress: None
+[Option] 
+Code: 0, Seq: 0, Event: 352
+ConnectID(0): None
+SessionID(36): 00 00 00 24 33 32 63 39 39 32 37 64 2d 38 34 32 63 2d 34 38 36 30 2d 61 38 39 61 2d 65 61 31 36 32 65 66 32 
+Payload(960)：00 f3 f7 f7 4e fd e2 fd 62 fe 87 04 6b 02 c8 f9 63 f5 b1 ed 3b f0 c7 fc b9 01 95 
+I20260304 14:18:52.267376 140118248333184 Doubao.cpp:132] 
+[收到事件] ID: 352 | 名称: 语音音频数据 (TTSResponse)
+I20260304 14:18:52.267380 140118248333184 Doubao.cpp:134] 
+[DoubaoHeader] 
+Ver: 1, HeaderSize: 1, Type: 11, SpecificFlags: 4, Serial: Binary, Compress: None
+[Option] 
+Code: 0, Seq: 0, Event: 352
+ConnectID(0): None
+SessionID(36): 00 00 00 24 33 32 63 39 39 32 37 64 2d 38 34 32 63 2d 34 38 36 30 2d 61 38 39 61 2d 65 61 31 36 32 65 66 32 
+Payload(960)：49 f0 1a ef 2a ef c2 fa 02 fc 55 fe 93 0b b8 14 b2 0d 4d 02 7f f3 f0 ed 24 ea 1c 
+I20260304 14:18:52.289224 140118248333184 Doubao.cpp:132] 
+[收到事件] ID: 352 | 名称: 语音音频数据 (TTSResponse)
+I20260304 14:18:52.289230 140118248333184 Doubao.cpp:134] 
+[DoubaoHeader] 
+Ver: 1, HeaderSize: 1, Type: 11, SpecificFlags: 4, Serial: Binary, Compress: None
+[Option] 
+Code: 0, Seq: 0, Event: 352
+ConnectID(0): None
+SessionID(36): 00 00 00 24 33 32 63 39 39 32 37 64 2d 38 34 32 63 2d 34 38 36 30 2d 61 38 39 61 2d 65 61 31 36 32 65 66 32 
+Payload(960)：37 09 80 1a da 13 f5 13 4c 15 e3 17 94 18 e7 0b b5 01 05 02 e1 07 ea 0e ad 16 02 
+I20260304 14:18:52.307783 140118248333184 Doubao.cpp:132] 
+[收到事件] ID: 352 | 名称: 语音音频数据 (TTSResponse)
+I20260304 14:18:52.307786 140118248333184 Doubao.cpp:134] 
+[DoubaoHeader] 
+Ver: 1, HeaderSize: 1, Type: 11, SpecificFlags: 4, Serial: Binary, Compress: None
+[Option] 
+Code: 0, Seq: 0, Event: 352
+ConnectID(0): None
+SessionID(36): 00 00 00 24 33 32 63 39 39 32 37 64 2d 38 34 32 63 2d 34 38 36 30 2d 61 38 39 61 2d 65 61 31 36 32 65 66 32 
+Payload(960)：7d f6 10 f1 0a e4 02 e0 f8 e2 da e9 47 ed 98 ef 36 f9 f1 03 f2 0f b1 12 b8 08 ab 
+I20260304 14:18:52.328066 140118248333184 Doubao.cpp:132] 
+[收到事件] ID: 352 | 名称: 语音音频数据 (TTSResponse)
+I20260304 14:18:52.328068 140118248333184 Doubao.cpp:134] 
+[DoubaoHeader] 
+Ver: 1, HeaderSize: 1, Type: 11, SpecificFlags: 4, Serial: Binary, Compress: None
+[Option] 
+Code: 0, Seq: 0, Event: 352
+ConnectID(0): None
+SessionID(36): 00 00 00 24 33 32 63 39 39 32 37 64 2d 38 34 32 63 2d 34 38 36 30 2d 61 38 39 61 2d 65 61 31 36 32 65 66 32 
+Payload(960)：41 f5 8b 04 82 12 08 19 dc 21 d7 29 0c 2d c6 2c cd 26 fc 20 52 1a 60 0f 71 04 50 
+I20260304 14:18:52.342142 140118248333184 Doubao.cpp:132] 
+[收到事件] ID: 352 | 名称: 语音音频数据 (TTSResponse)
+I20260304 14:18:52.342145 140118248333184 Doubao.cpp:134] 
+[DoubaoHeader] 
+Ver: 1, HeaderSize: 1, Type: 11, SpecificFlags: 4, Serial: Binary, Compress: None
+[Option] 
+Code: 0, Seq: 0, Event: 352
+ConnectID(0): None
+SessionID(36): 00 00 00 24 33 32 63 39 39 32 37 64 2d 38 34 32 63 2d 34 38 36 30 2d 61 38 39 61 2d 65 61 31 36 32 65 66 32 
+Payload(960)：42 f9 ba f3 c9 f2 30 f3 7b f5 6d fb 7d fb e7 f7 2e ef f7 e7 11 e1 9e dd 32 db d4 
+I20260304 14:18:52.358480 140118248333184 Doubao.cpp:132] 
+[收到事件] ID: 352 | 名称: 语音音频数据 (TTSResponse)
+I20260304 14:18:52.358483 140118248333184 Doubao.cpp:134] 
+[DoubaoHeader] 
+Ver: 1, HeaderSize: 1, Type: 11, SpecificFlags: 4, Serial: Binary, Compress: None
+[Option] 
+Code: 0, Seq: 0, Event: 352
+ConnectID(0): None
+SessionID(36): 00 00 00 24 33 32 63 39 39 32 37 64 2d 38 34 32 63 2d 34 38 36 30 2d 61 38 39 61 2d 65 61 31 36 32 65 66 32 
+Payload(960)：35 4f 6e 59 42 55 1a 48 f7 38 e4 28 b2 11 aa f5 29 d6 89 c6 6d c0 ce c0 5d c9 f0 
+I20260304 14:18:52.378745 140118248333184 Doubao.cpp:132] 
+[收到事件] ID: 352 | 名称: 语音音频数据 (TTSResponse)
+I20260304 14:18:52.378751 140118248333184 Doubao.cpp:134] 
+[DoubaoHeader] 
+Ver: 1, HeaderSize: 1, Type: 11, SpecificFlags: 4, Serial: Binary, Compress: None
+[Option] 
+Code: 0, Seq: 0, Event: 352
+ConnectID(0): None
+SessionID(36): 00 00 00 24 33 32 63 39 39 32 37 64 2d 38 34 32 63 2d 34 38 36 30 2d 61 38 39 61 2d 65 61 31 36 32 65 66 32 
+Payload(960)：af ef d9 f2 dd f9 e2 fd 87 00 b4 05 0e 0a 74 0f 5c 0e b4 08 4b 03 25 fe ec f9 dc 
+I20260304 14:18:52.399010 140118248333184 Doubao.cpp:132] 
+[收到事件] ID: 352 | 名称: 语音音频数据 (TTSResponse)
+I20260304 14:18:52.399014 140118248333184 Doubao.cpp:134] 
+[DoubaoHeader] 
+Ver: 1, HeaderSize: 1, Type: 11, SpecificFlags: 4, Serial: Binary, Compress: None
+[Option] 
+Code: 0, Seq: 0, Event: 352
+ConnectID(0): None
+SessionID(36): 00 00 00 24 33 32 63 39 39 32 37 64 2d 38 34 32 63 2d 34 38 36 30 2d 61 38 39 61 2d 65 61 31 36 32 65 66 32 
+Payload(960)：bf 04 10 06 8f 04 87 02 77 02 ba ff ad f9 3c f7 b0 f4 b5 f2 28 f3 19 f2 c4 f4 23 
+I20260304 14:18:52.420931 140118248333184 Doubao.cpp:132] 
+[收到事件] ID: 352 | 名称: 语音音频数据 (TTSResponse)
+I20260304 14:18:52.420945 140118248333184 Doubao.cpp:134] 
+[DoubaoHeader] 
+Ver: 1, HeaderSize: 1, Type: 11, SpecificFlags: 4, Serial: Binary, Compress: None
+[Option] 
+Code: 0, Seq: 0, Event: 352
+ConnectID(0): None
+SessionID(36): 00 00 00 24 33 32 63 39 39 32 37 64 2d 38 34 32 63 2d 34 38 36 30 2d 61 38 39 61 2d 65 61 31 36 32 65 66 32 
+Payload(960)：47 1b d2 18 1c 14 d6 0e 4a 0a e0 08 1e 06 11 02 ff 01 6b 05 3f 09 fa 0b 2c 0e e6 
+I20260304 14:18:52.448904 140118248333184 Doubao.cpp:132] 
+[收到事件] ID: 352 | 名称: 语音音频数据 (TTSResponse)
+I20260304 14:18:52.448908 140118248333184 Doubao.cpp:134] 
+[DoubaoHeader] 
+Ver: 1, HeaderSize: 1, Type: 11, SpecificFlags: 4, Serial: Binary, Compress: None
+[Option] 
+Code: 0, Seq: 0, Event: 352
+ConnectID(0): None
+SessionID(36): 00 00 00 24 33 32 63 39 39 32 37 64 2d 38 34 32 63 2d 34 38 36 30 2d 61 38 39 61 2d 65 61 31 36 32 65 66 32 
+Payload(960)：a8 06 1a 07 d0 06 cd 02 01 00 e8 fe 87 fd 4d fc 95 fa ab fa 7f fb af fc e8 fd 92 
+I20260304 14:18:52.462878 140118248333184 Doubao.cpp:132] 
+[收到事件] ID: 352 | 名称: 语音音频数据 (TTSResponse)
+I20260304 14:18:52.462882 140118248333184 Doubao.cpp:134] 
+[DoubaoHeader] 
+Ver: 1, HeaderSize: 1, Type: 11, SpecificFlags: 4, Serial: Binary, Compress: None
+[Option] 
+Code: 0, Seq: 0, Event: 352
+ConnectID(0): None
+SessionID(36): 00 00 00 24 33 32 63 39 39 32 37 64 2d 38 34 32 63 2d 34 38 36 30 2d 61 38 39 61 2d 65 61 31 36 32 65 66 32 
+Payload(960)：c3 fc e9 fd fe fe bd 00 a7 02 91 03 a3 03 91 03 cd 02 57 01 59 00 6e ff eb fd bf 
+I20260304 14:18:52.490771 140118248333184 Doubao.cpp:132] 
+[收到事件] ID: 352 | 名称: 语音音频数据 (TTSResponse)
+I20260304 14:18:52.490778 140118248333184 Doubao.cpp:134] 
+[DoubaoHeader] 
+Ver: 1, HeaderSize: 1, Type: 11, SpecificFlags: 4, Serial: Binary, Compress: None
+[Option] 
+Code: 0, Seq: 0, Event: 352
+ConnectID(0): None
+SessionID(36): 00 00 00 24 33 32 63 39 39 32 37 64 2d 38 34 32 63 2d 34 38 36 30 2d 61 38 39 61 2d 65 61 31 36 32 65 66 32 
+Payload(960)：56 ff 9b ff d5 ff 25 00 63 00 85 00 cd 00 eb 00 e3 00 b7 00 75 00 2f 00 df ff 98 
+I20260304 14:18:52.509570 140118248333184 Doubao.cpp:132] 
+[收到事件] ID: 352 | 名称: 语音音频数据 (TTSResponse)
+I20260304 14:18:52.509572 140118248333184 Doubao.cpp:134] 
+[DoubaoHeader] 
+Ver: 1, HeaderSize: 1, Type: 11, SpecificFlags: 4, Serial: Binary, Compress: None
+[Option] 
+Code: 0, Seq: 0, Event: 352
+ConnectID(0): None
+SessionID(36): 00 00 00 24 33 32 63 39 39 32 37 64 2d 38 34 32 63 2d 34 38 36 30 2d 61 38 39 61 2d 65 61 31 36 32 65 66 32 
+Payload(960)：0b 00 27 00 15 00 03 00 03 00 00 00 ff ff 01 00 15 00 23 00 21 00 0f 00 27 00 31 
+I20260304 14:18:52.529745 140118248333184 Doubao.cpp:132] 
+[收到事件] ID: 352 | 名称: 语音音频数据 (TTSResponse)
+I20260304 14:18:52.529749 140118248333184 Doubao.cpp:134] 
+[DoubaoHeader] 
+Ver: 1, HeaderSize: 1, Type: 11, SpecificFlags: 4, Serial: Binary, Compress: None
+[Option] 
+Code: 0, Seq: 0, Event: 352
+ConnectID(0): None
+SessionID(36): 00 00 00 24 33 32 63 39 39 32 37 64 2d 38 34 32 63 2d 34 38 36 30 2d 61 38 39 61 2d 65 61 31 36 32 65 66 32 
+Payload(822)：1b 00 43 00 47 00 51 00 47 00 3b 00 1b 00 f7 ff cd ff c2 ff d9 ff df ff e3 ff e9 
+I20260304 14:18:52.551645 140118248333184 Doubao.cpp:132] 
+[收到事件] ID: 352 | 名称: 语音音频数据 (TTSResponse)
+I20260304 14:18:52.551649 140118248333184 Doubao.cpp:134] 
+[DoubaoHeader] 
+Ver: 1, HeaderSize: 1, Type: 11, SpecificFlags: 4, Serial: Binary, Compress: None
+[Option] 
+Code: 0, Seq: 0, Event: 352
+ConnectID(0): None
+SessionID(36): 00 00 00 24 33 32 63 39 39 32 37 64 2d 38 34 32 63 2d 34 38 36 30 2d 61 38 39 61 2d 65 61 31 36 32 65 66 32 
+Payload(960)：db ff e3 ff fb ff 17 00 21 00 23 00 21 00 2b 00 2d 00 1f 00 03 00 e5 ff e5 ff e7 
+I20260304 14:18:52.579583 140118248333184 Doubao.cpp:132] 
+[收到事件] ID: 352 | 名称: 语音音频数据 (TTSResponse)
+I20260304 14:18:52.579587 140118248333184 Doubao.cpp:134] 
+[DoubaoHeader] 
+Ver: 1, HeaderSize: 1, Type: 11, SpecificFlags: 4, Serial: Binary, Compress: None
+[Option] 
+Code: 0, Seq: 0, Event: 352
+ConnectID(0): None
+SessionID(36): 00 00 00 24 33 32 63 39 39 32 37 64 2d 38 34 32 63 2d 34 38 36 30 2d 61 38 39 61 2d 65 61 31 36 32 65 66 32 
+Payload(960)：01 00 fd ff fb ff e1 ff d5 ff bf ff b7 ff b9 ff ab ff b4 ff be ff dd ff eb ff 0d 
+I20260304 14:18:52.589094 140118248333184 Doubao.cpp:132] 
+[收到事件] ID: 352 | 名称: 语音音频数据 (TTSResponse)
+I20260304 14:18:52.589101 140118248333184 Doubao.cpp:134] 
+[DoubaoHeader] 
+Ver: 1, HeaderSize: 1, Type: 11, SpecificFlags: 4, Serial: Binary, Compress: None
+[Option] 
+Code: 0, Seq: 0, Event: 352
+ConnectID(0): None
+SessionID(36): 00 00 00 24 33 32 63 39 39 32 37 64 2d 38 34 32 63 2d 34 38 36 30 2d 61 38 39 61 2d 65 61 31 36 32 65 66 32 
+Payload(960)：00 00 e7 ff db ff df ff d7 ff cf ff e3 ff df ff e9 ff f7 ff fd ff 00 00 f5 ff db 
+I20260304 14:18:52.609090 140118248333184 Doubao.cpp:132] 
+[收到事件] ID: 352 | 名称: 语音音频数据 (TTSResponse)
+I20260304 14:18:52.609094 140118248333184 Doubao.cpp:134] 
+[DoubaoHeader] 
+Ver: 1, HeaderSize: 1, Type: 11, SpecificFlags: 4, Serial: Binary, Compress: None
+[Option] 
+Code: 0, Seq: 0, Event: 352
+ConnectID(0): None
+SessionID(36): 00 00 00 24 33 32 63 39 39 32 37 64 2d 38 34 32 63 2d 34 38 36 30 2d 61 38 39 61 2d 65 61 31 36 32 65 66 32 
+Payload(960)：0b 00 03 00 fd ff f7 ff f3 ff f3 ff f9 ff f1 ff eb ff fb ff f9 ff 00 00 0b 00 03 
+I20260304 14:18:52.629222 140118248333184 Doubao.cpp:132] 
+[收到事件] ID: 352 | 名称: 语音音频数据 (TTSResponse)
+I20260304 14:18:52.629225 140118248333184 Doubao.cpp:134] 
+[DoubaoHeader] 
+Ver: 1, HeaderSize: 1, Type: 11, SpecificFlags: 4, Serial: Binary, Compress: None
+[Option] 
+Code: 0, Seq: 0, Event: 352
+ConnectID(0): None
+SessionID(36): 00 00 00 24 33 32 63 39 39 32 37 64 2d 38 34 32 63 2d 34 38 36 30 2d 61 38 39 61 2d 65 61 31 36 32 65 66 32 
+Payload(960)：0f 00 1b 00 25 00 21 00 21 00 17 00 15 00 17 00 00 00 f3 ff e7 ff eb ff e9 ff e9 
+I20260304 14:18:52.649319 140118248333184 Doubao.cpp:132] 
+[收到事件] ID: 352 | 名称: 语音音频数据 (TTSResponse)
+I20260304 14:18:52.649324 140118248333184 Doubao.cpp:134] 
+[DoubaoHeader] 
+Ver: 1, HeaderSize: 1, Type: 11, SpecificFlags: 4, Serial: Binary, Compress: None
+[Option] 
+Code: 0, Seq: 0, Event: 352
+ConnectID(0): None
+SessionID(36): 00 00 00 24 33 32 63 39 39 32 37 64 2d 38 34 32 63 2d 34 38 36 30 2d 61 38 39 61 2d 65 61 31 36 32 65 66 32 
+Payload(960)：11 00 17 00 0b 00 09 00 fb ff 01 00 fd ff eb ff e5 ff ed ff e5 ff e5 ff e9 ff ed 
+I20260304 14:18:52.669423 140118248333184 Doubao.cpp:132] 
+[收到事件] ID: 352 | 名称: 语音音频数据 (TTSResponse)
+I20260304 14:18:52.669426 140118248333184 Doubao.cpp:134] 
+[DoubaoHeader] 
+Ver: 1, HeaderSize: 1, Type: 11, SpecificFlags: 4, Serial: Binary, Compress: None
+[Option] 
+Code: 0, Seq: 0, Event: 352
+ConnectID(0): None
+SessionID(36): 00 00 00 24 33 32 63 39 39 32 37 64 2d 38 34 32 63 2d 34 38 36 30 2d 61 38 39 61 2d 65 61 31 36 32 65 66 32 
+Payload(960)：00 00 05 00 01 00 03 00 ff ff f3 ff eb ff ff ff ff ff f5 ff f1 ff f1 ff f9 ff f7 
+I20260304 14:18:52.689603 140118248333184 Doubao.cpp:132] 
+[收到事件] ID: 352 | 名称: 语音音频数据 (TTSResponse)
+I20260304 14:18:52.689610 140118248333184 Doubao.cpp:134] 
+[DoubaoHeader] 
+Ver: 1, HeaderSize: 1, Type: 11, SpecificFlags: 4, Serial: Binary, Compress: None
+[Option] 
+Code: 0, Seq: 0, Event: 352
+ConnectID(0): None
+SessionID(36): 00 00 00 24 33 32 63 39 39 32 37 64 2d 38 34 32 63 2d 34 38 36 30 2d 61 38 39 61 2d 65 61 31 36 32 65 66 32 
+Payload(960)：ff ff ff ff ff ff fd ff f5 ff ff ff 05 00 ff ff fb ff f9 ff 07 00 0f 00 0d 00 0b 
+I20260304 14:18:52.709790 140118248333184 Doubao.cpp:132] 
+[收到事件] ID: 352 | 名称: 语音音频数据 (TTSResponse)
+I20260304 14:18:52.709794 140118248333184 Doubao.cpp:134] 
+[DoubaoHeader] 
+Ver: 1, HeaderSize: 1, Type: 11, SpecificFlags: 4, Serial: Binary, Compress: None
+[Option] 
+Code: 0, Seq: 0, Event: 352
+ConnectID(0): None
+SessionID(36): 00 00 00 24 33 32 63 39 39 32 37 64 2d 38 34 32 63 2d 34 38 36 30 2d 61 38 39 61 2d 65 61 31 36 32 65 66 32 
+Payload(960)：03 00 fb ff ff ff fd ff 03 00 00 00 f9 ff 05 00 f9 ff fb ff fb ff fb ff f9 ff f7 
+I20260304 14:18:52.729998 140118248333184 Doubao.cpp:132] 
+[收到事件] ID: 352 | 名称: 语音音频数据 (TTSResponse)
+I20260304 14:18:52.730001 140118248333184 Doubao.cpp:134] 
+[DoubaoHeader] 
+Ver: 1, HeaderSize: 1, Type: 11, SpecificFlags: 4, Serial: Binary, Compress: None
+[Option] 
+Code: 0, Seq: 0, Event: 352
+ConnectID(0): None
+SessionID(36): 00 00 00 24 33 32 63 39 39 32 37 64 2d 38 34 32 63 2d 34 38 36 30 2d 61 38 39 61 2d 65 61 31 36 32 65 66 32 
+Payload(960)：fb ff 00 00 01 00 fb ff f9 ff f3 ff fb ff fb ff f3 ff f3 ff f1 ff f9 ff f3 ff f1 
+I20260304 14:18:52.750075 140118248333184 Doubao.cpp:132] 
+[收到事件] ID: 352 | 名称: 语音音频数据 (TTSResponse)
+I20260304 14:18:52.750078 140118248333184 Doubao.cpp:134] 
+[DoubaoHeader] 
+Ver: 1, HeaderSize: 1, Type: 11, SpecificFlags: 4, Serial: Binary, Compress: None
+[Option] 
+Code: 0, Seq: 0, Event: 352
+ConnectID(0): None
+SessionID(36): 00 00 00 24 33 32 63 39 39 32 37 64 2d 38 34 32 63 2d 34 38 36 30 2d 61 38 39 61 2d 65 61 31 36 32 65 66 32 
+Payload(960)：00 00 00 00 fb ff 00 00 ff ff fb ff fd ff ff ff fd ff fd ff fb ff fb ff f9 ff ff 
+I20260304 14:18:52.760197 140118248333184 Doubao.cpp:132] 
+[收到事件] ID: 352 | 名称: 语音音频数据 (TTSResponse)
+I20260304 14:18:52.760199 140118248333184 Doubao.cpp:134] 
+[DoubaoHeader] 
+Ver: 1, HeaderSize: 1, Type: 11, SpecificFlags: 4, Serial: Binary, Compress: None
+[Option] 
+Code: 0, Seq: 0, Event: 352
+ConnectID(0): None
+SessionID(36): 00 00 00 24 33 32 63 39 39 32 37 64 2d 38 34 32 63 2d 34 38 36 30 2d 61 38 39 61 2d 65 61 31 36 32 65 66 32 
+Payload(960)：ff ff 01 00 05 00 01 00 fb ff 07 00 05 00 00 00 03 00 fd ff 03 00 03 00 ff ff fb 
+I20260304 14:18:52.782136 140118248333184 Doubao.cpp:132] 
+[收到事件] ID: 352 | 名称: 语音音频数据 (TTSResponse)
+I20260304 14:18:52.782143 140118248333184 Doubao.cpp:134] 
+[DoubaoHeader] 
+Ver: 1, HeaderSize: 1, Type: 11, SpecificFlags: 4, Serial: Binary, Compress: None
+[Option] 
+Code: 0, Seq: 0, Event: 352
+ConnectID(0): None
+SessionID(36): 00 00 00 24 33 32 63 39 39 32 37 64 2d 38 34 32 63 2d 34 38 36 30 2d 61 38 39 61 2d 65 61 31 36 32 65 66 32 
+Payload(960)：05 00 03 00 ff ff fd ff f9 ff 00 00 f3 ff f5 ff fb ff fb ff fd ff 00 00 00 00 fb 
+I20260304 14:18:52.800712 140118248333184 Doubao.cpp:132] 
+[收到事件] ID: 352 | 名称: 语音音频数据 (TTSResponse)
+I20260304 14:18:52.800719 140118248333184 Doubao.cpp:134] 
+[DoubaoHeader] 
+Ver: 1, HeaderSize: 1, Type: 11, SpecificFlags: 4, Serial: Binary, Compress: None
+[Option] 
+Code: 0, Seq: 0, Event: 352
+ConnectID(0): None
+SessionID(36): 00 00 00 24 33 32 63 39 39 32 37 64 2d 38 34 32 63 2d 34 38 36 30 2d 61 38 39 61 2d 65 61 31 36 32 65 66 32 
+Payload(960)：fb ff 00 00 01 00 ff ff 01 00 05 00 07 00 07 00 05 00 01 00 07 00 05 00 ff ff 00 
+I20260304 14:18:52.821056 140118248333184 Doubao.cpp:132] 
+[收到事件] ID: 352 | 名称: 语音音频数据 (TTSResponse)
+I20260304 14:18:52.821059 140118248333184 Doubao.cpp:134] 
+[DoubaoHeader] 
+Ver: 1, HeaderSize: 1, Type: 11, SpecificFlags: 4, Serial: Binary, Compress: None
+[Option] 
+Code: 0, Seq: 0, Event: 352
+ConnectID(0): None
+SessionID(36): 00 00 00 24 33 32 63 39 39 32 37 64 2d 38 34 32 63 2d 34 38 36 30 2d 61 38 39 61 2d 65 61 31 36 32 65 66 32 
+Payload(960)：09 00 01 00 01 00 0b 00 01 00 09 00 f9 ff fd ff fb ff 00 00 01 00 f9 ff 01 00 fb 
+I20260304 14:18:52.841277 140118248333184 Doubao.cpp:132] 
+[收到事件] ID: 352 | 名称: 语音音频数据 (TTSResponse)
+I20260304 14:18:52.841281 140118248333184 Doubao.cpp:134] 
+[DoubaoHeader] 
+Ver: 1, HeaderSize: 1, Type: 11, SpecificFlags: 4, Serial: Binary, Compress: None
+[Option] 
+Code: 0, Seq: 0, Event: 352
+ConnectID(0): None
+SessionID(36): 00 00 00 24 33 32 63 39 39 32 37 64 2d 38 34 32 63 2d 34 38 36 30 2d 61 38 39 61 2d 65 61 31 36 32 65 66 32 
+Payload(960)：f7 ff f3 ff f3 ff fd ff f1 ff f7 ff e7 ff eb ff ff ff f5 ff 05 00 f5 ff fd ff 01 
+I20260304 14:18:52.863157 140118248333184 Doubao.cpp:132] 
+[收到事件] ID: 352 | 名称: 语音音频数据 (TTSResponse)
+I20260304 14:18:52.863173 140118248333184 Doubao.cpp:134] 
+[DoubaoHeader] 
+Ver: 1, HeaderSize: 1, Type: 11, SpecificFlags: 4, Serial: Binary, Compress: None
+[Option] 
+Code: 0, Seq: 0, Event: 352
+ConnectID(0): None
+SessionID(36): 00 00 00 24 33 32 63 39 39 32 37 64 2d 38 34 32 63 2d 34 38 36 30 2d 61 38 39 61 2d 65 61 31 36 32 65 66 32 
+Payload(960)：11 01 ef 01 5f 02 0f 03 bd 03 5f 04 93 05 40 06 24 07 40 08 0c 09 ee 09 60 0b 69 
+I20260304 14:18:52.891135 140118248333184 Doubao.cpp:132] 
+[收到事件] ID: 352 | 名称: 语音音频数据 (TTSResponse)
+I20260304 14:18:52.891142 140118248333184 Doubao.cpp:134] 
+[DoubaoHeader] 
+Ver: 1, HeaderSize: 1, Type: 11, SpecificFlags: 4, Serial: Binary, Compress: None
+[Option] 
+Code: 0, Seq: 0, Event: 352
+ConnectID(0): None
+SessionID(36): 00 00 00 24 33 32 63 39 39 32 37 64 2d 38 34 32 63 2d 34 38 36 30 2d 61 38 39 61 2d 65 61 31 36 32 65 66 32 
+Payload(960)：56 1b ca 22 07 27 49 2b 27 31 be 32 fe 36 b4 37 37 33 01 33 3f 30 d4 2c 24 27 a1 
+I20260304 14:18:52.905251 140118248333184 Doubao.cpp:132] 
+[收到事件] ID: 352 | 名称: 语音音频数据 (TTSResponse)
+I20260304 14:18:52.905254 140118248333184 Doubao.cpp:134] 
+[DoubaoHeader] 
+Ver: 1, HeaderSize: 1, Type: 11, SpecificFlags: 4, Serial: Binary, Compress: None
+[Option] 
+Code: 0, Seq: 0, Event: 352
+ConnectID(0): None
+SessionID(36): 00 00 00 24 33 32 63 39 39 32 37 64 2d 38 34 32 63 2d 34 38 36 30 2d 61 38 39 61 2d 65 61 31 36 32 65 66 32 
+Payload(960)：70 ec 61 f5 8f ff 8e 06 21 0e 30 1b be 26 01 33 b7 3f 57 3f 1f 44 7c 48 c5 46 44 
+I20260304 14:18:52.922137 140118248333184 Doubao.cpp:132] 
+[收到事件] ID: 352 | 名称: 语音音频数据 (TTSResponse)
+I20260304 14:18:52.922140 140118248333184 Doubao.cpp:134] 
+[DoubaoHeader] 
+Ver: 1, HeaderSize: 1, Type: 11, SpecificFlags: 4, Serial: Binary, Compress: None
+[Option] 
+Code: 0, Seq: 0, Event: 352
+ConnectID(0): None
+SessionID(36): 00 00 00 24 33 32 63 39 39 32 37 64 2d 38 34 32 63 2d 34 38 36 30 2d 61 38 39 61 2d 65 61 31 36 32 65 66 32 
+Payload(960)：1a f0 bc ee 36 ee a8 e9 20 ea bb e6 1d e8 e8 e5 f7 e7 a4 e8 a1 ed 60 f7 3d 00 9a 
+I20260304 14:18:52.941272 140118248333184 Doubao.cpp:132] 
+[收到事件] ID: 352 | 名称: 语音音频数据 (TTSResponse)
+I20260304 14:18:52.941275 140118248333184 Doubao.cpp:134] 
+[DoubaoHeader] 
+Ver: 1, HeaderSize: 1, Type: 11, SpecificFlags: 4, Serial: Binary, Compress: None
+[Option] 
+Code: 0, Seq: 0, Event: 352
+ConnectID(0): None
+SessionID(36): 00 00 00 24 33 32 63 39 39 32 37 64 2d 38 34 32 63 2d 34 38 36 30 2d 61 38 39 61 2d 65 61 31 36 32 65 66 32 
+Payload(172)：ce ec ff eb 5a ea f2 e8 e4 e5 cb e9 55 ef 90 f1 28 f0 fb ed a0 ef df f0 69 f1 06 
+I20260304 14:18:52.961287 140118248333184 Doubao.cpp:132] 
+[收到事件] ID: 352 | 名称: 语音音频数据 (TTSResponse)
+I20260304 14:18:52.961292 140118248333184 Doubao.cpp:134] 
+[DoubaoHeader] 
+Ver: 1, HeaderSize: 1, Type: 11, SpecificFlags: 4, Serial: Binary, Compress: None
+[Option] 
+Code: 0, Seq: 0, Event: 352
+ConnectID(0): None
+SessionID(36): 00 00 00 24 33 32 63 39 39 32 37 64 2d 38 34 32 63 2d 34 38 36 30 2d 61 38 39 61 2d 65 61 31 36 32 65 66 32 
+Payload(960)：fb f1 cd f2 be f3 1a f1 69 f5 02 f4 0a ef 8c f1 c7 f2 37 f8 29 f5 22 ec 61 ec 50 
+I20260304 14:18:52.961323 140118248333184 Doubao.cpp:132] 
+[收到事件] ID: 352 | 名称: 语音音频数据 (TTSResponse)
+I20260304 14:18:52.961325 140118248333184 Doubao.cpp:134] 
+[DoubaoHeader] 
+Ver: 1, HeaderSize: 1, Type: 11, SpecificFlags: 4, Serial: Binary, Compress: None
+[Option] 
+Code: 0, Seq: 0, Event: 352
+ConnectID(0): None
+SessionID(36): 00 00 00 24 33 32 63 39 39 32 37 64 2d 38 34 32 63 2d 34 38 36 30 2d 61 38 39 61 2d 65 61 31 36 32 65 66 32 
+Payload(960)：1d 01 9b 0b 8f 00 8a fd 9d 04 2d fe 4d f1 d5 fc 4e 0a ac 08 79 05 4d 02 ca f8 51 
+I20260304 14:18:52.981275 140118248333184 Doubao.cpp:132] 
+[收到事件] ID: 352 | 名称: 语音音频数据 (TTSResponse)
+I20260304 14:18:52.981279 140118248333184 Doubao.cpp:134] 
+[DoubaoHeader] 
+Ver: 1, HeaderSize: 1, Type: 11, SpecificFlags: 4, Serial: Binary, Compress: None
+[Option] 
+Code: 0, Seq: 0, Event: 352
+ConnectID(0): None
+SessionID(36): 00 00 00 24 33 32 63 39 39 32 37 64 2d 38 34 32 63 2d 34 38 36 30 2d 61 38 39 61 2d 65 61 31 36 32 65 66 32 
+Payload(960)：4d 05 d2 fc a3 01 0a fd 13 04 87 03 a4 fc ef 02 08 f1 3b fd e1 0d 38 0b 20 fe 7c 
+I20260304 14:18:53.001362 140118248333184 Doubao.cpp:132] 
+[收到事件] ID: 352 | 名称: 语音音频数据 (TTSResponse)
+I20260304 14:18:53.001370 140118248333184 Doubao.cpp:134] 
+[DoubaoHeader] 
+Ver: 1, HeaderSize: 1, Type: 11, SpecificFlags: 4, Serial: Binary, Compress: None
+[Option] 
+Code: 0, Seq: 0, Event: 352
+ConnectID(0): None
+SessionID(36): 00 00 00 24 33 32 63 39 39 32 37 64 2d 38 34 32 63 2d 34 38 36 30 2d 61 38 39 61 2d 65 61 31 36 32 65 66 32 
+Payload(960)：50 0e e7 16 0b 13 6b 0d ef 0b 21 10 18 14 af 0e 6b 07 99 03 77 00 3d 08 2e 0a e3 
+I20260304 14:18:53.021409 140118248333184 Doubao.cpp:132] 
+[收到事件] ID: 352 | 名称: 语音音频数据 (TTSResponse)
+I20260304 14:18:53.021413 140118248333184 Doubao.cpp:134] 
+[DoubaoHeader] 
+Ver: 1, HeaderSize: 1, Type: 11, SpecificFlags: 4, Serial: Binary, Compress: None
+[Option] 
+Code: 0, Seq: 0, Event: 352
+ConnectID(0): None
+SessionID(36): 00 00 00 24 33 32 63 39 39 32 37 64 2d 38 34 32 63 2d 34 38 36 30 2d 61 38 39 61 2d 65 61 31 36 32 65 66 32 
+Payload(960)：e4 f5 df ef a0 f0 8f ec 1a e6 a9 ed 1a ef f5 e9 b8 f1 f7 e1 e8 e1 15 f4 e6 f4 9a 
+I20260304 14:18:53.041545 140118248333184 Doubao.cpp:132] 
+[收到事件] ID: 352 | 名称: 语音音频数据 (TTSResponse)
+I20260304 14:18:53.041548 140118248333184 Doubao.cpp:134] 
+[DoubaoHeader] 
+Ver: 1, HeaderSize: 1, Type: 11, SpecificFlags: 4, Serial: Binary, Compress: None
+[Option] 
+Code: 0, Seq: 0, Event: 352
+ConnectID(0): None
+SessionID(36): 00 00 00 24 33 32 63 39 39 32 37 64 2d 38 34 32 63 2d 34 38 36 30 2d 61 38 39 61 2d 65 61 31 36 32 65 66 32 
+Payload(960)：db f2 db f0 1f f2 d2 f3 cb f6 79 f6 96 f1 0a f0 71 f1 3e f1 24 ed 51 ec 19 eb 9f 
+I20260304 14:18:53.061812 140118248333184 Doubao.cpp:132] 
+[收到事件] ID: 352 | 名称: 语音音频数据 (TTSResponse)
+I20260304 14:18:53.061815 140118248333184 Doubao.cpp:134] 
+[DoubaoHeader] 
+Ver: 1, HeaderSize: 1, Type: 11, SpecificFlags: 4, Serial: Binary, Compress: None
+[Option] 
+Code: 0, Seq: 0, Event: 352
+ConnectID(0): None
+SessionID(36): 00 00 00 24 33 32 63 39 39 32 37 64 2d 38 34 32 63 2d 34 38 36 30 2d 61 38 39 61 2d 65 61 31 36 32 65 66 32 
+Payload(960)：7b f5 04 f6 a9 f6 a0 f7 a6 f8 61 f9 42 fa 33 fb 24 fc 60 fd 50 fe 44 ff 55 00 2f 
+I20260304 14:18:53.082015 140118248333184 Doubao.cpp:132] 
+[收到事件] ID: 352 | 名称: 语音音频数据 (TTSResponse)
+I20260304 14:18:53.082018 140118248333184 Doubao.cpp:134] 
+[DoubaoHeader] 
+Ver: 1, HeaderSize: 1, Type: 11, SpecificFlags: 4, Serial: Binary, Compress: None
+[Option] 
+Code: 0, Seq: 0, Event: 352
+ConnectID(0): None
+SessionID(36): 00 00 00 24 33 32 63 39 39 32 37 64 2d 38 34 32 63 2d 34 38 36 30 2d 61 38 39 61 2d 65 61 31 36 32 65 66 32 
+Payload(960)：80 08 cf 0f c4 12 8c 13 0a 0f 02 0a ca 06 77 04 39 01 f9 00 37 01 2d 02 87 03 51 
+I20260304 14:18:53.092151 140118248333184 Doubao.cpp:132] 
+[收到事件] ID: 352 | 名称: 语音音频数据 (TTSResponse)
+I20260304 14:18:53.092157 140118248333184 Doubao.cpp:134] 
+[DoubaoHeader] 
+Ver: 1, HeaderSize: 1, Type: 11, SpecificFlags: 4, Serial: Binary, Compress: None
+[Option] 
+Code: 0, Seq: 0, Event: 352
+ConnectID(0): None
+SessionID(36): 00 00 00 24 33 32 63 39 39 32 37 64 2d 38 34 32 63 2d 34 38 36 30 2d 61 38 39 61 2d 65 61 31 36 32 65 66 32 
+Payload(960)：cf 07 31 10 1e 1d 02 1f cc 14 16 06 e9 fd a4 f7 d1 f7 47 fb 09 01 77 04 47 ff ce 
+I20260304 14:18:53.113860 140118248333184 Doubao.cpp:132] 
+[收到事件] ID: 352 | 名称: 语音音频数据 (TTSResponse)
+I20260304 14:18:53.113864 140118248333184 Doubao.cpp:134] 
+[DoubaoHeader] 
+Ver: 1, HeaderSize: 1, Type: 11, SpecificFlags: 4, Serial: Binary, Compress: None
+[Option] 
+Code: 0, Seq: 0, Event: 352
+ConnectID(0): None
+SessionID(36): 00 00 00 24 33 32 63 39 39 32 37 64 2d 38 34 32 63 2d 34 38 36 30 2d 61 38 39 61 2d 65 61 31 36 32 65 66 32 
+Payload(960)：ff f1 de f5 32 f9 21 f5 0c fc 5a fc 6c fe 11 03 87 00 88 ff ab f9 a4 ee 30 e5 46 
+I20260304 14:18:53.132579 140118248333184 Doubao.cpp:132] 
+[收到事件] ID: 352 | 名称: 语音音频数据 (TTSResponse)
+I20260304 14:18:53.132582 140118248333184 Doubao.cpp:134] 
+[DoubaoHeader] 
+Ver: 1, HeaderSize: 1, Type: 11, SpecificFlags: 4, Serial: Binary, Compress: None
+[Option] 
+Code: 0, Seq: 0, Event: 352
+ConnectID(0): None
+SessionID(36): 00 00 00 24 33 32 63 39 39 32 37 64 2d 38 34 32 63 2d 34 38 36 30 2d 61 38 39 61 2d 65 61 31 36 32 65 66 32 
+Payload(960)：9d f3 a7 02 f6 10 f0 12 68 0e 16 0c 43 12 43 14 ce 0e 29 02 f0 f8 ea f6 0d f5 02 
+I20260304 14:18:53.154386 140118248333184 Doubao.cpp:132] 
+[收到事件] ID: 352 | 名称: 语音音频数据 (TTSResponse)
+I20260304 14:18:53.154389 140118248333184 Doubao.cpp:134] 
+[DoubaoHeader] 
+Ver: 1, HeaderSize: 1, Type: 11, SpecificFlags: 4, Serial: Binary, Compress: None
+[Option] 
+Code: 0, Seq: 0, Event: 352
+ConnectID(0): None
+SessionID(36): 00 00 00 24 33 32 63 39 39 32 37 64 2d 38 34 32 63 2d 34 38 36 30 2d 61 38 39 61 2d 65 61 31 36 32 65 66 32 
+Payload(960)：1f 36 3b 24 d3 17 cc 12 29 15 9f 10 3d 02 8f f6 43 f4 3e f8 9f fa aa f7 b2 f3 61 
+I20260304 14:18:53.173054 140118248333184 Doubao.cpp:132] 
+[收到事件] ID: 352 | 名称: 语音音频数据 (TTSResponse)
+I20260304 14:18:53.173057 140118248333184 Doubao.cpp:134] 
+[DoubaoHeader] 
+Ver: 1, HeaderSize: 1, Type: 11, SpecificFlags: 4, Serial: Binary, Compress: None
+[Option] 
+Code: 0, Seq: 0, Event: 352
+ConnectID(0): None
+SessionID(36): 00 00 00 24 33 32 63 39 39 32 37 64 2d 38 34 32 63 2d 34 38 36 30 2d 61 38 39 61 2d 65 61 31 36 32 65 66 32 
+Payload(960)：e3 00 39 01 45 02 eb 03 35 05 78 06 e0 08 6a 0a 1a 0c 47 0d 3e 0c b9 0a b1 0a 3f 
+I20260304 14:18:53.203334 140118248333184 Doubao.cpp:132] 
+[收到事件] ID: 352 | 名称: 语音音频数据 (TTSResponse)
+I20260304 14:18:53.203342 140118248333184 Doubao.cpp:134] 
+[DoubaoHeader] 
+Ver: 1, HeaderSize: 1, Type: 11, SpecificFlags: 4, Serial: Binary, Compress: None
+[Option] 
+Code: 0, Seq: 0, Event: 352
+ConnectID(0): None
+SessionID(36): 00 00 00 24 33 32 63 39 39 32 37 64 2d 38 34 32 63 2d 34 38 36 30 2d 61 38 39 61 2d 65 61 31 36 32 65 66 32 
+Payload(960)：d1 fd 80 fd f9 fc df fc 5c fd 98 fd 72 fd 38 fd d7 fc 0c fd 54 fd 53 fd 0f fd 44 
+I20260304 14:18:53.223460 140118248333184 Doubao.cpp:132] 
+[收到事件] ID: 352 | 名称: 语音音频数据 (TTSResponse)
+I20260304 14:18:53.223464 140118248333184 Doubao.cpp:134] 
+[DoubaoHeader] 
+Ver: 1, HeaderSize: 1, Type: 11, SpecificFlags: 4, Serial: Binary, Compress: None
+[Option] 
+Code: 0, Seq: 0, Event: 352
+ConnectID(0): None
+SessionID(36): 00 00 00 24 33 32 63 39 39 32 37 64 2d 38 34 32 63 2d 34 38 36 30 2d 61 38 39 61 2d 65 61 31 36 32 65 66 32 
+Payload(960)：fa f3 ee f3 71 f4 8a f4 67 f5 8b f5 9f f6 72 f7 a8 f7 24 f8 de f9 27 fc ef fd cb 
+I20260304 14:18:53.243853 140118248333184 Doubao.cpp:132] 
+[收到事件] ID: 352 | 名称: 语音音频数据 (TTSResponse)
+I20260304 14:18:53.243859 140118248333184 Doubao.cpp:134] 
+[DoubaoHeader] 
+Ver: 1, HeaderSize: 1, Type: 11, SpecificFlags: 4, Serial: Binary, Compress: None
+[Option] 
+Code: 0, Seq: 0, Event: 352
+ConnectID(0): None
+SessionID(36): 00 00 00 24 33 32 63 39 39 32 37 64 2d 38 34 32 63 2d 34 38 36 30 2d 61 38 39 61 2d 65 61 31 36 32 65 66 32 
+Payload(960)：35 08 cc 0c 1b 04 65 fd 91 03 d6 0e 77 17 9d 12 1f 09 97 01 da fe e3 fd 83 f9 6f 
+I20260304 14:18:53.265662 140118248333184 Doubao.cpp:132] 
+[收到事件] ID: 352 | 名称: 语音音频数据 (TTSResponse)
+I20260304 14:18:53.265666 140118248333184 Doubao.cpp:134] 
+[DoubaoHeader] 
+Ver: 1, HeaderSize: 1, Type: 11, SpecificFlags: 4, Serial: Binary, Compress: None
+[Option] 
+Code: 0, Seq: 0, Event: 352
+ConnectID(0): None
+SessionID(36): 00 00 00 24 33 32 63 39 39 32 37 64 2d 38 34 32 63 2d 34 38 36 30 2d 61 38 39 61 2d 65 61 31 36 32 65 66 32 
+Payload(960)：18 fe 02 f6 be e3 28 cc 0d c0 0f c9 d7 de 61 ee 52 f2 3b f4 1a fc 83 09 4f 14 c1 
+I20260304 14:18:53.283089 140118248333184 Doubao.cpp:132] 
+[收到事件] ID: 352 | 名称: 语音音频数据 (TTSResponse)
+I20260304 14:18:53.283093 140118248333184 Doubao.cpp:134] 
+[DoubaoHeader] 
+Ver: 1, HeaderSize: 1, Type: 11, SpecificFlags: 4, Serial: Binary, Compress: None
+[Option] 
+Code: 0, Seq: 0, Event: 352
+ConnectID(0): None
+SessionID(36): 00 00 00 24 33 32 63 39 39 32 37 64 2d 38 34 32 63 2d 34 38 36 30 2d 61 38 39 61 2d 65 61 31 36 32 65 66 32 
+Payload(960)：8a b8 c4 ba 7d c7 ce ca b4 c8 77 d8 aa fb 1f 2b 2a 4a 6e 50 a2 4f 9f 59 c2 65 3e 
+I20260304 14:18:53.303158 140118248333184 Doubao.cpp:132] 
+[收到事件] ID: 352 | 名称: 语音音频数据 (TTSResponse)
+I20260304 14:18:53.303165 140118248333184 Doubao.cpp:134] 
+[DoubaoHeader] 
+Ver: 1, HeaderSize: 1, Type: 11, SpecificFlags: 4, Serial: Binary, Compress: None
+[Option] 
+Code: 0, Seq: 0, Event: 352
+ConnectID(0): None
+SessionID(36): 00 00 00 24 33 32 63 39 39 32 37 64 2d 38 34 32 63 2d 34 38 36 30 2d 61 38 39 61 2d 65 61 31 36 32 65 66 32 
+Payload(960)：96 1c d0 15 b1 0a a7 fb d6 ec 8a df 84 d2 70 c7 84 c1 47 c1 db c2 00 c5 c1 ca f7 
+I20260304 14:18:53.323274 140118248333184 Doubao.cpp:132] 
+[收到事件] ID: 352 | 名称: 语音音频数据 (TTSResponse)
+I20260304 14:18:53.323277 140118248333184 Doubao.cpp:134] 
+[DoubaoHeader] 
+Ver: 1, HeaderSize: 1, Type: 11, SpecificFlags: 4, Serial: Binary, Compress: None
+[Option] 
+Code: 0, Seq: 0, Event: 352
+ConnectID(0): None
+SessionID(36): 00 00 00 24 33 32 63 39 39 32 37 64 2d 38 34 32 63 2d 34 38 36 30 2d 61 38 39 61 2d 65 61 31 36 32 65 66 32 
+Payload(942)：2f 04 39 fd fd f7 2e f1 40 e6 f1 db 2b d7 48 d7 64 d7 80 d3 10 d3 00 e3 dd fc a4 
+I20260304 14:18:53.343272 140118248333184 Doubao.cpp:132] 
+[收到事件] ID: 352 | 名称: 语音音频数据 (TTSResponse)
+I20260304 14:18:53.343276 140118248333184 Doubao.cpp:134] 
+[DoubaoHeader] 
+Ver: 1, HeaderSize: 1, Type: 11, SpecificFlags: 4, Serial: Binary, Compress: None
+[Option] 
+Code: 0, Seq: 0, Event: 352
+ConnectID(0): None
+SessionID(36): 00 00 00 24 33 32 63 39 39 32 37 64 2d 38 34 32 63 2d 34 38 36 30 2d 61 38 39 61 2d 65 61 31 36 32 65 66 32 
+Payload(960)：79 00 0b 01 7f 01 32 fc eb f1 66 ea 6e e3 3a de b6 da 92 d9 c6 e1 79 f1 31 02 87 
+I20260304 14:18:53.363309 140118248333184 Doubao.cpp:132] 
+[收到事件] ID: 352 | 名称: 语音音频数据 (TTSResponse)
+I20260304 14:18:53.363313 140118248333184 Doubao.cpp:134] 
+[DoubaoHeader] 
+Ver: 1, HeaderSize: 1, Type: 11, SpecificFlags: 4, Serial: Binary, Compress: None
+[Option] 
+Code: 0, Seq: 0, Event: 352
+ConnectID(0): None
+SessionID(36): 00 00 00 24 33 32 63 39 39 32 37 64 2d 38 34 32 63 2d 34 38 36 30 2d 61 38 39 61 2d 65 61 31 36 32 65 66 32 
+Payload(960)：5e f7 29 f4 9b f3 77 f5 e9 f7 2f fa d8 fc 13 02 4f 09 68 0e 48 11 e9 11 f3 12 fe 
+I20260304 14:18:53.383378 140118248333184 Doubao.cpp:132] 
+[收到事件] ID: 352 | 名称: 语音音频数据 (TTSResponse)
+I20260304 14:18:53.383381 140118248333184 Doubao.cpp:134] 
+[DoubaoHeader] 
+Ver: 1, HeaderSize: 1, Type: 11, SpecificFlags: 4, Serial: Binary, Compress: None
+[Option] 
+Code: 0, Seq: 0, Event: 352
+ConnectID(0): None
+SessionID(36): 00 00 00 24 33 32 63 39 39 32 37 64 2d 38 34 32 63 2d 34 38 36 30 2d 61 38 39 61 2d 65 61 31 36 32 65 66 32 
+Payload(960)：9f fe 75 01 d1 03 97 05 44 06 2a 07 00 09 57 09 1d 08 7f 05 af 03 ab 03 a1 01 a7 
+I20260304 14:18:53.403464 140118248333184 Doubao.cpp:132] 
+[收到事件] ID: 352 | 名称: 语音音频数据 (TTSResponse)
+I20260304 14:18:53.403470 140118248333184 Doubao.cpp:134] 
+[DoubaoHeader] 
+Ver: 1, HeaderSize: 1, Type: 11, SpecificFlags: 4, Serial: Binary, Compress: None
+[Option] 
+Code: 0, Seq: 0, Event: 352
+ConnectID(0): None
+SessionID(36): 00 00 00 24 33 32 63 39 39 32 37 64 2d 38 34 32 63 2d 34 38 36 30 2d 61 38 39 61 2d 65 61 31 36 32 65 66 32 
+Payload(960)：8e ff d1 00 0b 01 51 01 7f 01 03 01 7d 00 5b ff f6 fd f5 fc c1 fc 9a fc 74 fc 34 
+I20260304 14:18:53.423611 140118248333184 Doubao.cpp:132] 
+[收到事件] ID: 352 | 名称: 语音音频数据 (TTSResponse)
+I20260304 14:18:53.423615 140118248333184 Doubao.cpp:134] 
+[DoubaoHeader] 
+Ver: 1, HeaderSize: 1, Type: 11, SpecificFlags: 4, Serial: Binary, Compress: None
+[Option] 
+Code: 0, Seq: 0, Event: 352
+ConnectID(0): None
+SessionID(36): 00 00 00 24 33 32 63 39 39 32 37 64 2d 38 34 32 63 2d 34 38 36 30 2d 61 38 39 61 2d 65 61 31 36 32 65 66 32 
+Payload(960)：9b ff 1f 00 81 00 a3 00 ef 00 df 00 db 00 93 00 09 00 eb ff c1 ff 83 ff 5f ff 6d 
+I20260304 14:18:53.443713 140118248333184 Doubao.cpp:132] 
+[收到事件] ID: 352 | 名称: 语音音频数据 (TTSResponse)
+I20260304 14:18:53.443717 140118248333184 Doubao.cpp:134] 
+[DoubaoHeader] 
+Ver: 1, HeaderSize: 1, Type: 11, SpecificFlags: 4, Serial: Binary, Compress: None
+[Option] 
+Code: 0, Seq: 0, Event: 352
+ConnectID(0): None
+SessionID(36): 00 00 00 24 33 32 63 39 39 32 37 64 2d 38 34 32 63 2d 34 38 36 30 2d 61 38 39 61 2d 65 61 31 36 32 65 66 32 
+Payload(960)：05 00 f9 ff fd ff fd ff 0d 00 13 00 0b 00 03 00 00 00 0d 00 11 00 15 00 0f 00 05 
+I20260304 14:18:53.463810 140118248333184 Doubao.cpp:132] 
+[收到事件] ID: 352 | 名称: 语音音频数据 (TTSResponse)
+I20260304 14:18:53.463813 140118248333184 Doubao.cpp:134] 
+[DoubaoHeader] 
+Ver: 1, HeaderSize: 1, Type: 11, SpecificFlags: 4, Serial: Binary, Compress: None
+[Option] 
+Code: 0, Seq: 0, Event: 352
+ConnectID(0): None
+SessionID(36): 00 00 00 24 33 32 63 39 39 32 37 64 2d 38 34 32 63 2d 34 38 36 30 2d 61 38 39 61 2d 65 61 31 36 32 65 66 32 
+Payload(960)：09 00 00 00 01 00 f1 ff f3 ff f1 ff ef ff f7 ff 00 00 00 00 03 00 05 00 03 00 09 
+I20260304 14:18:53.483933 140118248333184 Doubao.cpp:132] 
+[收到事件] ID: 352 | 名称: 语音音频数据 (TTSResponse)
+I20260304 14:18:53.483935 140118248333184 Doubao.cpp:134] 
+[DoubaoHeader] 
+Ver: 1, HeaderSize: 1, Type: 11, SpecificFlags: 4, Serial: Binary, Compress: None
+[Option] 
+Code: 0, Seq: 0, Event: 352
+ConnectID(0): None
+SessionID(36): 00 00 00 24 33 32 63 39 39 32 37 64 2d 38 34 32 63 2d 34 38 36 30 2d 61 38 39 61 2d 65 61 31 36 32 65 66 32 
+Payload(960)：f3 ff ef ff f7 ff fb ff f1 ff fb ff f5 ff f5 ff f1 ff f9 ff fb ff f1 ff f5 ff ef 
+I20260304 14:18:53.503953 140118248333184 Doubao.cpp:132] 
+[收到事件] ID: 352 | 名称: 语音音频数据 (TTSResponse)
+I20260304 14:18:53.503960 140118248333184 Doubao.cpp:134] 
+[DoubaoHeader] 
+Ver: 1, HeaderSize: 1, Type: 11, SpecificFlags: 4, Serial: Binary, Compress: None
+[Option] 
+Code: 0, Seq: 0, Event: 352
+ConnectID(0): None
+SessionID(36): 00 00 00 24 33 32 63 39 39 32 37 64 2d 38 34 32 63 2d 34 38 36 30 2d 61 38 39 61 2d 65 61 31 36 32 65 66 32 
+Payload(960)：ff ff f9 ff f5 ff fb ff fb ff fd ff f3 ff f5 ff fb ff f7 ff f5 ff f5 ff fb ff f7 
+I20260304 14:18:53.524005 140118248333184 Doubao.cpp:132] 
+[收到事件] ID: 352 | 名称: 语音音频数据 (TTSResponse)
+I20260304 14:18:53.524008 140118248333184 Doubao.cpp:134] 
+[DoubaoHeader] 
+Ver: 1, HeaderSize: 1, Type: 11, SpecificFlags: 4, Serial: Binary, Compress: None
+[Option] 
+Code: 0, Seq: 0, Event: 352
+ConnectID(0): None
+SessionID(36): 00 00 00 24 33 32 63 39 39 32 37 64 2d 38 34 32 63 2d 34 38 36 30 2d 61 38 39 61 2d 65 61 31 36 32 65 66 32 
+Payload(960)：f9 ff fd ff fb ff fd ff fb ff 01 00 ff ff f9 ff f9 ff 00 00 ff ff f9 ff fb ff fd 
+I20260304 14:18:53.544090 140118248333184 Doubao.cpp:132] 
+[收到事件] ID: 352 | 名称: 语音音频数据 (TTSResponse)
+I20260304 14:18:53.544095 140118248333184 Doubao.cpp:134] 
+[DoubaoHeader] 
+Ver: 1, HeaderSize: 1, Type: 11, SpecificFlags: 4, Serial: Binary, Compress: None
+[Option] 
+Code: 0, Seq: 0, Event: 352
+ConnectID(0): None
+SessionID(36): 00 00 00 24 33 32 63 39 39 32 37 64 2d 38 34 32 63 2d 34 38 36 30 2d 61 38 39 61 2d 65 61 31 36 32 65 66 32 
+Payload(960)：fb ff fb ff f9 ff f9 ff fd ff fb ff fd ff 00 00 f9 ff f9 ff f5 ff f7 ff ff ff f7 
+I20260304 14:18:53.558128 140118248333184 Doubao.cpp:132] 
+[收到事件] ID: 352 | 名称: 语音音频数据 (TTSResponse)
+I20260304 14:18:53.558131 140118248333184 Doubao.cpp:134] 
+[DoubaoHeader] 
+Ver: 1, HeaderSize: 1, Type: 11, SpecificFlags: 4, Serial: Binary, Compress: None
+[Option] 
+Code: 0, Seq: 0, Event: 352
+ConnectID(0): None
+SessionID(36): 00 00 00 24 33 32 63 39 39 32 37 64 2d 38 34 32 63 2d 34 38 36 30 2d 61 38 39 61 2d 65 61 31 36 32 65 66 32 
+Payload(960)：fd ff f7 ff fb ff f5 ff fb ff fd ff fd ff f7 ff f5 ff f7 ff fb ff f9 ff f9 ff fb 
+I20260304 14:18:53.574115 140118248333184 Doubao.cpp:132] 
+[收到事件] ID: 352 | 名称: 语音音频数据 (TTSResponse)
+I20260304 14:18:53.574118 140118248333184 Doubao.cpp:134] 
+[DoubaoHeader] 
+Ver: 1, HeaderSize: 1, Type: 11, SpecificFlags: 4, Serial: Binary, Compress: None
+[Option] 
+Code: 0, Seq: 0, Event: 352
+ConnectID(0): None
+SessionID(36): 00 00 00 24 33 32 63 39 39 32 37 64 2d 38 34 32 63 2d 34 38 36 30 2d 61 38 39 61 2d 65 61 31 36 32 65 66 32 
+Payload(960)：01 00 fd ff fd ff f5 ff fb ff fb ff fb ff f7 ff f7 ff f9 ff fb ff ff ff 01 00 f9 
+I20260304 14:18:53.594131 140118248333184 Doubao.cpp:132] 
+[收到事件] ID: 352 | 名称: 语音音频数据 (TTSResponse)
+I20260304 14:18:53.594140 140118248333184 Doubao.cpp:134] 
+[DoubaoHeader] 
+Ver: 1, HeaderSize: 1, Type: 11, SpecificFlags: 4, Serial: Binary, Compress: None
+[Option] 
+Code: 0, Seq: 0, Event: 352
+ConnectID(0): None
+SessionID(36): 00 00 00 24 33 32 63 39 39 32 37 64 2d 38 34 32 63 2d 34 38 36 30 2d 61 38 39 61 2d 65 61 31 36 32 65 66 32 
+Payload(960)：ff ff 01 00 fb ff fd ff f9 ff f9 ff ff ff fd ff fd ff f9 ff fd ff fb ff fb ff f7 
+I20260304 14:18:53.616010 140118248333184 Doubao.cpp:132] 
+[收到事件] ID: 352 | 名称: 语音音频数据 (TTSResponse)
+I20260304 14:18:53.616013 140118248333184 Doubao.cpp:134] 
+[DoubaoHeader] 
+Ver: 1, HeaderSize: 1, Type: 11, SpecificFlags: 4, Serial: Binary, Compress: None
+[Option] 
+Code: 0, Seq: 0, Event: 352
+ConnectID(0): None
+SessionID(36): 00 00 00 24 33 32 63 39 39 32 37 64 2d 38 34 32 63 2d 34 38 36 30 2d 61 38 39 61 2d 65 61 31 36 32 65 66 32 
+Payload(960)：f5 ff f5 ff f7 ff f7 ff f7 ff f3 ff f7 ff f7 ff fb ff f7 ff f9 ff f9 ff f9 ff f9 
+I20260304 14:18:53.634314 140118248333184 Doubao.cpp:132] 
+[收到事件] ID: 352 | 名称: 语音音频数据 (TTSResponse)
+I20260304 14:18:53.634317 140118248333184 Doubao.cpp:134] 
+[DoubaoHeader] 
+Ver: 1, HeaderSize: 1, Type: 11, SpecificFlags: 4, Serial: Binary, Compress: None
+[Option] 
+Code: 0, Seq: 0, Event: 352
+ConnectID(0): None
+SessionID(36): 00 00 00 24 33 32 63 39 39 32 37 64 2d 38 34 32 63 2d 34 38 36 30 2d 61 38 39 61 2d 65 61 31 36 32 65 66 32 
+Payload(960)：f5 ff f9 ff fd ff f9 ff f7 ff fb ff f9 ff f9 ff f5 ff fb ff fd ff ff ff 00 00 fd 
+I20260304 14:18:53.654386 140118248333184 Doubao.cpp:132] 
+[收到事件] ID: 352 | 名称: 语音音频数据 (TTSResponse)
+I20260304 14:18:53.654389 140118248333184 Doubao.cpp:134] 
+[DoubaoHeader] 
+Ver: 1, HeaderSize: 1, Type: 11, SpecificFlags: 4, Serial: Binary, Compress: None
+[Option] 
+Code: 0, Seq: 0, Event: 352
+ConnectID(0): None
+SessionID(36): 00 00 00 24 33 32 63 39 39 32 37 64 2d 38 34 32 63 2d 34 38 36 30 2d 61 38 39 61 2d 65 61 31 36 32 65 66 32 
+Payload(960)：ff ff f9 ff fd ff f9 ff fb ff fb ff f9 ff fb ff fd ff fd ff ff ff ff ff fd ff fd 
+I20260304 14:18:53.674443 140118248333184 Doubao.cpp:132] 
+[收到事件] ID: 352 | 名称: 语音音频数据 (TTSResponse)
+I20260304 14:18:53.674447 140118248333184 Doubao.cpp:134] 
+[DoubaoHeader] 
+Ver: 1, HeaderSize: 1, Type: 11, SpecificFlags: 4, Serial: Binary, Compress: None
+[Option] 
+Code: 0, Seq: 0, Event: 352
+ConnectID(0): None
+SessionID(36): 00 00 00 24 33 32 63 39 39 32 37 64 2d 38 34 32 63 2d 34 38 36 30 2d 61 38 39 61 2d 65 61 31 36 32 65 66 32 
+Payload(960)：f9 ff f5 ff f9 ff fd ff f3 ff fd ff f9 ff fb ff f7 ff f9 ff fb ff f5 ff f7 ff f7 
+I20260304 14:18:53.694584 140118248333184 Doubao.cpp:132] 
+[收到事件] ID: 352 | 名称: 语音音频数据 (TTSResponse)
+I20260304 14:18:53.694591 140118248333184 Doubao.cpp:134] 
+[DoubaoHeader] 
+Ver: 1, HeaderSize: 1, Type: 11, SpecificFlags: 4, Serial: Binary, Compress: None
+[Option] 
+Code: 0, Seq: 0, Event: 352
+ConnectID(0): None
+SessionID(36): 00 00 00 24 33 32 63 39 39 32 37 64 2d 38 34 32 63 2d 34 38 36 30 2d 61 38 39 61 2d 65 61 31 36 32 65 66 32 
+Payload(960)：00 00 f7 ff f5 ff f7 ff fb ff fb ff f5 ff f3 ff fb ff f7 ff f5 ff f5 ff fb ff f7 
+I20260304 14:18:53.714657 140118248333184 Doubao.cpp:132] 
+[收到事件] ID: 352 | 名称: 语音音频数据 (TTSResponse)
+I20260304 14:18:53.714661 140118248333184 Doubao.cpp:134] 
+[DoubaoHeader] 
+Ver: 1, HeaderSize: 1, Type: 11, SpecificFlags: 4, Serial: Binary, Compress: None
+[Option] 
+Code: 0, Seq: 0, Event: 352
+ConnectID(0): None
+SessionID(36): 00 00 00 24 33 32 63 39 39 32 37 64 2d 38 34 32 63 2d 34 38 36 30 2d 61 38 39 61 2d 65 61 31 36 32 65 66 32 
+Payload(960)：fb ff fd ff fb ff fb ff f7 ff 00 00 ff ff f9 ff f9 ff ff ff 00 00 fd ff 00 00 fb 
+I20260304 14:18:53.734813 140118248333184 Doubao.cpp:132] 
+[收到事件] ID: 352 | 名称: 语音音频数据 (TTSResponse)
+I20260304 14:18:53.734817 140118248333184 Doubao.cpp:134] 
+[DoubaoHeader] 
+Ver: 1, HeaderSize: 1, Type: 11, SpecificFlags: 4, Serial: Binary, Compress: None
+[Option] 
+Code: 0, Seq: 0, Event: 352
+ConnectID(0): None
+SessionID(36): 00 00 00 24 33 32 63 39 39 32 37 64 2d 38 34 32 63 2d 34 38 36 30 2d 61 38 39 61 2d 65 61 31 36 32 65 66 32 
+Payload(4)：f9 ff ff ff 
+I20260304 14:18:53.754960 140118248333184 Doubao.cpp:132] 
+[收到事件] ID: 351 | 名称: 语音分句结束 (TTSSentenceEnd)
+I20260304 14:18:53.754964 140118248333184 Doubao.cpp:134] 
+[DoubaoHeader] 
+Ver: 1, HeaderSize: 1, Type: 9, SpecificFlags: 4, Serial: JSON, Compress: None
+[Option] 
+Code: 0, Seq: 0, Event: 351
+ConnectID(0): None
+SessionID(36): 00 00 00 24 33 32 63 39 39 32 37 64 2d 38 34 32 63 2d 34 38 36 30 2d 61 38 39 61 2d 65 61 31 36 32 65 66 32 
+Payload(802)：7b 22 71 75 65 73 74 69 6f 6e 5f 69 64 22 3a 22 33 39 35 37 35 36 33 38 37 39 30 
+I20260304 14:18:53.754979 140118248333184 Doubao.cpp:252] {"question_id":"39575638790356738","reply_id":"39575638790356994","section_context_results":{},"silence_context":"{\"contextLanguage\":\"unknown\",\"contextTexts\":[\"{\\\"text\\\":\\\"\\\"}\"],\"defaultNeutralLanguage\":\"unknown\",\"emotionTag\":\"\",\"eosProsody\":45,\"flushed\":true,\"markdown\":{\"prev_parsed_text\":\"你好,我是豆包!\\n\",\"prev_text\":\"你好,我是豆包!\"},\"prev\":[\"你好,我是豆包!\\n\"],\"prevReadable\":[\"你好,我是豆包!\\n\"],\"sentenceLanguages\":[\"Chinese\"],\"sentenceRanges\":[[{\"begin\":0,\"end\":8,\"language\":\"unknown\",\"prosody\":-1,\"prosody_int\":-1,\"readable\":true}],[{\"begin\":0,\"end\":0,\"language\":\"Chinese\",\"prosody\":-1,\"prosody_int\":-1,\"readable\":false}]]}","speech_alignment_result":"","text":"你好,我是豆包!"}
+I20260304 14:18:53.755007 140118248333184 Doubao.cpp:132] 
+[收到事件] ID: 154 | 名称: 用量信息 (UsageResponse)
+I20260304 14:18:53.755009 140118248333184 Doubao.cpp:134] 
+[DoubaoHeader] 
+Ver: 1, HeaderSize: 1, Type: 9, SpecificFlags: 4, Serial: JSON, Compress: None
+[Option] 
+Code: 0, Seq: 0, Event: 154
+ConnectID(0): None
+SessionID(36): 00 00 00 24 33 32 63 39 39 32 37 64 2d 38 34 32 63 2d 34 38 36 30 2d 61 38 39 61 2d 65 61 31 36 32 65 66 32 
+Payload(155)：7b 22 75 73 61 67 65 22 3a 7b 22 63 61 63 68 65 64 5f 61 75 64 69 6f 5f 74 6f 6b 
+I20260304 14:18:53.755079 140118248333184 Doubao.cpp:183] 
+[消耗统计]
+输入: 文本(1576) 音频(0)
+输出: 文本(12) 音频(51)
+I20260304 14:18:53.755089 140118248333184 Doubao.cpp:197] 缓存命中: 0
+I20260304 14:18:53.755103 140118248333184 Doubao.cpp:132] 
+[收到事件] ID: 359 | 名称: 语音合成结束 (TTSEnded)
+I20260304 14:18:53.755105 140118248333184 Doubao.cpp:134] 
+[DoubaoHeader] 
+Ver: 1, HeaderSize: 1, Type: 9, SpecificFlags: 4, Serial: JSON, Compress: None
+[Option] 
+Code: 0, Seq: 0, Event: 359
+ConnectID(0): None
+SessionID(36): 00 00 00 24 33 32 63 39 39 32 37 64 2d 38 34 32 63 2d 34 38 36 30 2d 61 38 39 61 2d 65 61 31 36 32 65 66 32 
+Payload(126)：7b 22 65 78 74 72 61 22 3a 7b 22 61 73 74 5f 73 65 71 5f 69 64 22 3a 30 2c 22 73 
+W20260304 14:18:53.755116 140118248333184 Doubao.cpp:333] 
+[未处理的事件] ID: 359 | 名称: 语音合成结束 (TTSEnded)
+I20260304 14:18:55.343537 140118248333184 Doubao.cpp:132] 
+[收到事件] ID: 450 | 名称: 识别首字返回 (ASRInfo)
+I20260304 14:18:55.343556 140118248333184 Doubao.cpp:134] 
+[DoubaoHeader] 
+Ver: 1, HeaderSize: 1, Type: 9, SpecificFlags: 4, Serial: JSON, Compress: None
+[Option] 
+Code: 0, Seq: 0, Event: 450
+ConnectID(0): None
+SessionID(36): 00 00 00 24 33 32 63 39 39 32 37 64 2d 38 34 32 63 2d 34 38 36 30 2d 61 38 39 61 2d 65 61 31 36 32 65 66 32 
+Payload(157)：7b 22 61 73 72 5f 74 61 73 6b 5f 69 64 22 3a 22 33 32 63 39 39 32 37 64 2d 38 34 
+I20260304 14:18:55.356610 140118248333184 Doubao.cpp:132] 
+[收到事件] ID: 451 | 名称: 识别文本结果 (ASRResponse)
+I20260304 14:18:55.356628 140118248333184 Doubao.cpp:134] 
+[DoubaoHeader] 
+Ver: 1, HeaderSize: 1, Type: 9, SpecificFlags: 4, Serial: JSON, Compress: None
+[Option] 
+Code: 0, Seq: 0, Event: 451
+ConnectID(0): None
+SessionID(36): 00 00 00 24 33 32 63 39 39 32 37 64 2d 38 34 32 63 2d 34 38 36 30 2d 61 38 39 61 2d 65 61 31 36 32 65 66 32 
+Payload(647)：7b 22 65 78 74 72 61 22 3a 7b 22 69 6e 74 65 72 72 75 70 74 5f 73 63 6f 72 65 22 
+I20260304 14:18:55.408837 140118248333184 Doubao.cpp:132] 
+[收到事件] ID: 451 | 名称: 识别文本结果 (ASRResponse)
+I20260304 14:18:55.408854 140118248333184 Doubao.cpp:134] 
+[DoubaoHeader] 
+Ver: 1, HeaderSize: 1, Type: 9, SpecificFlags: 4, Serial: JSON, Compress: None
+[Option] 
+Code: 0, Seq: 0, Event: 451
+ConnectID(0): None
+SessionID(36): 00 00 00 24 33 32 63 39 39 32 37 64 2d 38 34 32 63 2d 34 38 36 30 2d 61 38 39 61 2d 65 61 31 36 32 65 66 32 
+Payload(649)：7b 22 65 78 74 72 61 22 3a 7b 22 69 6e 74 65 72 72 75 70 74 5f 73 63 6f 72 65 22 
+I20260304 14:18:55.496970 140118248333184 Doubao.cpp:132] 
+[收到事件] ID: 451 | 名称: 识别文本结果 (ASRResponse)
+I20260304 14:18:55.496987 140118248333184 Doubao.cpp:134] 
+[DoubaoHeader] 
+Ver: 1, HeaderSize: 1, Type: 9, SpecificFlags: 4, Serial: JSON, Compress: None
+[Option] 
+Code: 0, Seq: 0, Event: 451
+ConnectID(0): None
+SessionID(36): 00 00 00 24 33 32 63 39 39 32 37 64 2d 38 34 32 63 2d 34 38 36 30 2d 61 38 39 61 2d 65 61 31 36 32 65 66 32 
+Payload(658)：7b 22 65 78 74 72 61 22 3a 7b 22 69 6e 74 65 72 72 75 70 74 5f 73 63 6f 72 65 22 
+I20260304 14:18:55.567987 140118248333184 Doubao.cpp:132] 
+[收到事件] ID: 451 | 名称: 识别文本结果 (ASRResponse)
+I20260304 14:18:55.568005 140118248333184 Doubao.cpp:134] 
+[DoubaoHeader] 
+Ver: 1, HeaderSize: 1, Type: 9, SpecificFlags: 4, Serial: JSON, Compress: None
+[Option] 
+Code: 0, Seq: 0, Event: 451
+ConnectID(0): None
+SessionID(36): 00 00 00 24 33 32 63 39 39 32 37 64 2d 38 34 32 63 2d 34 38 36 30 2d 61 38 39 61 2d 65 61 31 36 32 65 66 32 
+Payload(658)：7b 22 65 78 74 72 61 22 3a 7b 22 69 6e 74 65 72 72 75 70 74 5f 73 63 6f 72 65 22 
+I20260304 14:18:55.635145 140118248333184 Doubao.cpp:132] 
+[收到事件] ID: 451 | 名称: 识别文本结果 (ASRResponse)
+I20260304 14:18:55.635162 140118248333184 Doubao.cpp:134] 
+[DoubaoHeader] 
+Ver: 1, HeaderSize: 1, Type: 9, SpecificFlags: 4, Serial: JSON, Compress: None
+[Option] 
+Code: 0, Seq: 0, Event: 451
+ConnectID(0): None
+SessionID(36): 00 00 00 24 33 32 63 39 39 32 37 64 2d 38 34 32 63 2d 34 38 36 30 2d 61 38 39 61 2d 65 61 31 36 32 65 66 32 
+Payload(666)：7b 22 65 78 74 72 61 22 3a 7b 22 69 6e 74 65 72 72 75 70 74 5f 73 63 6f 72 65 22 
+I20260304 14:18:55.724603 140118248333184 Doubao.cpp:132] 
+[收到事件] ID: 451 | 名称: 识别文本结果 (ASRResponse)
+I20260304 14:18:55.724621 140118248333184 Doubao.cpp:134] 
+[DoubaoHeader] 
+Ver: 1, HeaderSize: 1, Type: 9, SpecificFlags: 4, Serial: JSON, Compress: None
+[Option] 
+Code: 0, Seq: 0, Event: 451
+ConnectID(0): None
+SessionID(36): 00 00 00 24 33 32 63 39 39 32 37 64 2d 38 34 32 63 2d 34 38 36 30 2d 61 38 39 61 2d 65 61 31 36 32 65 66 32 
+Payload(667)：7b 22 65 78 74 72 61 22 3a 7b 22 69 6e 74 65 72 72 75 70 74 5f 73 63 6f 72 65 22 
+I20260304 14:18:55.814733 140118248333184 Doubao.cpp:132] 
+[收到事件] ID: 451 | 名称: 识别文本结果 (ASRResponse)
+I20260304 14:18:55.814751 140118248333184 Doubao.cpp:134] 
+[DoubaoHeader] 
+Ver: 1, HeaderSize: 1, Type: 9, SpecificFlags: 4, Serial: JSON, Compress: None
+[Option] 
+Code: 0, Seq: 0, Event: 451
+ConnectID(0): None
+SessionID(36): 00 00 00 24 33 32 63 39 39 32 37 64 2d 38 34 32 63 2d 34 38 36 30 2d 61 38 39 61 2d 65 61 31 36 32 65 66 32 
+Payload(732)：7b 22 65 78 74 72 61 22 3a 7b 22 69 6e 74 65 72 72 75 70 74 5f 73 63 6f 72 65 22 
+I20260304 14:18:55.877054 140118248333184 Doubao.cpp:132] 
+[收到事件] ID: 451 | 名称: 识别文本结果 (ASRResponse)
+I20260304 14:18:55.877072 140118248333184 Doubao.cpp:134] 
+[DoubaoHeader] 
+Ver: 1, HeaderSize: 1, Type: 9, SpecificFlags: 4, Serial: JSON, Compress: None
+[Option] 
+Code: 0, Seq: 0, Event: 451
+ConnectID(0): None
+SessionID(36): 00 00 00 24 33 32 63 39 39 32 37 64 2d 38 34 32 63 2d 34 38 36 30 2d 61 38 39 61 2d 65 61 31 36 32 65 66 32 
+Payload(665)：7b 22 65 78 74 72 61 22 3a 7b 22 69 6e 74 65 72 72 75 70 74 5f 73 63 6f 72 65 22 
+I20260304 14:18:55.953288 140118248333184 Doubao.cpp:132] 
+[收到事件] ID: 451 | 名称: 识别文本结果 (ASRResponse)
+I20260304 14:18:55.953305 140118248333184 Doubao.cpp:134] 
+[DoubaoHeader] 
+Ver: 1, HeaderSize: 1, Type: 9, SpecificFlags: 4, Serial: JSON, Compress: None
+[Option] 
+Code: 0, Seq: 0, Event: 451
+ConnectID(0): None
+SessionID(36): 00 00 00 24 33 32 63 39 39 32 37 64 2d 38 34 32 63 2d 34 38 36 30 2d 61 38 39 61 2d 65 61 31 36 32 65 66 32 
+Payload(667)：7b 22 65 78 74 72 61 22 3a 7b 22 69 6e 74 65 72 72 75 70 74 5f 73 63 6f 72 65 22 
+I20260304 14:18:56.010087 140118248333184 Doubao.cpp:132] 
+[收到事件] ID: 451 | 名称: 识别文本结果 (ASRResponse)
+I20260304 14:18:56.010103 140118248333184 Doubao.cpp:134] 
+[DoubaoHeader] 
+Ver: 1, HeaderSize: 1, Type: 9, SpecificFlags: 4, Serial: JSON, Compress: None
+[Option] 
+Code: 0, Seq: 0, Event: 451
+ConnectID(0): None
+SessionID(36): 00 00 00 24 33 32 63 39 39 32 37 64 2d 38 34 32 63 2d 34 38 36 30 2d 61 38 39 61 2d 65 61 31 36 32 65 66 32 
+Payload(667)：7b 22 65 78 74 72 61 22 3a 7b 22 69 6e 74 65 72 72 75 70 74 5f 73 63 6f 72 65 22 
+I20260304 14:18:56.093698 140118248333184 Doubao.cpp:132] 
+[收到事件] ID: 451 | 名称: 识别文本结果 (ASRResponse)
+I20260304 14:18:56.093717 140118248333184 Doubao.cpp:134] 
+[DoubaoHeader] 
+Ver: 1, HeaderSize: 1, Type: 9, SpecificFlags: 4, Serial: JSON, Compress: None
+[Option] 
+Code: 0, Seq: 0, Event: 451
+ConnectID(0): None
+SessionID(36): 00 00 00 24 33 32 63 39 39 32 37 64 2d 38 34 32 63 2d 34 38 36 30 2d 61 38 39 61 2d 65 61 31 36 32 65 66 32 
+Payload(666)：7b 22 65 78 74 72 61 22 3a 7b 22 69 6e 74 65 72 72 75 70 74 5f 73 63 6f 72 65 22 
+I20260304 14:18:56.193962 140118248333184 Doubao.cpp:132] 
+[收到事件] ID: 451 | 名称: 识别文本结果 (ASRResponse)
+I20260304 14:18:56.193980 140118248333184 Doubao.cpp:134] 
+[DoubaoHeader] 
+Ver: 1, HeaderSize: 1, Type: 9, SpecificFlags: 4, Serial: JSON, Compress: None
+[Option] 
+Code: 0, Seq: 0, Event: 451
+ConnectID(0): None
+SessionID(36): 00 00 00 24 33 32 63 39 39 32 37 64 2d 38 34 32 63 2d 34 38 36 30 2d 61 38 39 61 2d 65 61 31 36 32 65 66 32 
+Payload(666)：7b 22 65 78 74 72 61 22 3a 7b 22 69 6e 74 65 72 72 75 70 74 5f 73 63 6f 72 65 22 
+I20260304 14:18:56.274190 140118248333184 Doubao.cpp:132] 
+[收到事件] ID: 451 | 名称: 识别文本结果 (ASRResponse)
+I20260304 14:18:56.274208 140118248333184 Doubao.cpp:134] 
+[DoubaoHeader] 
+Ver: 1, HeaderSize: 1, Type: 9, SpecificFlags: 4, Serial: JSON, Compress: None
+[Option] 
+Code: 0, Seq: 0, Event: 451
+ConnectID(0): None
+SessionID(36): 00 00 00 24 33 32 63 39 39 32 37 64 2d 38 34 32 63 2d 34 38 36 30 2d 61 38 39 61 2d 65 61 31 36 32 65 66 32 
+Payload(666)：7b 22 65 78 74 72 61 22 3a 7b 22 69 6e 74 65 72 72 75 70 74 5f 73 63 6f 72 65 22 
+I20260304 14:18:56.358622 140118248333184 Doubao.cpp:132] 
+[收到事件] ID: 451 | 名称: 识别文本结果 (ASRResponse)
+I20260304 14:18:56.358639 140118248333184 Doubao.cpp:134] 
+[DoubaoHeader] 
+Ver: 1, HeaderSize: 1, Type: 9, SpecificFlags: 4, Serial: JSON, Compress: None
+[Option] 
+Code: 0, Seq: 0, Event: 451
+ConnectID(0): None
+SessionID(36): 00 00 00 24 33 32 63 39 39 32 37 64 2d 38 34 32 63 2d 34 38 36 30 2d 61 38 39 61 2d 65 61 31 36 32 65 66 32 
+Payload(666)：7b 22 65 78 74 72 61 22 3a 7b 22 69 6e 74 65 72 72 75 70 74 5f 73 63 6f 72 65 22 
+I20260304 14:18:56.430709 140118248333184 Doubao.cpp:132] 
+[收到事件] ID: 451 | 名称: 识别文本结果 (ASRResponse)
+I20260304 14:18:56.430729 140118248333184 Doubao.cpp:134] 
+[DoubaoHeader] 
+Ver: 1, HeaderSize: 1, Type: 9, SpecificFlags: 4, Serial: JSON, Compress: None
+[Option] 
+Code: 0, Seq: 0, Event: 451
+ConnectID(0): None
+SessionID(36): 00 00 00 24 33 32 63 39 39 32 37 64 2d 38 34 32 63 2d 34 38 36 30 2d 61 38 39 61 2d 65 61 31 36 32 65 66 32 
+Payload(666)：7b 22 65 78 74 72 61 22 3a 7b 22 69 6e 74 65 72 72 75 70 74 5f 73 63 6f 72 65 22 
+I20260304 14:18:56.517472 140118248333184 Doubao.cpp:132] 
+[收到事件] ID: 451 | 名称: 识别文本结果 (ASRResponse)
+I20260304 14:18:56.517499 140118248333184 Doubao.cpp:134] 
+[DoubaoHeader] 
+Ver: 1, HeaderSize: 1, Type: 9, SpecificFlags: 4, Serial: JSON, Compress: None
+[Option] 
+Code: 0, Seq: 0, Event: 451
+ConnectID(0): None
+SessionID(36): 00 00 00 24 33 32 63 39 39 32 37 64 2d 38 34 32 63 2d 34 38 36 30 2d 61 38 39 61 2d 65 61 31 36 32 65 66 32 
+Payload(660)：7b 22 65 78 74 72 61 22 3a 7b 22 69 6e 74 65 72 72 75 70 74 5f 73 63 6f 72 65 22 
+I20260304 14:18:56.589882 140118248333184 Doubao.cpp:132] 
+[收到事件] ID: 451 | 名称: 识别文本结果 (ASRResponse)
+I20260304 14:18:56.589900 140118248333184 Doubao.cpp:134] 
+[DoubaoHeader] 
+Ver: 1, HeaderSize: 1, Type: 9, SpecificFlags: 4, Serial: JSON, Compress: None
+[Option] 
+Code: 0, Seq: 0, Event: 451
+ConnectID(0): None
+SessionID(36): 00 00 00 24 33 32 63 39 39 32 37 64 2d 38 34 32 63 2d 34 38 36 30 2d 61 38 39 61 2d 65 61 31 36 32 65 66 32 
+Payload(667)：7b 22 65 78 74 72 61 22 3a 7b 22 69 6e 74 65 72 72 75 70 74 5f 73 63 6f 72 65 22 
+I20260304 14:18:56.674521 140118248333184 Doubao.cpp:132] 
+[收到事件] ID: 451 | 名称: 识别文本结果 (ASRResponse)
+I20260304 14:18:56.674538 140118248333184 Doubao.cpp:134] 
+[DoubaoHeader] 
+Ver: 1, HeaderSize: 1, Type: 9, SpecificFlags: 4, Serial: JSON, Compress: None
+[Option] 
+Code: 0, Seq: 0, Event: 451
+ConnectID(0): None
+SessionID(36): 00 00 00 24 33 32 63 39 39 32 37 64 2d 38 34 32 63 2d 34 38 36 30 2d 61 38 39 61 2d 65 61 31 36 32 65 66 32 
+Payload(667)：7b 22 65 78 74 72 61 22 3a 7b 22 69 6e 74 65 72 72 75 70 74 5f 73 63 6f 72 65 22 
+I20260304 14:18:56.729910 140118248333184 Doubao.cpp:132] 
+[收到事件] ID: 451 | 名称: 识别文本结果 (ASRResponse)
+I20260304 14:18:56.729950 140118248333184 Doubao.cpp:134] 
+[DoubaoHeader] 
+Ver: 1, HeaderSize: 1, Type: 9, SpecificFlags: 4, Serial: JSON, Compress: None
+[Option] 
+Code: 0, Seq: 0, Event: 451
+ConnectID(0): None
+SessionID(36): 00 00 00 24 33 32 63 39 39 32 37 64 2d 38 34 32 63 2d 34 38 36 30 2d 61 38 39 61 2d 65 61 31 36 32 65 66 32 
+Payload(666)：7b 22 65 78 74 72 61 22 3a 7b 22 69 6e 74 65 72 72 75 70 74 5f 73 63 6f 72 65 22 
+I20260304 14:18:56.835096 140118248333184 Doubao.cpp:132] 
+[收到事件] ID: 451 | 名称: 识别文本结果 (ASRResponse)
+I20260304 14:18:56.835112 140118248333184 Doubao.cpp:134] 
+[DoubaoHeader] 
+Ver: 1, HeaderSize: 1, Type: 9, SpecificFlags: 4, Serial: JSON, Compress: None
+[Option] 
+Code: 0, Seq: 0, Event: 451
+ConnectID(0): None
+SessionID(36): 00 00 00 24 33 32 63 39 39 32 37 64 2d 38 34 32 63 2d 34 38 36 30 2d 61 38 39 61 2d 65 61 31 36 32 65 66 32 
+Payload(667)：7b 22 65 78 74 72 61 22 3a 7b 22 69 6e 74 65 72 72 75 70 74 5f 73 63 6f 72 65 22 
+I20260304 14:18:56.918745 140118248333184 Doubao.cpp:132] 
+[收到事件] ID: 451 | 名称: 识别文本结果 (ASRResponse)
+I20260304 14:18:56.918762 140118248333184 Doubao.cpp:134] 
+[DoubaoHeader] 
+Ver: 1, HeaderSize: 1, Type: 9, SpecificFlags: 4, Serial: JSON, Compress: None
+[Option] 
+Code: 0, Seq: 0, Event: 451
+ConnectID(0): None
+SessionID(36): 00 00 00 24 33 32 63 39 39 32 37 64 2d 38 34 32 63 2d 34 38 36 30 2d 61 38 39 61 2d 65 61 31 36 32 65 66 32 
+Payload(667)：7b 22 65 78 74 72 61 22 3a 7b 22 69 6e 74 65 72 72 75 70 74 5f 73 63 6f 72 65 22 
+I20260304 14:18:56.990514 140118248333184 Doubao.cpp:132] 
+[收到事件] ID: 451 | 名称: 识别文本结果 (ASRResponse)
+I20260304 14:18:56.990534 140118248333184 Doubao.cpp:134] 
+[DoubaoHeader] 
+Ver: 1, HeaderSize: 1, Type: 9, SpecificFlags: 4, Serial: JSON, Compress: None
+[Option] 
+Code: 0, Seq: 0, Event: 451
+ConnectID(0): None
+SessionID(36): 00 00 00 24 33 32 63 39 39 32 37 64 2d 38 34 32 63 2d 34 38 36 30 2d 61 38 39 61 2d 65 61 31 36 32 65 66 32 
+Payload(667)：7b 22 65 78 74 72 61 22 3a 7b 22 69 6e 74 65 72 72 75 70 74 5f 73 63 6f 72 65 22 
+I20260304 14:18:57.072527 140118248333184 Doubao.cpp:132] 
+[收到事件] ID: 451 | 名称: 识别文本结果 (ASRResponse)
+I20260304 14:18:57.072544 140118248333184 Doubao.cpp:134] 
+[DoubaoHeader] 
+Ver: 1, HeaderSize: 1, Type: 9, SpecificFlags: 4, Serial: JSON, Compress: None
+[Option] 
+Code: 0, Seq: 0, Event: 451
+ConnectID(0): None
+SessionID(36): 00 00 00 24 33 32 63 39 39 32 37 64 2d 38 34 32 63 2d 34 38 36 30 2d 61 38 39 61 2d 65 61 31 36 32 65 66 32 
+Payload(667)：7b 22 65 78 74 72 61 22 3a 7b 22 69 6e 74 65 72 72 75 70 74 5f 73 63 6f 72 65 22 
+I20260304 14:18:57.163104 140118248333184 Doubao.cpp:132] 
+[收到事件] ID: 451 | 名称: 识别文本结果 (ASRResponse)
+I20260304 14:18:57.163121 140118248333184 Doubao.cpp:134] 
+[DoubaoHeader] 
+Ver: 1, HeaderSize: 1, Type: 9, SpecificFlags: 4, Serial: JSON, Compress: None
+[Option] 
+Code: 0, Seq: 0, Event: 451
+ConnectID(0): None
+SessionID(36): 00 00 00 24 33 32 63 39 39 32 37 64 2d 38 34 32 63 2d 34 38 36 30 2d 61 38 39 61 2d 65 61 31 36 32 65 66 32 
+Payload(667)：7b 22 65 78 74 72 61 22 3a 7b 22 69 6e 74 65 72 72 75 70 74 5f 73 63 6f 72 65 22 
+I20260304 14:18:57.241232 140118248333184 Doubao.cpp:132] 
+[收到事件] ID: 451 | 名称: 识别文本结果 (ASRResponse)
+I20260304 14:18:57.241251 140118248333184 Doubao.cpp:134] 
+[DoubaoHeader] 
+Ver: 1, HeaderSize: 1, Type: 9, SpecificFlags: 4, Serial: JSON, Compress: None
+[Option] 
+Code: 0, Seq: 0, Event: 451
+ConnectID(0): None
+SessionID(36): 00 00 00 24 33 32 63 39 39 32 37 64 2d 38 34 32 63 2d 34 38 36 30 2d 61 38 39 61 2d 65 61 31 36 32 65 66 32 
+Payload(667)：7b 22 65 78 74 72 61 22 3a 7b 22 69 6e 74 65 72 72 75 70 74 5f 73 63 6f 72 65 22 
+I20260304 14:18:57.328090 140118248333184 Doubao.cpp:132] 
+[收到事件] ID: 451 | 名称: 识别文本结果 (ASRResponse)
+I20260304 14:18:57.328108 140118248333184 Doubao.cpp:134] 
+[DoubaoHeader] 
+Ver: 1, HeaderSize: 1, Type: 9, SpecificFlags: 4, Serial: JSON, Compress: None
+[Option] 
+Code: 0, Seq: 0, Event: 451
+ConnectID(0): None
+SessionID(36): 00 00 00 24 33 32 63 39 39 32 37 64 2d 38 34 32 63 2d 34 38 36 30 2d 61 38 39 61 2d 65 61 31 36 32 65 66 32 
+Payload(666)：7b 22 65 78 74 72 61 22 3a 7b 22 69 6e 74 65 72 72 75 70 74 5f 73 63 6f 72 65 22 
+I20260304 14:18:57.450856 140118248333184 Doubao.cpp:132] 
+[收到事件] ID: 451 | 名称: 识别文本结果 (ASRResponse)
+I20260304 14:18:57.450878 140118248333184 Doubao.cpp:134] 
+[DoubaoHeader] 
+Ver: 1, HeaderSize: 1, Type: 9, SpecificFlags: 4, Serial: JSON, Compress: None
+[Option] 
+Code: 0, Seq: 0, Event: 451
+ConnectID(0): None
+SessionID(36): 00 00 00 24 33 32 63 39 39 32 37 64 2d 38 34 32 63 2d 34 38 36 30 2d 61 38 39 61 2d 65 61 31 36 32 65 66 32 
+Payload(775)：7b 22 65 78 74 72 61 22 3a 7b 22 65 6e 64 70 6f 69 6e 74 22 3a 74 72 75 65 2c 22 
+I20260304 14:18:57.451947 140118248333184 Doubao.cpp:132] 
+[收到事件] ID: 459 | 名称: 识别结束 (ASREnded)
+I20260304 14:18:57.451951 140118248333184 Doubao.cpp:134] 
+[DoubaoHeader] 
+Ver: 1, HeaderSize: 1, Type: 9, SpecificFlags: 4, Serial: JSON, Compress: None
+[Option] 
+Code: 0, Seq: 0, Event: 459
+ConnectID(0): None
+SessionID(36): 00 00 00 24 33 32 63 39 39 32 37 64 2d 38 34 32 63 2d 34 38 36 30 2d 61 38 39 61 2d 65 61 31 36 32 65 66 32 
+Payload(202)：7b 22 63 6f 6d 66 6f 72 74 5f 77 61 69 74 5f 74 69 6d 65 22 3a 30 2c 22 6c 61 73 
+I20260304 14:18:57.451960 140118248333184 Doubao.cpp:297] 
+[用户问题]
+你好啊
+I20260304 14:18:57.451982 140118248333184 Doubao.cpp:132] 
+[收到事件] ID: 350 | 名称: 语音合成起始 (TTSSentenceStart)
+I20260304 14:18:57.451984 140118248333184 Doubao.cpp:134] 
+[DoubaoHeader] 
+Ver: 1, HeaderSize: 1, Type: 9, SpecificFlags: 4, Serial: JSON, Compress: None
+[Option] 
+Code: 0, Seq: 0, Event: 350
+ConnectID(0): None
+SessionID(36): 00 00 00 24 33 32 63 39 39 32 37 64 2d 38 34 32 63 2d 34 38 36 30 2d 61 38 39 61 2d 65 61 31 36 32 65 66 32 
+Payload(221)：7b 22 65 6e 61 62 6c 65 5f 76 33 5f 6c 6f 75 64 6e 65 73 73 5f 62 61 6c 61 6e 63 
+I20260304 14:18:57.452025 140118248333184 Doubao.cpp:240] [合成音频开始]
+普通闲聊回复: unknown
+I20260304 14:18:57.454290 140118248333184 Doubao.cpp:132] 
+[收到事件] ID: 352 | 名称: 语音音频数据 (TTSResponse)
+I20260304 14:18:57.454293 140118248333184 Doubao.cpp:134] 
+[DoubaoHeader] 
+Ver: 1, HeaderSize: 1, Type: 11, SpecificFlags: 4, Serial: Binary, Compress: None
+[Option] 
+Code: 0, Seq: 0, Event: 352
+ConnectID(0): None
+SessionID(36): 00 00 00 24 33 32 63 39 39 32 37 64 2d 38 34 32 63 2d 34 38 36 30 2d 61 38 39 61 2d 65 61 31 36 32 65 66 32 
+Payload(960)：47 00 4b 00 3d 00 45 00 49 00 57 00 49 00 49 00 43 00 4b 00 45 00 41 00 45 00 45 
+I20260304 14:18:57.458869 140118248333184 Doubao.cpp:132] 
+[收到事件] ID: 352 | 名称: 语音音频数据 (TTSResponse)
+I20260304 14:18:57.458892 140118248333184 Doubao.cpp:134] 
+[DoubaoHeader] 
+Ver: 1, HeaderSize: 1, Type: 11, SpecificFlags: 4, Serial: Binary, Compress: None
+[Option] 
+Code: 0, Seq: 0, Event: 352
+ConnectID(0): None
+SessionID(36): 00 00 00 24 33 32 63 39 39 32 37 64 2d 38 34 32 63 2d 34 38 36 30 2d 61 38 39 61 2d 65 61 31 36 32 65 66 32 
+Payload(960)：fd ff f9 ff fb ff f7 ff ff ff f7 ff f7 ff f9 ff fb ff fb ff fb ff f7 ff f9 ff f3 
+I20260304 14:18:57.458957 140118248333184 Doubao.cpp:132] 
+[收到事件] ID: 352 | 名称: 语音音频数据 (TTSResponse)
+I20260304 14:18:57.458961 140118248333184 Doubao.cpp:134] 
+[DoubaoHeader] 
+Ver: 1, HeaderSize: 1, Type: 11, SpecificFlags: 4, Serial: Binary, Compress: None
+[Option] 
+Code: 0, Seq: 0, Event: 352
+ConnectID(0): None
+SessionID(36): 00 00 00 24 33 32 63 39 39 32 37 64 2d 38 34 32 63 2d 34 38 36 30 2d 61 38 39 61 2d 65 61 31 36 32 65 66 32 
+Payload(960)：ff ff 00 00 fb ff ff ff fd ff 00 00 ff ff fd ff 01 00 00 00 ff ff 01 00 00 00 ff 
+I20260304 14:18:57.469014 140118248333184 Doubao.cpp:132] 
+[收到事件] ID: 352 | 名称: 语音音频数据 (TTSResponse)
+I20260304 14:18:57.469024 140118248333184 Doubao.cpp:134] 
+[DoubaoHeader] 
+Ver: 1, HeaderSize: 1, Type: 11, SpecificFlags: 4, Serial: Binary, Compress: None
+[Option] 
+Code: 0, Seq: 0, Event: 352
+ConnectID(0): None
+SessionID(36): 00 00 00 24 33 32 63 39 39 32 37 64 2d 38 34 32 63 2d 34 38 36 30 2d 61 38 39 61 2d 65 61 31 36 32 65 66 32 
+Payload(960)：23 00 21 00 25 00 23 00 21 00 21 00 21 00 25 00 25 00 21 00 23 00 23 00 25 00 23 
+I20260304 14:18:57.479075 140118248333184 Doubao.cpp:132] 
+[收到事件] ID: 352 | 名称: 语音音频数据 (TTSResponse)
+I20260304 14:18:57.479090 140118248333184 Doubao.cpp:134] 
+[DoubaoHeader] 
+Ver: 1, HeaderSize: 1, Type: 11, SpecificFlags: 4, Serial: Binary, Compress: None
+[Option] 
+Code: 0, Seq: 0, Event: 352
+ConnectID(0): None
+SessionID(36): 00 00 00 24 33 32 63 39 39 32 37 64 2d 38 34 32 63 2d 34 38 36 30 2d 61 38 39 61 2d 65 61 31 36 32 65 66 32 
+Payload(960)：2b 00 29 00 29 00 29 00 25 00 29 00 27 00 27 00 27 00 25 00 27 00 29 00 29 00 25 
+I20260304 14:18:57.499133 140118248333184 Doubao.cpp:132] 
+[收到事件] ID: 352 | 名称: 语音音频数据 (TTSResponse)
+I20260304 14:18:57.499143 140118248333184 Doubao.cpp:134] 
+[DoubaoHeader] 
+Ver: 1, HeaderSize: 1, Type: 11, SpecificFlags: 4, Serial: Binary, Compress: None
+[Option] 
+Code: 0, Seq: 0, Event: 352
+ConnectID(0): None
+SessionID(36): 00 00 00 24 33 32 63 39 39 32 37 64 2d 38 34 32 63 2d 34 38 36 30 2d 61 38 39 61 2d 65 61 31 36 32 65 66 32 
+Payload(960)：0d 00 09 00 09 00 0b 00 0d 00 0d 00 0b 00 0d 00 0b 00 0d 00 0b 00 09 00 0d 00 0b 
+I20260304 14:18:57.520913 140118248333184 Doubao.cpp:132] 
+[收到事件] ID: 352 | 名称: 语音音频数据 (TTSResponse)
+I20260304 14:18:57.520930 140118248333184 Doubao.cpp:134] 
+[DoubaoHeader] 
+Ver: 1, HeaderSize: 1, Type: 11, SpecificFlags: 4, Serial: Binary, Compress: None
+[Option] 
+Code: 0, Seq: 0, Event: 352
+ConnectID(0): None
+SessionID(36): 00 00 00 24 33 32 63 39 39 32 37 64 2d 38 34 32 63 2d 34 38 36 30 2d 61 38 39 61 2d 65 61 31 36 32 65 66 32 
+Payload(960)：03 00 01 00 03 00 00 00 00 00 01 00 01 00 01 00 05 00 01 00 01 00 01 00 01 00 03 
+I20260304 14:18:57.539246 140118248333184 Doubao.cpp:132] 
+[收到事件] ID: 352 | 名称: 语音音频数据 (TTSResponse)
+I20260304 14:18:57.539257 140118248333184 Doubao.cpp:134] 
+[DoubaoHeader] 
+Ver: 1, HeaderSize: 1, Type: 11, SpecificFlags: 4, Serial: Binary, Compress: None
+[Option] 
+Code: 0, Seq: 0, Event: 352
+ConnectID(0): None
+SessionID(36): 00 00 00 24 33 32 63 39 39 32 37 64 2d 38 34 32 63 2d 34 38 36 30 2d 61 38 39 61 2d 65 61 31 36 32 65 66 32 
+Payload(960)：03 00 05 00 01 00 03 00 03 00 05 00 01 00 03 00 05 00 01 00 01 00 01 00 03 00 01 
+I20260304 14:18:57.566957 140118248333184 Doubao.cpp:132] 
+[收到事件] ID: 352 | 名称: 语音音频数据 (TTSResponse)
+I20260304 14:18:57.566967 140118248333184 Doubao.cpp:134] 
+[DoubaoHeader] 
+Ver: 1, HeaderSize: 1, Type: 11, SpecificFlags: 4, Serial: Binary, Compress: None
+[Option] 
+Code: 0, Seq: 0, Event: 352
+ConnectID(0): None
+SessionID(36): 00 00 00 24 33 32 63 39 39 32 37 64 2d 38 34 32 63 2d 34 38 36 30 2d 61 38 39 61 2d 65 61 31 36 32 65 66 32 
+Payload(960)：ff ff 00 00 01 00 01 00 00 00 00 00 03 00 01 00 01 00 00 00 03 00 03 00 01 00 00 
+I20260304 14:18:57.579280 140118248333184 Doubao.cpp:132] 
+[收到事件] ID: 352 | 名称: 语音音频数据 (TTSResponse)
+I20260304 14:18:57.579286 140118248333184 Doubao.cpp:134] 
+[DoubaoHeader] 
+Ver: 1, HeaderSize: 1, Type: 11, SpecificFlags: 4, Serial: Binary, Compress: None
+[Option] 
+Code: 0, Seq: 0, Event: 352
+ConnectID(0): None
+SessionID(36): 00 00 00 24 33 32 63 39 39 32 37 64 2d 38 34 32 63 2d 34 38 36 30 2d 61 38 39 61 2d 65 61 31 36 32 65 66 32 
+Payload(960)：00 00 00 00 00 00 01 00 01 00 ff ff ff ff 00 00 00 00 fd ff ff ff ff ff ff ff ff 
+I20260304 14:18:57.599305 140118248333184 Doubao.cpp:132] 
+[收到事件] ID: 352 | 名称: 语音音频数据 (TTSResponse)
+I20260304 14:18:57.599313 140118248333184 Doubao.cpp:134] 
+[DoubaoHeader] 
+Ver: 1, HeaderSize: 1, Type: 11, SpecificFlags: 4, Serial: Binary, Compress: None
+[Option] 
+Code: 0, Seq: 0, Event: 352
+ConnectID(0): None
+SessionID(36): 00 00 00 24 33 32 63 39 39 32 37 64 2d 38 34 32 63 2d 34 38 36 30 2d 61 38 39 61 2d 65 61 31 36 32 65 66 32 
+Payload(960)：fd ff fd ff ff ff fb ff fd ff 00 00 fd ff fd ff fd ff fb ff 00 00 fd ff ff ff fd 
+I20260304 14:18:57.619431 140118248333184 Doubao.cpp:132] 
+[收到事件] ID: 352 | 名称: 语音音频数据 (TTSResponse)
+I20260304 14:18:57.619440 140118248333184 Doubao.cpp:134] 
+[DoubaoHeader] 
+Ver: 1, HeaderSize: 1, Type: 11, SpecificFlags: 4, Serial: Binary, Compress: None
+[Option] 
+Code: 0, Seq: 0, Event: 352
+ConnectID(0): None
+SessionID(36): 00 00 00 24 33 32 63 39 39 32 37 64 2d 38 34 32 63 2d 34 38 36 30 2d 61 38 39 61 2d 65 61 31 36 32 65 66 32 
+Payload(960)：f7 ff f7 ff fb ff fb ff fd ff fd ff f7 ff fb ff fd ff fb ff f9 ff f9 ff f5 ff fb 
+I20260304 14:18:57.639509 140118248333184 Doubao.cpp:132] 
+[收到事件] ID: 352 | 名称: 语音音频数据 (TTSResponse)
+I20260304 14:18:57.639516 140118248333184 Doubao.cpp:134] 
+[DoubaoHeader] 
+Ver: 1, HeaderSize: 1, Type: 11, SpecificFlags: 4, Serial: Binary, Compress: None
+[Option] 
+Code: 0, Seq: 0, Event: 352
+ConnectID(0): None
+SessionID(36): 00 00 00 24 33 32 63 39 39 32 37 64 2d 38 34 32 63 2d 34 38 36 30 2d 61 38 39 61 2d 65 61 31 36 32 65 66 32 
+Payload(960)：fd ff f9 ff f9 ff f9 ff fb ff f9 ff f7 ff f5 ff f9 ff fb ff fd ff fb ff fb ff fd 
+I20260304 14:18:57.659635 140118248333184 Doubao.cpp:132] 
+[收到事件] ID: 352 | 名称: 语音音频数据 (TTSResponse)
+I20260304 14:18:57.659645 140118248333184 Doubao.cpp:134] 
+[DoubaoHeader] 
+Ver: 1, HeaderSize: 1, Type: 11, SpecificFlags: 4, Serial: Binary, Compress: None
+[Option] 
+Code: 0, Seq: 0, Event: 352
+ConnectID(0): None
+SessionID(36): 00 00 00 24 33 32 63 39 39 32 37 64 2d 38 34 32 63 2d 34 38 36 30 2d 61 38 39 61 2d 65 61 31 36 32 65 66 32 
+Payload(960)：f9 ff fb ff f9 ff f7 ff f9 ff fb ff fb ff f7 ff fb ff fb ff f9 ff f9 ff fd ff fd 
+I20260304 14:18:57.679739 140118248333184 Doubao.cpp:132] 
+[收到事件] ID: 352 | 名称: 语音音频数据 (TTSResponse)
+I20260304 14:18:57.679746 140118248333184 Doubao.cpp:134] 
+[DoubaoHeader] 
+Ver: 1, HeaderSize: 1, Type: 11, SpecificFlags: 4, Serial: Binary, Compress: None
+[Option] 
+Code: 0, Seq: 0, Event: 352
+ConnectID(0): None
+SessionID(36): 00 00 00 24 33 32 63 39 39 32 37 64 2d 38 34 32 63 2d 34 38 36 30 2d 61 38 39 61 2d 65 61 31 36 32 65 66 32 
+Payload(960)：fb ff f9 ff f9 ff f7 ff f9 ff fd ff 00 00 fd ff fd ff fd ff fb ff fd ff fd ff fd 
+I20260304 14:18:57.699800 140118248333184 Doubao.cpp:132] 
+[收到事件] ID: 352 | 名称: 语音音频数据 (TTSResponse)
+I20260304 14:18:57.699806 140118248333184 Doubao.cpp:134] 
+[DoubaoHeader] 
+Ver: 1, HeaderSize: 1, Type: 11, SpecificFlags: 4, Serial: Binary, Compress: None
+[Option] 
+Code: 0, Seq: 0, Event: 352
+ConnectID(0): None
+SessionID(36): 00 00 00 24 33 32 63 39 39 32 37 64 2d 38 34 32 63 2d 34 38 36 30 2d 61 38 39 61 2d 65 61 31 36 32 65 66 32 
+Payload(960)：05 00 00 00 ff ff 05 00 f9 ff ef ff f1 ff fd ff 03 00 05 00 0b 00 03 00 01 00 01 
+I20260304 14:18:57.719902 140118248333184 Doubao.cpp:132] 
+[收到事件] ID: 352 | 名称: 语音音频数据 (TTSResponse)
+I20260304 14:18:57.719910 140118248333184 Doubao.cpp:134] 
+[DoubaoHeader] 
+Ver: 1, HeaderSize: 1, Type: 11, SpecificFlags: 4, Serial: Binary, Compress: None
+[Option] 
+Code: 0, Seq: 0, Event: 352
+ConnectID(0): None
+SessionID(36): 00 00 00 24 33 32 63 39 39 32 37 64 2d 38 34 32 63 2d 34 38 36 30 2d 61 38 39 61 2d 65 61 31 36 32 65 66 32 
+Payload(960)：ff ff f5 ff f7 ff f5 ff f3 ff f3 ff fd ff fd ff fd ff ff ff 00 00 00 00 00 00 00 
+I20260304 14:18:57.748159 140118248333184 Doubao.cpp:132] 
+[收到事件] ID: 352 | 名称: 语音音频数据 (TTSResponse)
+I20260304 14:18:57.748167 140118248333184 Doubao.cpp:134] 
+[DoubaoHeader] 
+Ver: 1, HeaderSize: 1, Type: 11, SpecificFlags: 4, Serial: Binary, Compress: None
+[Option] 
+Code: 0, Seq: 0, Event: 352
+ConnectID(0): None
+SessionID(36): 00 00 00 24 33 32 63 39 39 32 37 64 2d 38 34 32 63 2d 34 38 36 30 2d 61 38 39 61 2d 65 61 31 36 32 65 66 32 
+Payload(960)：00 00 07 00 00 00 0b 00 03 00 fd ff f5 ff 01 00 01 00 f5 ff f7 ff f7 ff fd ff fd 
+I20260304 14:18:57.758187 140118248333184 Doubao.cpp:132] 
+[收到事件] ID: 352 | 名称: 语音音频数据 (TTSResponse)
+I20260304 14:18:57.758191 140118248333184 Doubao.cpp:134] 
+[DoubaoHeader] 
+Ver: 1, HeaderSize: 1, Type: 11, SpecificFlags: 4, Serial: Binary, Compress: None
+[Option] 
+Code: 0, Seq: 0, Event: 352
+ConnectID(0): None
+SessionID(36): 00 00 00 24 33 32 63 39 39 32 37 64 2d 38 34 32 63 2d 34 38 36 30 2d 61 38 39 61 2d 65 61 31 36 32 65 66 32 
+Payload(720)：fb ff fb ff ed ff ed ff e3 ff e3 ff f3 ff e9 ff ed ff f5 ff f9 ff fb ff f5 ff f9 
+I20260304 14:18:57.778308 140118248333184 Doubao.cpp:132] 
+[收到事件] ID: 352 | 名称: 语音音频数据 (TTSResponse)
+I20260304 14:18:57.778314 140118248333184 Doubao.cpp:134] 
+[DoubaoHeader] 
+Ver: 1, HeaderSize: 1, Type: 11, SpecificFlags: 4, Serial: Binary, Compress: None
+[Option] 
+Code: 0, Seq: 0, Event: 352
+ConnectID(0): None
+SessionID(36): 00 00 00 24 33 32 63 39 39 32 37 64 2d 38 34 32 63 2d 34 38 36 30 2d 61 38 39 61 2d 65 61 31 36 32 65 66 32 
+Payload(960)：11 00 03 00 0d 00 0b 00 fd ff 00 00 f1 ff fb ff 05 00 0d 00 03 00 01 00 07 00 00 
+I20260304 14:18:57.798422 140118248333184 Doubao.cpp:132] 
+[收到事件] ID: 352 | 名称: 语音音频数据 (TTSResponse)
+I20260304 14:18:57.798432 140118248333184 Doubao.cpp:134] 
+[DoubaoHeader] 
+Ver: 1, HeaderSize: 1, Type: 11, SpecificFlags: 4, Serial: Binary, Compress: None
+[Option] 
+Code: 0, Seq: 0, Event: 352
+ConnectID(0): None
+SessionID(36): 00 00 00 24 33 32 63 39 39 32 37 64 2d 38 34 32 63 2d 34 38 36 30 2d 61 38 39 61 2d 65 61 31 36 32 65 66 32 
+Payload(960)：01 00 5a 00 43 00 16 00 90 00 00 00 b1 00 11 00 5c 00 5d 00 09 00 85 00 18 00 2d 
+I20260304 14:18:57.818586 140118248333184 Doubao.cpp:132] 
+[收到事件] ID: 352 | 名称: 语音音频数据 (TTSResponse)
+I20260304 14:18:57.818601 140118248333184 Doubao.cpp:134] 
+[DoubaoHeader] 
+Ver: 1, HeaderSize: 1, Type: 11, SpecificFlags: 4, Serial: Binary, Compress: None
+[Option] 
+Code: 0, Seq: 0, Event: 352
+ConnectID(0): None
+SessionID(36): 00 00 00 24 33 32 63 39 39 32 37 64 2d 38 34 32 63 2d 34 38 36 30 2d 61 38 39 61 2d 65 61 31 36 32 65 66 32 
+Payload(960)：40 e8 9c e6 ab e3 ec e3 e3 e4 aa e4 e8 e3 17 e3 85 e3 cd e4 76 ea 53 ed 0f f2 b6 
+I20260304 14:18:57.838718 140118248333184 Doubao.cpp:132] 
+[收到事件] ID: 352 | 名称: 语音音频数据 (TTSResponse)
+I20260304 14:18:57.838728 140118248333184 Doubao.cpp:134] 
+[DoubaoHeader] 
+Ver: 1, HeaderSize: 1, Type: 11, SpecificFlags: 4, Serial: Binary, Compress: None
+[Option] 
+Code: 0, Seq: 0, Event: 352
+ConnectID(0): None
+SessionID(36): 00 00 00 24 33 32 63 39 39 32 37 64 2d 38 34 32 63 2d 34 38 36 30 2d 61 38 39 61 2d 65 61 31 36 32 65 66 32 
+Payload(960)：01 14 f8 18 a7 13 3f 12 f1 23 cd 26 ca 22 80 22 6f 25 d7 36 f6 39 c7 25 38 18 5c 
+I20260304 14:18:57.860363 140118248333184 Doubao.cpp:132] 
+[收到事件] ID: 352 | 名称: 语音音频数据 (TTSResponse)
+I20260304 14:18:57.860368 140118248333184 Doubao.cpp:134] 
+[DoubaoHeader] 
+Ver: 1, HeaderSize: 1, Type: 11, SpecificFlags: 4, Serial: Binary, Compress: None
+[Option] 
+Code: 0, Seq: 0, Event: 352
+ConnectID(0): None
+SessionID(36): 00 00 00 24 33 32 63 39 39 32 37 64 2d 38 34 32 63 2d 34 38 36 30 2d 61 38 39 61 2d 65 61 31 36 32 65 66 32 
+Payload(960)：6f f5 8e f1 bf e9 9b e4 a9 e7 c5 e3 f7 dd cd e4 fe f0 f0 f2 53 ed 8a df 1a df c4 
+I20260304 14:18:57.878845 140118248333184 Doubao.cpp:132] 
+[收到事件] ID: 352 | 名称: 语音音频数据 (TTSResponse)
+I20260304 14:18:57.878857 140118248333184 Doubao.cpp:134] 
+[DoubaoHeader] 
+Ver: 1, HeaderSize: 1, Type: 11, SpecificFlags: 4, Serial: Binary, Compress: None
+[Option] 
+Code: 0, Seq: 0, Event: 352
+ConnectID(0): None
+SessionID(36): 00 00 00 24 33 32 63 39 39 32 37 64 2d 38 34 32 63 2d 34 38 36 30 2d 61 38 39 61 2d 65 61 31 36 32 65 66 32 
+Payload(960)：c9 ed 85 f2 d8 f5 54 fb c9 fb 91 02 c3 07 b3 07 bc 08 43 01 57 fa 26 f6 b2 f3 51 
+I20260304 14:18:57.898077 140118248333184 Doubao.cpp:132] 
+[收到事件] ID: 352 | 名称: 语音音频数据 (TTSResponse)
+I20260304 14:18:57.898092 140118248333184 Doubao.cpp:134] 
+[DoubaoHeader] 
+Ver: 1, HeaderSize: 1, Type: 11, SpecificFlags: 4, Serial: Binary, Compress: None
+[Option] 
+Code: 0, Seq: 0, Event: 352
+ConnectID(0): None
+SessionID(36): 00 00 00 24 33 32 63 39 39 32 37 64 2d 38 34 32 63 2d 34 38 36 30 2d 61 38 39 61 2d 65 61 31 36 32 65 66 32 
+Payload(960)：5d fb 53 f3 2a f3 50 fd 1f 05 50 ff f5 fa 53 01 67 fe 3b 05 f5 00 03 04 e7 02 7e 
+I20260304 14:18:57.918031 140118248333184 Doubao.cpp:132] 
+[收到事件] ID: 352 | 名称: 语音音频数据 (TTSResponse)
+I20260304 14:18:57.918034 140118248333184 Doubao.cpp:134] 
+[DoubaoHeader] 
+Ver: 1, HeaderSize: 1, Type: 11, SpecificFlags: 4, Serial: Binary, Compress: None
+[Option] 
+Code: 0, Seq: 0, Event: 352
+ConnectID(0): None
+SessionID(36): 00 00 00 24 33 32 63 39 39 32 37 64 2d 38 34 32 63 2d 34 38 36 30 2d 61 38 39 61 2d 65 61 31 36 32 65 66 32 
+Payload(960)：81 e6 0e e6 53 e6 ab d3 d8 d7 0f dc 2a f0 60 10 ca 0e fc 0c 16 0c 24 0b 4c 11 cd 
+I20260304 14:18:57.938132 140118248333184 Doubao.cpp:132] 
+[收到事件] ID: 352 | 名称: 语音音频数据 (TTSResponse)
+I20260304 14:18:57.938139 140118248333184 Doubao.cpp:134] 
+[DoubaoHeader] 
+Ver: 1, HeaderSize: 1, Type: 11, SpecificFlags: 4, Serial: Binary, Compress: None
+[Option] 
+Code: 0, Seq: 0, Event: 352
+ConnectID(0): None
+SessionID(36): 00 00 00 24 33 32 63 39 39 32 37 64 2d 38 34 32 63 2d 34 38 36 30 2d 61 38 39 61 2d 65 61 31 36 32 65 66 32 
+Payload(960)：eb 16 a7 1d 66 18 0b 16 45 00 13 fc c1 02 2b 01 2f fd 84 ec e0 e4 28 f1 07 fc 7d 
+I20260304 14:18:57.958120 140118248333184 Doubao.cpp:132] 
+[收到事件] ID: 352 | 名称: 语音音频数据 (TTSResponse)
+I20260304 14:18:57.958133 140118248333184 Doubao.cpp:134] 
+[DoubaoHeader] 
+Ver: 1, HeaderSize: 1, Type: 11, SpecificFlags: 4, Serial: Binary, Compress: None
+[Option] 
+Code: 0, Seq: 0, Event: 352
+ConnectID(0): None
+SessionID(36): 00 00 00 24 33 32 63 39 39 32 37 64 2d 38 34 32 63 2d 34 38 36 30 2d 61 38 39 61 2d 65 61 31 36 32 65 66 32 
+Payload(960)：0a 0c 82 12 9d 14 09 14 e6 13 c4 12 89 0c 5d ff 91 f5 69 f4 78 f0 d3 ea 96 eb 0e 
+I20260304 14:18:57.978126 140118248333184 Doubao.cpp:132] 
+[收到事件] ID: 352 | 名称: 语音音频数据 (TTSResponse)
+I20260304 14:18:57.978136 140118248333184 Doubao.cpp:134] 
+[DoubaoHeader] 
+Ver: 1, HeaderSize: 1, Type: 11, SpecificFlags: 4, Serial: Binary, Compress: None
+[Option] 
+Code: 0, Seq: 0, Event: 352
+ConnectID(0): None
+SessionID(36): 00 00 00 24 33 32 63 39 39 32 37 64 2d 38 34 32 63 2d 34 38 36 30 2d 61 38 39 61 2d 65 61 31 36 32 65 66 32 
+Payload(960)：fd fe 39 ff b9 fa 2a f1 21 e8 a4 e8 75 e9 7d e6 84 e5 f2 ea 97 f6 c5 fe ef ff eb 
+I20260304 14:18:57.998172 140118248333184 Doubao.cpp:132] 
+[收到事件] ID: 352 | 名称: 语音音频数据 (TTSResponse)
+I20260304 14:18:57.998185 140118248333184 Doubao.cpp:134] 
+[DoubaoHeader] 
+Ver: 1, HeaderSize: 1, Type: 11, SpecificFlags: 4, Serial: Binary, Compress: None
+[Option] 
+Code: 0, Seq: 0, Event: 352
+ConnectID(0): None
+SessionID(36): 00 00 00 24 33 32 63 39 39 32 37 64 2d 38 34 32 63 2d 34 38 36 30 2d 61 38 39 61 2d 65 61 31 36 32 65 66 32 
+Payload(960)：02 fd 78 ff 2b fb 57 f5 39 f5 0e f8 e2 fd 31 01 57 03 99 07 02 0a dc 08 81 01 3b 
+I20260304 14:18:58.018233 140118248333184 Doubao.cpp:132] 
+[收到事件] ID: 352 | 名称: 语音音频数据 (TTSResponse)
+I20260304 14:18:58.018236 140118248333184 Doubao.cpp:134] 
+[DoubaoHeader] 
+Ver: 1, HeaderSize: 1, Type: 11, SpecificFlags: 4, Serial: Binary, Compress: None
+[Option] 
+Code: 0, Seq: 0, Event: 352
+ConnectID(0): None
+SessionID(36): 00 00 00 24 33 32 63 39 39 32 37 64 2d 38 34 32 63 2d 34 38 36 30 2d 61 38 39 61 2d 65 61 31 36 32 65 66 32 
+Payload(960)：1a 48 92 21 29 04 c6 f5 ac ef ad dd f2 c0 52 b9 b1 c5 08 d9 f5 e9 7f f3 f1 00 02 
+I20260304 14:18:58.038313 140118248333184 Doubao.cpp:132] 
+[收到事件] ID: 352 | 名称: 语音音频数据 (TTSResponse)
+I20260304 14:18:58.038316 140118248333184 Doubao.cpp:134] 
+[DoubaoHeader] 
+Ver: 1, HeaderSize: 1, Type: 11, SpecificFlags: 4, Serial: Binary, Compress: None
+[Option] 
+Code: 0, Seq: 0, Event: 352
+ConnectID(0): None
+SessionID(36): 00 00 00 24 33 32 63 39 39 32 37 64 2d 38 34 32 63 2d 34 38 36 30 2d 61 38 39 61 2d 65 61 31 36 32 65 66 32 
+Payload(960)：11 57 be 61 d6 57 4b 3f 98 27 c3 13 5f 03 ac ef f4 d2 cb be f6 bc 0a c6 22 d0 e9 
+I20260304 14:18:58.058363 140118248333184 Doubao.cpp:132] 
+[收到事件] ID: 352 | 名称: 语音音频数据 (TTSResponse)
+I20260304 14:18:58.058366 140118248333184 Doubao.cpp:134] 
+[DoubaoHeader] 
+Ver: 1, HeaderSize: 1, Type: 11, SpecificFlags: 4, Serial: Binary, Compress: None
+[Option] 
+Code: 0, Seq: 0, Event: 352
+ConnectID(0): None
+SessionID(36): 00 00 00 24 33 32 63 39 39 32 37 64 2d 38 34 32 63 2d 34 38 36 30 2d 61 38 39 61 2d 65 61 31 36 32 65 66 32 
+Payload(960)：c7 ef b4 f5 74 fb d5 fe 77 04 81 0a 87 0e 50 0e 65 0c 80 08 67 00 42 f7 d6 ec 04 
+I20260304 14:18:58.078407 140118248333184 Doubao.cpp:132] 
+[收到事件] ID: 352 | 名称: 语音音频数据 (TTSResponse)
+I20260304 14:18:58.078410 140118248333184 Doubao.cpp:134] 
+[DoubaoHeader] 
+Ver: 1, HeaderSize: 1, Type: 11, SpecificFlags: 4, Serial: Binary, Compress: None
+[Option] 
+Code: 0, Seq: 0, Event: 352
+ConnectID(0): None
+SessionID(36): 00 00 00 24 33 32 63 39 39 32 37 64 2d 38 34 32 63 2d 34 38 36 30 2d 61 38 39 61 2d 65 61 31 36 32 65 66 32 
+Payload(960)：cf 55 a1 4e d0 39 bb 29 44 22 2d 16 63 02 11 ea 1a d5 0d d4 85 d8 90 d7 5f d9 a2 
+I20260304 14:18:58.098454 140118248333184 Doubao.cpp:132] 
+[收到事件] ID: 352 | 名称: 语音音频数据 (TTSResponse)
+I20260304 14:18:58.098458 140118248333184 Doubao.cpp:134] 
+[DoubaoHeader] 
+Ver: 1, HeaderSize: 1, Type: 11, SpecificFlags: 4, Serial: Binary, Compress: None
+[Option] 
+Code: 0, Seq: 0, Event: 352
+ConnectID(0): None
+SessionID(36): 00 00 00 24 33 32 63 39 39 32 37 64 2d 38 34 32 63 2d 34 38 36 30 2d 61 38 39 61 2d 65 61 31 36 32 65 66 32 
+Payload(960)：b1 eb 98 ee 2e f3 e4 fa 53 05 8f 0e df 14 69 13 fa 0e 8d 0a 39 07 83 00 92 f4 cf 
+I20260304 14:18:58.118666 140118248333184 Doubao.cpp:132] 
+[收到事件] ID: 352 | 名称: 语音音频数据 (TTSResponse)
+I20260304 14:18:58.118669 140118248333184 Doubao.cpp:134] 
+[DoubaoHeader] 
+Ver: 1, HeaderSize: 1, Type: 11, SpecificFlags: 4, Serial: Binary, Compress: None
+[Option] 
+Code: 0, Seq: 0, Event: 352
+ConnectID(0): None
+SessionID(36): 00 00 00 24 33 32 63 39 39 32 37 64 2d 38 34 32 63 2d 34 38 36 30 2d 61 38 39 61 2d 65 61 31 36 32 65 66 32 
+Payload(960)：db 02 63 09 2a 0a d8 05 53 09 b5 0a 2d 08 bd ff 31 f4 c3 ea 9d e2 72 dd 79 dd 33 
+I20260304 14:18:58.138751 140118248333184 Doubao.cpp:132] 
+[收到事件] ID: 352 | 名称: 语音音频数据 (TTSResponse)
+I20260304 14:18:58.138754 140118248333184 Doubao.cpp:134] 
+[DoubaoHeader] 
+Ver: 1, HeaderSize: 1, Type: 11, SpecificFlags: 4, Serial: Binary, Compress: None
+[Option] 
+Code: 0, Seq: 0, Event: 352
+ConnectID(0): None
+SessionID(36): 00 00 00 24 33 32 63 39 39 32 37 64 2d 38 34 32 63 2d 34 38 36 30 2d 61 38 39 61 2d 65 61 31 36 32 65 66 32 
+Payload(960)：31 f0 e9 fa b3 00 27 04 a3 01 ea fe f5 ff cb f7 cf ef 32 e7 e9 e2 b2 e5 5f e8 65 
+I20260304 14:18:58.158767 140118248333184 Doubao.cpp:132] 
+[收到事件] ID: 352 | 名称: 语音音频数据 (TTSResponse)
+I20260304 14:18:58.158770 140118248333184 Doubao.cpp:134] 
+[DoubaoHeader] 
+Ver: 1, HeaderSize: 1, Type: 11, SpecificFlags: 4, Serial: Binary, Compress: None
+[Option] 
+Code: 0, Seq: 0, Event: 352
+ConnectID(0): None
+SessionID(36): 00 00 00 24 33 32 63 39 39 32 37 64 2d 38 34 32 63 2d 34 38 36 30 2d 61 38 39 61 2d 65 61 31 36 32 65 66 32 
+Payload(812)：0f 1d c8 19 c6 11 03 04 11 f5 d3 e8 3b dc 68 d2 6f cf 10 d3 1c d7 cc da f7 e1 87 
+I20260304 14:18:58.178813 140118248333184 Doubao.cpp:132] 
+[收到事件] ID: 352 | 名称: 语音音频数据 (TTSResponse)
+I20260304 14:18:58.178815 140118248333184 Doubao.cpp:134] 
+[DoubaoHeader] 
+Ver: 1, HeaderSize: 1, Type: 11, SpecificFlags: 4, Serial: Binary, Compress: None
+[Option] 
+Code: 0, Seq: 0, Event: 352
+ConnectID(0): None
+SessionID(36): 00 00 00 24 33 32 63 39 39 32 37 64 2d 38 34 32 63 2d 34 38 36 30 2d 61 38 39 61 2d 65 61 31 36 32 65 66 32 
+Payload(960)：58 5f ab 57 51 48 3b 2a 32 fe be ce 6b af 2c a4 20 a6 de b0 95 c3 af e3 9d 0a f3 
+I20260304 14:18:58.198900 140118248333184 Doubao.cpp:132] 
+[收到事件] ID: 352 | 名称: 语音音频数据 (TTSResponse)
+I20260304 14:18:58.198903 140118248333184 Doubao.cpp:134] 
+[DoubaoHeader] 
+Ver: 1, HeaderSize: 1, Type: 11, SpecificFlags: 4, Serial: Binary, Compress: None
+[Option] 
+Code: 0, Seq: 0, Event: 352
+ConnectID(0): None
+SessionID(36): 00 00 00 24 33 32 63 39 39 32 37 64 2d 38 34 32 63 2d 34 38 36 30 2d 61 38 39 61 2d 65 61 31 36 32 65 66 32 
+Payload(960)：98 da cf dc d2 f3 38 11 bd 33 0b 4e c9 58 66 5c 4f 54 9d 44 6c 27 57 fc 64 d3 d5 
+I20260304 14:18:58.218963 140118248333184 Doubao.cpp:132] 
+[收到事件] ID: 352 | 名称: 语音音频数据 (TTSResponse)
+I20260304 14:18:58.218966 140118248333184 Doubao.cpp:134] 
+[DoubaoHeader] 
+Ver: 1, HeaderSize: 1, Type: 11, SpecificFlags: 4, Serial: Binary, Compress: None
+[Option] 
+Code: 0, Seq: 0, Event: 352
+ConnectID(0): None
+SessionID(36): 00 00 00 24 33 32 63 39 39 32 37 64 2d 38 34 32 63 2d 34 38 36 30 2d 61 38 39 61 2d 65 61 31 36 32 65 66 32 
+Payload(960)：50 d9 d5 d3 d8 d2 d5 d6 91 e6 f7 01 4c 17 fe 1f 18 22 80 22 c1 20 52 1a 78 0b 74 
+I20260304 14:18:58.250896 140118248333184 Doubao.cpp:132] 
+[收到事件] ID: 352 | 名称: 语音音频数据 (TTSResponse)
+I20260304 14:18:58.250899 140118248333184 Doubao.cpp:134] 
+[DoubaoHeader] 
+Ver: 1, HeaderSize: 1, Type: 11, SpecificFlags: 4, Serial: Binary, Compress: None
+[Option] 
+Code: 0, Seq: 0, Event: 352
+ConnectID(0): None
+SessionID(36): 00 00 00 24 33 32 63 39 39 32 37 64 2d 38 34 32 63 2d 34 38 36 30 2d 61 38 39 61 2d 65 61 31 36 32 65 66 32 
+Payload(960)：85 04 12 06 85 03 99 00 be fc 6a f8 ce f4 43 f1 c4 ee ee ef 55 f3 62 f2 38 f3 e5 
+I20260304 14:18:58.269170 140118248333184 Doubao.cpp:132] 
+[收到事件] ID: 352 | 名称: 语音音频数据 (TTSResponse)
+I20260304 14:18:58.269183 140118248333184 Doubao.cpp:134] 
+[DoubaoHeader] 
+Ver: 1, HeaderSize: 1, Type: 11, SpecificFlags: 4, Serial: Binary, Compress: None
+[Option] 
+Code: 0, Seq: 0, Event: 352
+ConnectID(0): None
+SessionID(36): 00 00 00 24 33 32 63 39 39 32 37 64 2d 38 34 32 63 2d 34 38 36 30 2d 61 38 39 61 2d 65 61 31 36 32 65 66 32 
+Payload(960)：77 09 dd 0a 00 0b 8b 09 08 06 31 02 53 00 58 ff 0d ff 9a fd 5f 01 30 06 cd 07 84 
+I20260304 14:18:58.289265 140118248333184 Doubao.cpp:132] 
+[收到事件] ID: 352 | 名称: 语音音频数据 (TTSResponse)
+I20260304 14:18:58.289268 140118248333184 Doubao.cpp:134] 
+[DoubaoHeader] 
+Ver: 1, HeaderSize: 1, Type: 11, SpecificFlags: 4, Serial: Binary, Compress: None
+[Option] 
+Code: 0, Seq: 0, Event: 352
+ConnectID(0): None
+SessionID(36): 00 00 00 24 33 32 63 39 39 32 37 64 2d 38 34 32 63 2d 34 38 36 30 2d 61 38 39 61 2d 65 61 31 36 32 65 66 32 
+Payload(960)：b9 00 24 ff d0 fe 8d ff 4c ff ec fe a0 fe 33 ff 4f 00 0b 01 49 00 41 00 ff 00 55 
+I20260304 14:18:58.311115 140118248333184 Doubao.cpp:132] 
+[收到事件] ID: 352 | 名称: 语音音频数据 (TTSResponse)
+I20260304 14:18:58.311118 140118248333184 Doubao.cpp:134] 
+[DoubaoHeader] 
+Ver: 1, HeaderSize: 1, Type: 11, SpecificFlags: 4, Serial: Binary, Compress: None
+[Option] 
+Code: 0, Seq: 0, Event: 352
+ConnectID(0): None
+SessionID(36): 00 00 00 24 33 32 63 39 39 32 37 64 2d 38 34 32 63 2d 34 38 36 30 2d 61 38 39 61 2d 65 61 31 36 32 65 66 32 
+Payload(960)：f3 ff cc ff ab ff 2c ff d1 fe e1 fe d6 fe 30 ff 2d ff 37 ff 00 00 c7 00 65 01 55 
+I20260304 14:18:58.338982 140118248333184 Doubao.cpp:132] 
+[收到事件] ID: 352 | 名称: 语音音频数据 (TTSResponse)
+I20260304 14:18:58.338984 140118248333184 Doubao.cpp:134] 
+[DoubaoHeader] 
+Ver: 1, HeaderSize: 1, Type: 11, SpecificFlags: 4, Serial: Binary, Compress: None
+[Option] 
+Code: 0, Seq: 0, Event: 352
+ConnectID(0): None
+SessionID(36): 00 00 00 24 33 32 63 39 39 32 37 64 2d 38 34 32 63 2d 34 38 36 30 2d 61 38 39 61 2d 65 61 31 36 32 65 66 32 
+Payload(960)：dd ff cb ff ce ff d2 ff d7 ff d9 ff d9 ff dd ff d5 ff e5 ff f3 ff e9 ff f3 ff ff 
+I20260304 14:18:58.349521 140118248333184 Doubao.cpp:132] 
+[收到事件] ID: 352 | 名称: 语音音频数据 (TTSResponse)
+I20260304 14:18:58.349524 140118248333184 Doubao.cpp:134] 
+[DoubaoHeader] 
+Ver: 1, HeaderSize: 1, Type: 11, SpecificFlags: 4, Serial: Binary, Compress: None
+[Option] 
+Code: 0, Seq: 0, Event: 352
+ConnectID(0): None
+SessionID(36): 00 00 00 24 33 32 63 39 39 32 37 64 2d 38 34 32 63 2d 34 38 36 30 2d 61 38 39 61 2d 65 61 31 36 32 65 66 32 
+Payload(960)：f7 ff ed ff f1 ff f5 ff f1 ff f1 ff f5 ff fb ff f3 ff f1 ff f7 ff f3 ff fb ff fd 
+I20260304 14:18:58.369617 140118248333184 Doubao.cpp:132] 
+[收到事件] ID: 352 | 名称: 语音音频数据 (TTSResponse)
+I20260304 14:18:58.369620 140118248333184 Doubao.cpp:134] 
+[DoubaoHeader] 
+Ver: 1, HeaderSize: 1, Type: 11, SpecificFlags: 4, Serial: Binary, Compress: None
+[Option] 
+Code: 0, Seq: 0, Event: 352
+ConnectID(0): None
+SessionID(36): 00 00 00 24 33 32 63 39 39 32 37 64 2d 38 34 32 63 2d 34 38 36 30 2d 61 38 39 61 2d 65 61 31 36 32 65 66 32 
+Payload(960)：f5 ff f7 ff f5 ff f7 ff f3 ff f3 ff f3 ff fb ff fd ff fb ff 00 00 00 00 ff ff f7 
+I20260304 14:18:58.389709 140118248333184 Doubao.cpp:132] 
+[收到事件] ID: 352 | 名称: 语音音频数据 (TTSResponse)
+I20260304 14:18:58.389712 140118248333184 Doubao.cpp:134] 
+[DoubaoHeader] 
+Ver: 1, HeaderSize: 1, Type: 11, SpecificFlags: 4, Serial: Binary, Compress: None
+[Option] 
+Code: 0, Seq: 0, Event: 352
+ConnectID(0): None
+SessionID(36): 00 00 00 24 33 32 63 39 39 32 37 64 2d 38 34 32 63 2d 34 38 36 30 2d 61 38 39 61 2d 65 61 31 36 32 65 66 32 
+Payload(960)：ff ff f7 ff f7 ff f9 ff 00 00 f9 ff f5 ff fb ff f9 ff ff ff 00 00 fd ff f7 ff f5 
+I20260304 14:18:58.409804 140118248333184 Doubao.cpp:132] 
+[收到事件] ID: 352 | 名称: 语音音频数据 (TTSResponse)
+I20260304 14:18:58.409807 140118248333184 Doubao.cpp:134] 
+[DoubaoHeader] 
+Ver: 1, HeaderSize: 1, Type: 11, SpecificFlags: 4, Serial: Binary, Compress: None
+[Option] 
+Code: 0, Seq: 0, Event: 352
+ConnectID(0): None
+SessionID(36): 00 00 00 24 33 32 63 39 39 32 37 64 2d 38 34 32 63 2d 34 38 36 30 2d 61 38 39 61 2d 65 61 31 36 32 65 66 32 
+Payload(960)：fb ff f5 ff f5 ff f5 ff fb ff 00 00 fb ff 05 00 f9 ff f3 ff fb ff 00 00 f7 ff ff 
+I20260304 14:18:58.429918 140118248333184 Doubao.cpp:132] 
+[收到事件] ID: 352 | 名称: 语音音频数据 (TTSResponse)
+I20260304 14:18:58.429921 140118248333184 Doubao.cpp:134] 
+[DoubaoHeader] 
+Ver: 1, HeaderSize: 1, Type: 11, SpecificFlags: 4, Serial: Binary, Compress: None
+[Option] 
+Code: 0, Seq: 0, Event: 352
+ConnectID(0): None
+SessionID(36): 00 00 00 24 33 32 63 39 39 32 37 64 2d 38 34 32 63 2d 34 38 36 30 2d 61 38 39 61 2d 65 61 31 36 32 65 66 32 
+Payload(960)：f7 ff f3 ff f7 ff fb ff f1 ff f5 ff f5 ff fb ff f5 ff f3 ff f9 ff f5 ff f7 ff fd 
+I20260304 14:18:58.449004 140118248333184 Doubao.cpp:132] 
+[收到事件] ID: 352 | 名称: 语音音频数据 (TTSResponse)
+I20260304 14:18:58.449007 140118248333184 Doubao.cpp:134] 
+[DoubaoHeader] 
+Ver: 1, HeaderSize: 1, Type: 11, SpecificFlags: 4, Serial: Binary, Compress: None
+[Option] 
+Code: 0, Seq: 0, Event: 352
+ConnectID(0): None
+SessionID(36): 00 00 00 24 33 32 63 39 39 32 37 64 2d 38 34 32 63 2d 34 38 36 30 2d 61 38 39 61 2d 65 61 31 36 32 65 66 32 
+Payload(960)：f3 ff f3 ff fb ff f7 ff f9 ff f7 ff ff ff ff ff fd ff fb ff fd ff fd ff fd ff f7 
+I20260304 14:18:58.469118 140118248333184 Doubao.cpp:132] 
+[收到事件] ID: 352 | 名称: 语音音频数据 (TTSResponse)
+I20260304 14:18:58.469121 140118248333184 Doubao.cpp:134] 
+[DoubaoHeader] 
+Ver: 1, HeaderSize: 1, Type: 11, SpecificFlags: 4, Serial: Binary, Compress: None
+[Option] 
+Code: 0, Seq: 0, Event: 352
+ConnectID(0): None
+SessionID(36): 00 00 00 24 33 32 63 39 39 32 37 64 2d 38 34 32 63 2d 34 38 36 30 2d 61 38 39 61 2d 65 61 31 36 32 65 66 32 
+Payload(960)：f5 ff f5 ff eb ff f3 ff ed ff ed ff f3 ff f7 ff fb ff f7 ff f5 ff f7 ff fd ff f5 
+I20260304 14:18:58.489095 140118248333184 Doubao.cpp:132] 
+[收到事件] ID: 352 | 名称: 语音音频数据 (TTSResponse)
+I20260304 14:18:58.489098 140118248333184 Doubao.cpp:134] 
+[DoubaoHeader] 
+Ver: 1, HeaderSize: 1, Type: 11, SpecificFlags: 4, Serial: Binary, Compress: None
+[Option] 
+Code: 0, Seq: 0, Event: 352
+ConnectID(0): None
+SessionID(36): 00 00 00 24 33 32 63 39 39 32 37 64 2d 38 34 32 63 2d 34 38 36 30 2d 61 38 39 61 2d 65 61 31 36 32 65 66 32 
+Payload(960)：fb ff f3 ff f3 ff f9 ff fd ff fb ff f7 ff 00 00 fb ff ff ff fd ff fb ff f7 ff f7 
+I20260304 14:18:58.509195 140118248333184 Doubao.cpp:132] 
+[收到事件] ID: 352 | 名称: 语音音频数据 (TTSResponse)
+I20260304 14:18:58.509198 140118248333184 Doubao.cpp:134] 
+[DoubaoHeader] 
+Ver: 1, HeaderSize: 1, Type: 11, SpecificFlags: 4, Serial: Binary, Compress: None
+[Option] 
+Code: 0, Seq: 0, Event: 352
+ConnectID(0): None
+SessionID(36): 00 00 00 24 33 32 63 39 39 32 37 64 2d 38 34 32 63 2d 34 38 36 30 2d 61 38 39 61 2d 65 61 31 36 32 65 66 32 
+Payload(960)：f9 ff f9 ff f5 ff ef ff f7 ff fd ff f7 ff fd ff f9 ff ef ff f3 ff f7 ff f3 ff fb 
+I20260304 14:18:58.529178 140118248333184 Doubao.cpp:132] 
+[收到事件] ID: 352 | 名称: 语音音频数据 (TTSResponse)
+I20260304 14:18:58.529183 140118248333184 Doubao.cpp:134] 
+[DoubaoHeader] 
+Ver: 1, HeaderSize: 1, Type: 11, SpecificFlags: 4, Serial: Binary, Compress: None
+[Option] 
+Code: 0, Seq: 0, Event: 352
+ConnectID(0): None
+SessionID(36): 00 00 00 24 33 32 63 39 39 32 37 64 2d 38 34 32 63 2d 34 38 36 30 2d 61 38 39 61 2d 65 61 31 36 32 65 66 32 
+Payload(960)：fb ff f7 ff fb ff f9 ff f7 ff f9 ff f7 ff f7 ff f7 ff f5 ff f9 ff f1 ff f3 ff fb 
+I20260304 14:18:58.549291 140118248333184 Doubao.cpp:132] 
+[收到事件] ID: 352 | 名称: 语音音频数据 (TTSResponse)
+I20260304 14:18:58.549294 140118248333184 Doubao.cpp:134] 
+[DoubaoHeader] 
+Ver: 1, HeaderSize: 1, Type: 11, SpecificFlags: 4, Serial: Binary, Compress: None
+[Option] 
+Code: 0, Seq: 0, Event: 352
+ConnectID(0): None
+SessionID(36): 00 00 00 24 33 32 63 39 39 32 37 64 2d 38 34 32 63 2d 34 38 36 30 2d 61 38 39 61 2d 65 61 31 36 32 65 66 32 
+Payload(960)：f9 ff f7 ff fb ff f1 ff f9 ff f3 ff f3 ff f9 ff ef ff f3 ff f5 ff fd ff fd ff f7 
+I20260304 14:18:58.569283 140118248333184 Doubao.cpp:132] 
+[收到事件] ID: 352 | 名称: 语音音频数据 (TTSResponse)
+I20260304 14:18:58.569286 140118248333184 Doubao.cpp:134] 
+[DoubaoHeader] 
+Ver: 1, HeaderSize: 1, Type: 11, SpecificFlags: 4, Serial: Binary, Compress: None
+[Option] 
+Code: 0, Seq: 0, Event: 352
+ConnectID(0): None
+SessionID(36): 00 00 00 24 33 32 63 39 39 32 37 64 2d 38 34 32 63 2d 34 38 36 30 2d 61 38 39 61 2d 65 61 31 36 32 65 66 32 
+Payload(846)：f5 ff f5 ff eb ff fd ff f1 ff eb ff f1 ff f9 ff f7 ff f9 ff f3 ff ff ff 05 00 fb 
+I20260304 14:18:58.589382 140118248333184 Doubao.cpp:132] 
+[收到事件] ID: 352 | 名称: 语音音频数据 (TTSResponse)
+I20260304 14:18:58.589385 140118248333184 Doubao.cpp:134] 
+[DoubaoHeader] 
+Ver: 1, HeaderSize: 1, Type: 11, SpecificFlags: 4, Serial: Binary, Compress: None
+[Option] 
+Code: 0, Seq: 0, Event: 352
+ConnectID(0): None
+SessionID(36): 00 00 00 24 33 32 63 39 39 32 37 64 2d 38 34 32 63 2d 34 38 36 30 2d 61 38 39 61 2d 65 61 31 36 32 65 66 32 
+Payload(960)：f7 ff f9 ff 00 00 03 00 0b 00 0d 00 fb ff f7 ff ef ff ff ff 05 00 fb ff ff ff f9 
+I20260304 14:18:58.609481 140118248333184 Doubao.cpp:132] 
+[收到事件] ID: 352 | 名称: 语音音频数据 (TTSResponse)
+I20260304 14:18:58.609484 140118248333184 Doubao.cpp:134] 
+[DoubaoHeader] 
+Ver: 1, HeaderSize: 1, Type: 11, SpecificFlags: 4, Serial: Binary, Compress: None
+[Option] 
+Code: 0, Seq: 0, Event: 352
+ConnectID(0): None
+SessionID(36): 00 00 00 24 33 32 63 39 39 32 37 64 2d 38 34 32 63 2d 34 38 36 30 2d 61 38 39 61 2d 65 61 31 36 32 65 66 32 
+Payload(960)：ef ff f5 ff f9 ff f9 ff 05 00 f9 ff fb ff fb ff ff ff fd ff f9 ff fd ff fb ff fd 
+I20260304 14:18:58.629575 140118248333184 Doubao.cpp:132] 
+[收到事件] ID: 352 | 名称: 语音音频数据 (TTSResponse)
+I20260304 14:18:58.629578 140118248333184 Doubao.cpp:134] 
+[DoubaoHeader] 
+Ver: 1, HeaderSize: 1, Type: 11, SpecificFlags: 4, Serial: Binary, Compress: None
+[Option] 
+Code: 0, Seq: 0, Event: 352
+ConnectID(0): None
+SessionID(36): 00 00 00 24 33 32 63 39 39 32 37 64 2d 38 34 32 63 2d 34 38 36 30 2d 61 38 39 61 2d 65 61 31 36 32 65 66 32 
+Payload(960)：03 00 0f 00 09 00 0d 00 07 00 15 00 0b 00 00 00 01 00 09 00 05 00 05 00 09 00 fd 
+I20260304 14:18:58.649662 140118248333184 Doubao.cpp:132] 
+[收到事件] ID: 352 | 名称: 语音音频数据 (TTSResponse)
+I20260304 14:18:58.649665 140118248333184 Doubao.cpp:134] 
+[DoubaoHeader] 
+Ver: 1, HeaderSize: 1, Type: 11, SpecificFlags: 4, Serial: Binary, Compress: None
+[Option] 
+Code: 0, Seq: 0, Event: 352
+ConnectID(0): None
+SessionID(36): 00 00 00 24 33 32 63 39 39 32 37 64 2d 38 34 32 63 2d 34 38 36 30 2d 61 38 39 61 2d 65 61 31 36 32 65 66 32 
+Payload(960)：f5 ff f7 ff f9 ff 07 00 03 00 fd ff ff ff f3 ff f9 ff ff ff f9 ff 00 00 03 00 ff 
+I20260304 14:18:58.669779 140118248333184 Doubao.cpp:132] 
+[收到事件] ID: 352 | 名称: 语音音频数据 (TTSResponse)
+I20260304 14:18:58.669781 140118248333184 Doubao.cpp:134] 
+[DoubaoHeader] 
+Ver: 1, HeaderSize: 1, Type: 11, SpecificFlags: 4, Serial: Binary, Compress: None
+[Option] 
+Code: 0, Seq: 0, Event: 352
+ConnectID(0): None
+SessionID(36): 00 00 00 24 33 32 63 39 39 32 37 64 2d 38 34 32 63 2d 34 38 36 30 2d 61 38 39 61 2d 65 61 31 36 32 65 66 32 
+Payload(960)：00 00 0b 00 09 00 1d 00 0b 00 0b 00 01 00 f5 ff f1 ff ed ff f1 ff e7 ff e7 ff e1 
+I20260304 14:18:58.689893 140118248333184 Doubao.cpp:132] 
+[收到事件] ID: 352 | 名称: 语音音频数据 (TTSResponse)
+I20260304 14:18:58.689896 140118248333184 Doubao.cpp:134] 
+[DoubaoHeader] 
+Ver: 1, HeaderSize: 1, Type: 11, SpecificFlags: 4, Serial: Binary, Compress: None
+[Option] 
+Code: 0, Seq: 0, Event: 352
+ConnectID(0): None
+SessionID(36): 00 00 00 24 33 32 63 39 39 32 37 64 2d 38 34 32 63 2d 34 38 36 30 2d 61 38 39 61 2d 65 61 31 36 32 65 66 32 
+Payload(960)：cf ff db ff d9 ff e1 ff e1 ff ed ff dd ff d9 ff e9 ff d9 ff cf ff d9 ff df ff dd 
+I20260304 14:18:58.708855 140118248333184 Doubao.cpp:132] 
+[收到事件] ID: 352 | 名称: 语音音频数据 (TTSResponse)
+I20260304 14:18:58.708866 140118248333184 Doubao.cpp:134] 
+[DoubaoHeader] 
+Ver: 1, HeaderSize: 1, Type: 11, SpecificFlags: 4, Serial: Binary, Compress: None
+[Option] 
+Code: 0, Seq: 0, Event: 352
+ConnectID(0): None
+SessionID(36): 00 00 00 24 33 32 63 39 39 32 37 64 2d 38 34 32 63 2d 34 38 36 30 2d 61 38 39 61 2d 65 61 31 36 32 65 66 32 
+Payload(960)：23 00 15 00 00 00 00 00 01 00 15 00 27 00 3b 00 3b 00 21 00 07 00 f1 ff e1 ff ef 
+I20260304 14:18:58.728949 140118248333184 Doubao.cpp:132] 
+[收到事件] ID: 352 | 名称: 语音音频数据 (TTSResponse)
+I20260304 14:18:58.728952 140118248333184 Doubao.cpp:134] 
+[DoubaoHeader] 
+Ver: 1, HeaderSize: 1, Type: 11, SpecificFlags: 4, Serial: Binary, Compress: None
+[Option] 
+Code: 0, Seq: 0, Event: 352
+ConnectID(0): None
+SessionID(36): 00 00 00 24 33 32 63 39 39 32 37 64 2d 38 34 32 63 2d 34 38 36 30 2d 61 38 39 61 2d 65 61 31 36 32 65 66 32 
+Payload(960)：e5 ff f9 ff fd ff fd ff ff ff 0d 00 13 00 17 00 11 00 09 00 ff ff f9 ff f7 ff ed 
+I20260304 14:18:58.749042 140118248333184 Doubao.cpp:132] 
+[收到事件] ID: 352 | 名称: 语音音频数据 (TTSResponse)
+I20260304 14:18:58.749045 140118248333184 Doubao.cpp:134] 
+[DoubaoHeader] 
+Ver: 1, HeaderSize: 1, Type: 11, SpecificFlags: 4, Serial: Binary, Compress: None
+[Option] 
+Code: 0, Seq: 0, Event: 352
+ConnectID(0): None
+SessionID(36): 00 00 00 24 33 32 63 39 39 32 37 64 2d 38 34 32 63 2d 34 38 36 30 2d 61 38 39 61 2d 65 61 31 36 32 65 66 32 
+Payload(960)：1f 00 0f 00 01 00 f5 ff f7 ff fb ff e9 ff e3 ff e9 ff f5 ff f7 ff 0f 00 21 00 17 
+I20260304 14:18:58.769160 140118248333184 Doubao.cpp:132] 
+[收到事件] ID: 352 | 名称: 语音音频数据 (TTSResponse)
+I20260304 14:18:58.769163 140118248333184 Doubao.cpp:134] 
+[DoubaoHeader] 
+Ver: 1, HeaderSize: 1, Type: 11, SpecificFlags: 4, Serial: Binary, Compress: None
+[Option] 
+Code: 0, Seq: 0, Event: 352
+ConnectID(0): None
+SessionID(36): 00 00 00 24 33 32 63 39 39 32 37 64 2d 38 34 32 63 2d 34 38 36 30 2d 61 38 39 61 2d 65 61 31 36 32 65 66 32 
+Payload(960)：37 00 3d 00 43 00 3b 00 35 00 3b 00 27 00 1b 00 33 00 27 00 13 00 07 00 f3 ff ff 
+I20260304 14:18:58.789337 140118248333184 Doubao.cpp:132] 
+[收到事件] ID: 352 | 名称: 语音音频数据 (TTSResponse)
+I20260304 14:18:58.789341 140118248333184 Doubao.cpp:134] 
+[DoubaoHeader] 
+Ver: 1, HeaderSize: 1, Type: 11, SpecificFlags: 4, Serial: Binary, Compress: None
+[Option] 
+Code: 0, Seq: 0, Event: 352
+ConnectID(0): None
+SessionID(36): 00 00 00 24 33 32 63 39 39 32 37 64 2d 38 34 32 63 2d 34 38 36 30 2d 61 38 39 61 2d 65 61 31 36 32 65 66 32 
+Payload(960)：0d 00 13 00 1d 00 0b 00 e7 ff cc ff c0 ff d2 ff eb ff 15 00 3f 00 47 00 21 00 df 
+I20260304 14:18:58.809376 140118248333184 Doubao.cpp:132] 
+[收到事件] ID: 352 | 名称: 语音音频数据 (TTSResponse)
+I20260304 14:18:58.809379 140118248333184 Doubao.cpp:134] 
+[DoubaoHeader] 
+Ver: 1, HeaderSize: 1, Type: 11, SpecificFlags: 4, Serial: Binary, Compress: None
+[Option] 
+Code: 0, Seq: 0, Event: 352
+ConnectID(0): None
+SessionID(36): 00 00 00 24 33 32 63 39 39 32 37 64 2d 38 34 32 63 2d 34 38 36 30 2d 61 38 39 61 2d 65 61 31 36 32 65 66 32 
+Payload(960)：e5 ff d7 ff 0b 00 07 00 17 00 4d 00 71 00 7d 00 51 00 21 00 f5 ff 00 00 fd ff eb 
+I20260304 14:18:58.829463 140118248333184 Doubao.cpp:132] 
+[收到事件] ID: 352 | 名称: 语音音频数据 (TTSResponse)
+I20260304 14:18:58.829466 140118248333184 Doubao.cpp:134] 
+[DoubaoHeader] 
+Ver: 1, HeaderSize: 1, Type: 11, SpecificFlags: 4, Serial: Binary, Compress: None
+[Option] 
+Code: 0, Seq: 0, Event: 352
+ConnectID(0): None
+SessionID(36): 00 00 00 24 33 32 63 39 39 32 37 64 2d 38 34 32 63 2d 34 38 36 30 2d 61 38 39 61 2d 65 61 31 36 32 65 66 32 
+Payload(960)：21 00 1b 00 03 00 03 00 1f 00 41 00 57 00 35 00 19 00 fd ff 09 00 15 00 11 00 0d 
+I20260304 14:18:58.849556 140118248333184 Doubao.cpp:132] 
+[收到事件] ID: 352 | 名称: 语音音频数据 (TTSResponse)
+I20260304 14:18:58.849559 140118248333184 Doubao.cpp:134] 
+[DoubaoHeader] 
+Ver: 1, HeaderSize: 1, Type: 11, SpecificFlags: 4, Serial: Binary, Compress: None
+[Option] 
+Code: 0, Seq: 0, Event: 352
+ConnectID(0): None
+SessionID(36): 00 00 00 24 33 32 63 39 39 32 37 64 2d 38 34 32 63 2d 34 38 36 30 2d 61 38 39 61 2d 65 61 31 36 32 65 66 32 
+Payload(960)：f7 ff fd ff ff ff 0b 00 0d 00 0b 00 11 00 11 00 07 00 f7 ff ef ff ed ff 17 00 27 
+I20260304 14:18:58.869666 140118248333184 Doubao.cpp:132] 
+[收到事件] ID: 352 | 名称: 语音音频数据 (TTSResponse)
+I20260304 14:18:58.869669 140118248333184 Doubao.cpp:134] 
+[DoubaoHeader] 
+Ver: 1, HeaderSize: 1, Type: 11, SpecificFlags: 4, Serial: Binary, Compress: None
+[Option] 
+Code: 0, Seq: 0, Event: 352
+ConnectID(0): None
+SessionID(36): 00 00 00 24 33 32 63 39 39 32 37 64 2d 38 34 32 63 2d 34 38 36 30 2d 61 38 39 61 2d 65 61 31 36 32 65 66 32 
+Payload(960)：07 00 00 00 01 00 05 00 01 00 07 00 f9 ff fd ff ef ff e9 ff fb ff ff ff f9 ff e9 
+I20260304 14:18:58.889772 140118248333184 Doubao.cpp:132] 
+[收到事件] ID: 352 | 名称: 语音音频数据 (TTSResponse)
+I20260304 14:18:58.889776 140118248333184 Doubao.cpp:134] 
+[DoubaoHeader] 
+Ver: 1, HeaderSize: 1, Type: 11, SpecificFlags: 4, Serial: Binary, Compress: None
+[Option] 
+Code: 0, Seq: 0, Event: 352
+ConnectID(0): None
+SessionID(36): 00 00 00 24 33 32 63 39 39 32 37 64 2d 38 34 32 63 2d 34 38 36 30 2d 61 38 39 61 2d 65 61 31 36 32 65 66 32 
+Payload(960)：f9 ff f7 ff 01 00 f7 ff 00 00 f5 ff f1 ff f9 ff e7 ff e1 ff eb ff ef ff e9 ff f1 
+I20260304 14:18:58.909840 140118248333184 Doubao.cpp:132] 
+[收到事件] ID: 352 | 名称: 语音音频数据 (TTSResponse)
+I20260304 14:18:58.909843 140118248333184 Doubao.cpp:134] 
+[DoubaoHeader] 
+Ver: 1, HeaderSize: 1, Type: 11, SpecificFlags: 4, Serial: Binary, Compress: None
+[Option] 
+Code: 0, Seq: 0, Event: 352
+ConnectID(0): None
+SessionID(36): 00 00 00 24 33 32 63 39 39 32 37 64 2d 38 34 32 63 2d 34 38 36 30 2d 61 38 39 61 2d 65 61 31 36 32 65 66 32 
+Payload(960)：e9 ff e9 ff f5 ff f1 ff 01 00 f7 ff fb ff 00 00 01 00 03 00 fd ff fb ff fb ff fd 
+I20260304 14:18:58.928927 140118248333184 Doubao.cpp:132] 
+[收到事件] ID: 352 | 名称: 语音音频数据 (TTSResponse)
+I20260304 14:18:58.928930 140118248333184 Doubao.cpp:134] 
+[DoubaoHeader] 
+Ver: 1, HeaderSize: 1, Type: 11, SpecificFlags: 4, Serial: Binary, Compress: None
+[Option] 
+Code: 0, Seq: 0, Event: 352
+ConnectID(0): None
+SessionID(36): 00 00 00 24 33 32 63 39 39 32 37 64 2d 38 34 32 63 2d 34 38 36 30 2d 61 38 39 61 2d 65 61 31 36 32 65 66 32 
+Payload(960)：00 00 01 00 00 00 09 00 00 00 07 00 03 00 00 00 05 00 03 00 01 00 09 00 13 00 07 
+I20260304 14:18:58.949015 140118248333184 Doubao.cpp:132] 
+[收到事件] ID: 352 | 名称: 语音音频数据 (TTSResponse)
+I20260304 14:18:58.949018 140118248333184 Doubao.cpp:134] 
+[DoubaoHeader] 
+Ver: 1, HeaderSize: 1, Type: 11, SpecificFlags: 4, Serial: Binary, Compress: None
+[Option] 
+Code: 0, Seq: 0, Event: 352
+ConnectID(0): None
+SessionID(36): 00 00 00 24 33 32 63 39 39 32 37 64 2d 38 34 32 63 2d 34 38 36 30 2d 61 38 39 61 2d 65 61 31 36 32 65 66 32 
+Payload(960)：00 00 fd ff fb ff ff ff 03 00 00 00 00 00 03 00 03 00 03 00 fd ff 05 00 05 00 07 
+I20260304 14:18:58.969011 140118248333184 Doubao.cpp:132] 
+[收到事件] ID: 352 | 名称: 语音音频数据 (TTSResponse)
+I20260304 14:18:58.969014 140118248333184 Doubao.cpp:134] 
+[DoubaoHeader] 
+Ver: 1, HeaderSize: 1, Type: 11, SpecificFlags: 4, Serial: Binary, Compress: None
+[Option] 
+Code: 0, Seq: 0, Event: 352
+ConnectID(0): None
+SessionID(36): 00 00 00 24 33 32 63 39 39 32 37 64 2d 38 34 32 63 2d 34 38 36 30 2d 61 38 39 61 2d 65 61 31 36 32 65 66 32 
+Payload(662)：ff ff ff ff fd ff fd ff f5 ff f9 ff 00 00 f9 ff f7 ff f7 ff fb ff fd ff ff ff 07 
+I20260304 14:18:58.989074 140118248333184 Doubao.cpp:132] 
+[收到事件] ID: 352 | 名称: 语音音频数据 (TTSResponse)
+I20260304 14:18:58.989078 140118248333184 Doubao.cpp:134] 
+[DoubaoHeader] 
+Ver: 1, HeaderSize: 1, Type: 11, SpecificFlags: 4, Serial: Binary, Compress: None
+[Option] 
+Code: 0, Seq: 0, Event: 352
+ConnectID(0): None
+SessionID(36): 00 00 00 24 33 32 63 39 39 32 37 64 2d 38 34 32 63 2d 34 38 36 30 2d 61 38 39 61 2d 65 61 31 36 32 65 66 32 
+Payload(960)：07 00 ff ff f3 ff f9 ff f5 ff f9 ff f1 ff f9 ff 03 00 05 00 fd ff f1 ff f1 ff f5 
+I20260304 14:18:58.989116 140118248333184 Doubao.cpp:132] 
+[收到事件] ID: 352 | 名称: 语音音频数据 (TTSResponse)
+I20260304 14:18:58.989118 140118248333184 Doubao.cpp:134] 
+[DoubaoHeader] 
+Ver: 1, HeaderSize: 1, Type: 11, SpecificFlags: 4, Serial: Binary, Compress: None
+[Option] 
+Code: 0, Seq: 0, Event: 352
+ConnectID(0): None
+SessionID(36): 00 00 00 24 33 32 63 39 39 32 37 64 2d 38 34 32 63 2d 34 38 36 30 2d 61 38 39 61 2d 65 61 31 36 32 65 66 32 
+Payload(960)：f5 ff fd ff f5 ff f3 ff ef ff ed ff f7 ff f7 ff 01 00 f5 ff fb ff f7 ff f7 ff ff 
+I20260304 14:18:59.009120 140118248333184 Doubao.cpp:132] 
+[收到事件] ID: 352 | 名称: 语音音频数据 (TTSResponse)
+I20260304 14:18:59.009123 140118248333184 Doubao.cpp:134] 
+[DoubaoHeader] 
+Ver: 1, HeaderSize: 1, Type: 11, SpecificFlags: 4, Serial: Binary, Compress: None
+[Option] 
+Code: 0, Seq: 0, Event: 352
+ConnectID(0): None
+SessionID(36): 00 00 00 24 33 32 63 39 39 32 37 64 2d 38 34 32 63 2d 34 38 36 30 2d 61 38 39 61 2d 65 61 31 36 32 65 66 32 
+Payload(960)：07 00 13 00 03 00 03 00 17 00 fb ff 0b 00 f1 ff ed ff ff ff f7 ff f1 ff ef ff d3 
+I20260304 14:18:59.029236 140118248333184 Doubao.cpp:132] 
+[收到事件] ID: 352 | 名称: 语音音频数据 (TTSResponse)
+I20260304 14:18:59.029239 140118248333184 Doubao.cpp:134] 
+[DoubaoHeader] 
+Ver: 1, HeaderSize: 1, Type: 11, SpecificFlags: 4, Serial: Binary, Compress: None
+[Option] 
+Code: 0, Seq: 0, Event: 352
+ConnectID(0): None
+SessionID(36): 00 00 00 24 33 32 63 39 39 32 37 64 2d 38 34 32 63 2d 34 38 36 30 2d 61 38 39 61 2d 65 61 31 36 32 65 66 32 
+Payload(960)：3b ff 48 ff 61 ff 2a ff 49 ff e4 fe 03 ff f6 fe c5 fe af fe 9a fe ba fe 99 fe 90 
+I20260304 14:18:59.049354 140118248333184 Doubao.cpp:132] 
+[收到事件] ID: 352 | 名称: 语音音频数据 (TTSResponse)
+I20260304 14:18:59.049357 140118248333184 Doubao.cpp:134] 
+[DoubaoHeader] 
+Ver: 1, HeaderSize: 1, Type: 11, SpecificFlags: 4, Serial: Binary, Compress: None
+[Option] 
+Code: 0, Seq: 0, Event: 352
+ConnectID(0): None
+SessionID(36): 00 00 00 24 33 32 63 39 39 32 37 64 2d 38 34 32 63 2d 34 38 36 30 2d 61 38 39 61 2d 65 61 31 36 32 65 66 32 
+Payload(960)：af 0e 4c 0e a6 0d 0e 0c 77 09 ea 06 27 05 19 03 21 02 7d 02 a7 01 56 ff 23 fd a7 
+I20260304 14:18:59.069427 140118248333184 Doubao.cpp:132] 
+[收到事件] ID: 352 | 名称: 语音音频数据 (TTSResponse)
+I20260304 14:18:59.069430 140118248333184 Doubao.cpp:134] 
+[DoubaoHeader] 
+Ver: 1, HeaderSize: 1, Type: 11, SpecificFlags: 4, Serial: Binary, Compress: None
+[Option] 
+Code: 0, Seq: 0, Event: 352
+ConnectID(0): None
+SessionID(36): 00 00 00 24 33 32 63 39 39 32 37 64 2d 38 34 32 63 2d 34 38 36 30 2d 61 38 39 61 2d 65 61 31 36 32 65 66 32 
+Payload(960)：21 fe b9 f8 35 f6 d3 f6 db f6 f0 f4 94 f0 b3 f0 55 ef 03 ec d3 e8 11 e9 38 eb 82 
+I20260304 14:18:59.089523 140118248333184 Doubao.cpp:132] 
+[收到事件] ID: 352 | 名称: 语音音频数据 (TTSResponse)
+I20260304 14:18:59.089526 140118248333184 Doubao.cpp:134] 
+[DoubaoHeader] 
+Ver: 1, HeaderSize: 1, Type: 11, SpecificFlags: 4, Serial: Binary, Compress: None
+[Option] 
+Code: 0, Seq: 0, Event: 352
+ConnectID(0): None
+SessionID(36): 00 00 00 24 33 32 63 39 39 32 37 64 2d 38 34 32 63 2d 34 38 36 30 2d 61 38 39 61 2d 65 61 31 36 32 65 66 32 
+Payload(960)：6e 18 ab 18 aa 16 90 13 25 0f a3 0b 87 09 ea 05 5b 04 fb 04 ef 04 89 00 6f f9 d9 
+I20260304 14:18:59.109633 140118248333184 Doubao.cpp:132] 
+[收到事件] ID: 352 | 名称: 语音音频数据 (TTSResponse)
+I20260304 14:18:59.109636 140118248333184 Doubao.cpp:134] 
+[DoubaoHeader] 
+Ver: 1, HeaderSize: 1, Type: 11, SpecificFlags: 4, Serial: Binary, Compress: None
+[Option] 
+Code: 0, Seq: 0, Event: 352
+ConnectID(0): None
+SessionID(36): 00 00 00 24 33 32 63 39 39 32 37 64 2d 38 34 32 63 2d 34 38 36 30 2d 61 38 39 61 2d 65 61 31 36 32 65 66 32 
+Payload(960)：12 ec 02 ef f6 f0 3e f2 6b f5 87 f6 1e f8 9d f9 66 fc 53 00 c8 06 c5 07 99 0c d6 
+I20260304 14:18:59.129728 140118248333184 Doubao.cpp:132] 
+[收到事件] ID: 352 | 名称: 语音音频数据 (TTSResponse)
+I20260304 14:18:59.129738 140118248333184 Doubao.cpp:134] 
+[DoubaoHeader] 
+Ver: 1, HeaderSize: 1, Type: 11, SpecificFlags: 4, Serial: Binary, Compress: None
+[Option] 
+Code: 0, Seq: 0, Event: 352
+ConnectID(0): None
+SessionID(36): 00 00 00 24 33 32 63 39 39 32 37 64 2d 38 34 32 63 2d 34 38 36 30 2d 61 38 39 61 2d 65 61 31 36 32 65 66 32 
+Payload(960)：a5 0c 8e 0d e9 0d 5b 0d 53 0d 71 0c 04 0d 43 0d 2b 0d 99 0c df 0b 0c 0b 9d 0a 1e 
+I20260304 14:18:59.149789 140118248333184 Doubao.cpp:132] 
+[收到事件] ID: 352 | 名称: 语音音频数据 (TTSResponse)
+I20260304 14:18:59.149791 140118248333184 Doubao.cpp:134] 
+[DoubaoHeader] 
+Ver: 1, HeaderSize: 1, Type: 11, SpecificFlags: 4, Serial: Binary, Compress: None
+[Option] 
+Code: 0, Seq: 0, Event: 352
+ConnectID(0): None
+SessionID(36): 00 00 00 24 33 32 63 39 39 32 37 64 2d 38 34 32 63 2d 34 38 36 30 2d 61 38 39 61 2d 65 61 31 36 32 65 66 32 
+Payload(960)：e0 06 59 07 0d 08 01 08 50 08 84 08 74 08 c4 08 1f 09 dc 08 0c 09 dc 08 64 08 64 
+I20260304 14:18:59.163755 140118248333184 Doubao.cpp:132] 
+[收到事件] ID: 352 | 名称: 语音音频数据 (TTSResponse)
+I20260304 14:18:59.163758 140118248333184 Doubao.cpp:134] 
+[DoubaoHeader] 
+Ver: 1, HeaderSize: 1, Type: 11, SpecificFlags: 4, Serial: Binary, Compress: None
+[Option] 
+Code: 0, Seq: 0, Event: 352
+ConnectID(0): None
+SessionID(36): 00 00 00 24 33 32 63 39 39 32 37 64 2d 38 34 32 63 2d 34 38 36 30 2d 61 38 39 61 2d 65 61 31 36 32 65 66 32 
+Payload(960)：3d 00 3f ff 07 02 1c fe a4 ff b9 00 08 fe 11 00 6b ff 58 ff f5 ff 83 00 c1 fe 5f 
+I20260304 14:18:59.179916 140118248333184 Doubao.cpp:132] 
+[收到事件] ID: 352 | 名称: 语音音频数据 (TTSResponse)
+I20260304 14:18:59.179918 140118248333184 Doubao.cpp:134] 
+[DoubaoHeader] 
+Ver: 1, HeaderSize: 1, Type: 11, SpecificFlags: 4, Serial: Binary, Compress: None
+[Option] 
+Code: 0, Seq: 0, Event: 352
+ConnectID(0): None
+SessionID(36): 00 00 00 24 33 32 63 39 39 32 37 64 2d 38 34 32 63 2d 34 38 36 30 2d 61 38 39 61 2d 65 61 31 36 32 65 66 32 
+Payload(960)：47 00 b1 0a cf f8 e4 f2 1c 0d 41 03 24 f8 71 fc b1 07 5b 03 59 f4 44 08 67 01 39 
+I20260304 14:18:59.201605 140118248333184 Doubao.cpp:132] 
+[收到事件] ID: 352 | 名称: 语音音频数据 (TTSResponse)
+I20260304 14:18:59.201608 140118248333184 Doubao.cpp:134] 
+[DoubaoHeader] 
+Ver: 1, HeaderSize: 1, Type: 11, SpecificFlags: 4, Serial: Binary, Compress: None
+[Option] 
+Code: 0, Seq: 0, Event: 352
+ConnectID(0): None
+SessionID(36): 00 00 00 24 33 32 63 39 39 32 37 64 2d 38 34 32 63 2d 34 38 36 30 2d 61 38 39 61 2d 65 61 31 36 32 65 66 32 
+Payload(960)：87 fc 47 09 2b 01 50 08 3e fd c9 02 ce f4 97 f3 93 09 85 0a 19 fa 61 03 4c 08 f8 
+I20260304 14:18:59.220027 140118248333184 Doubao.cpp:132] 
+[收到事件] ID: 352 | 名称: 语音音频数据 (TTSResponse)
+I20260304 14:18:59.220030 140118248333184 Doubao.cpp:134] 
+[DoubaoHeader] 
+Ver: 1, HeaderSize: 1, Type: 11, SpecificFlags: 4, Serial: Binary, Compress: None
+[Option] 
+Code: 0, Seq: 0, Event: 352
+ConnectID(0): None
+SessionID(36): 00 00 00 24 33 32 63 39 39 32 37 64 2d 38 34 32 63 2d 34 38 36 30 2d 61 38 39 61 2d 65 61 31 36 32 65 66 32 
+Payload(960)：ef e3 4d e1 c1 e5 b2 e3 fb e1 c6 df 9d ea 59 05 81 fb 11 ea 5f e6 20 ea 63 05 2d 
+I20260304 14:18:59.248187 140118248333184 Doubao.cpp:132] 
+[收到事件] ID: 352 | 名称: 语音音频数据 (TTSResponse)
+I20260304 14:18:59.248190 140118248333184 Doubao.cpp:134] 
+[DoubaoHeader] 
+Ver: 1, HeaderSize: 1, Type: 11, SpecificFlags: 4, Serial: Binary, Compress: None
+[Option] 
+Code: 0, Seq: 0, Event: 352
+ConnectID(0): None
+SessionID(36): 00 00 00 24 33 32 63 39 39 32 37 64 2d 38 34 32 63 2d 34 38 36 30 2d 61 38 39 61 2d 65 61 31 36 32 65 66 32 
+Payload(960)：84 1b e3 14 d2 18 b2 20 05 1c 6e 14 66 12 50 11 b8 19 68 16 d4 15 11 18 53 12 8e 
+I20260304 14:18:59.268316 140118248333184 Doubao.cpp:132] 
+[收到事件] ID: 352 | 名称: 语音音频数据 (TTSResponse)
+I20260304 14:18:59.268319 140118248333184 Doubao.cpp:134] 
+[DoubaoHeader] 
+Ver: 1, HeaderSize: 1, Type: 11, SpecificFlags: 4, Serial: Binary, Compress: None
+[Option] 
+Code: 0, Seq: 0, Event: 352
+ConnectID(0): None
+SessionID(36): 00 00 00 24 33 32 63 39 39 32 37 64 2d 38 34 32 63 2d 34 38 36 30 2d 61 38 39 61 2d 65 61 31 36 32 65 66 32 
+Payload(960)：b6 e3 6b e1 64 e0 39 d7 fe d0 13 df 0e e8 fc e6 fa e0 8a d9 a0 e0 f8 ed 8a ed b6 
+I20260304 14:18:59.289994 140118248333184 Doubao.cpp:132] 
+[收到事件] ID: 352 | 名称: 语音音频数据 (TTSResponse)
+I20260304 14:18:59.289997 140118248333184 Doubao.cpp:134] 
+[DoubaoHeader] 
+Ver: 1, HeaderSize: 1, Type: 11, SpecificFlags: 4, Serial: Binary, Compress: None
+[Option] 
+Code: 0, Seq: 0, Event: 352
+ConnectID(0): None
+SessionID(36): 00 00 00 24 33 32 63 39 39 32 37 64 2d 38 34 32 63 2d 34 38 36 30 2d 61 38 39 61 2d 65 61 31 36 32 65 66 32 
+Payload(960)：a0 1e 2f 1f 91 1e c2 1f 86 1f 55 1f a0 1e f1 1c 24 1c cf 19 50 17 1e 16 51 13 40 
+I20260304 14:18:59.308487 140118248333184 Doubao.cpp:132] 
+[收到事件] ID: 352 | 名称: 语音音频数据 (TTSResponse)
+I20260304 14:18:59.308490 140118248333184 Doubao.cpp:134] 
+[DoubaoHeader] 
+Ver: 1, HeaderSize: 1, Type: 11, SpecificFlags: 4, Serial: Binary, Compress: None
+[Option] 
+Code: 0, Seq: 0, Event: 352
+ConnectID(0): None
+SessionID(36): 00 00 00 24 33 32 63 39 39 32 37 64 2d 38 34 32 63 2d 34 38 36 30 2d 61 38 39 61 2d 65 61 31 36 32 65 66 32 
+Payload(960)：1c db e9 da 15 db 0e db 50 db cd db 11 dd 6e de b0 df 11 e2 63 e3 1f e7 62 e9 14 
+I20260304 14:18:59.330167 140118248333184 Doubao.cpp:132] 
+[收到事件] ID: 352 | 名称: 语音音频数据 (TTSResponse)
+I20260304 14:18:59.330170 140118248333184 Doubao.cpp:134] 
+[DoubaoHeader] 
+Ver: 1, HeaderSize: 1, Type: 11, SpecificFlags: 4, Serial: Binary, Compress: None
+[Option] 
+Code: 0, Seq: 0, Event: 352
+ConnectID(0): None
+SessionID(36): 00 00 00 24 33 32 63 39 39 32 37 64 2d 38 34 32 63 2d 34 38 36 30 2d 61 38 39 61 2d 65 61 31 36 32 65 66 32 
+Payload(960)：11 18 7b 19 c0 19 df 19 0d 1a 00 19 4d 19 26 19 28 18 28 18 5c 16 58 15 43 14 30 
+I20260304 14:18:59.348672 140118248333184 Doubao.cpp:132] 
+[收到事件] ID: 352 | 名称: 语音音频数据 (TTSResponse)
+I20260304 14:18:59.348675 140118248333184 Doubao.cpp:134] 
+[DoubaoHeader] 
+Ver: 1, HeaderSize: 1, Type: 11, SpecificFlags: 4, Serial: Binary, Compress: None
+[Option] 
+Code: 0, Seq: 0, Event: 352
+ConnectID(0): None
+SessionID(36): 00 00 00 24 33 32 63 39 39 32 37 64 2d 38 34 32 63 2d 34 38 36 30 2d 61 38 39 61 2d 65 61 31 36 32 65 66 32 
+Payload(814)：fb 01 ed 00 4b 01 89 03 97 01 f5 02 bd 02 af 02 77 04 9d 02 6b 02 f3 03 e9 03 e8 
+I20260304 14:18:59.368752 140118248333184 Doubao.cpp:132] 
+[收到事件] ID: 352 | 名称: 语音音频数据 (TTSResponse)
+I20260304 14:18:59.368755 140118248333184 Doubao.cpp:134] 
+[DoubaoHeader] 
+Ver: 1, HeaderSize: 1, Type: 11, SpecificFlags: 4, Serial: Binary, Compress: None
+[Option] 
+Code: 0, Seq: 0, Event: 352
+ConnectID(0): None
+SessionID(36): 00 00 00 24 33 32 63 39 39 32 37 64 2d 38 34 32 63 2d 34 38 36 30 2d 61 38 39 61 2d 65 61 31 36 32 65 66 32 
+Payload(960)：99 f8 14 f9 6f f4 da f5 1a f7 b1 f8 d4 f9 b1 f6 ff fa fc fc 55 fd 1e fe b3 fb 64 
+I20260304 14:18:59.388912 140118248333184 Doubao.cpp:132] 
+[收到事件] ID: 352 | 名称: 语音音频数据 (TTSResponse)
+I20260304 14:18:59.388915 140118248333184 Doubao.cpp:134] 
+[DoubaoHeader] 
+Ver: 1, HeaderSize: 1, Type: 11, SpecificFlags: 4, Serial: Binary, Compress: None
+[Option] 
+Code: 0, Seq: 0, Event: 352
+ConnectID(0): None
+SessionID(36): 00 00 00 24 33 32 63 39 39 32 37 64 2d 38 34 32 63 2d 34 38 36 30 2d 61 38 39 61 2d 65 61 31 36 32 65 66 32 
+Payload(960)：7a e1 9e e7 98 f1 5f 00 bf fb ba fc bc f5 28 f3 af 03 8d 0a 05 1a d3 17 6c 0f fe 
+I20260304 14:18:59.408880 140118248333184 Doubao.cpp:132] 
+[收到事件] ID: 352 | 名称: 语音音频数据 (TTSResponse)
+I20260304 14:18:59.408883 140118248333184 Doubao.cpp:134] 
+[DoubaoHeader] 
+Ver: 1, HeaderSize: 1, Type: 11, SpecificFlags: 4, Serial: Binary, Compress: None
+[Option] 
+Code: 0, Seq: 0, Event: 352
+ConnectID(0): None
+SessionID(36): 00 00 00 24 33 32 63 39 39 32 37 64 2d 38 34 32 63 2d 34 38 36 30 2d 61 38 39 61 2d 65 61 31 36 32 65 66 32 
+Payload(960)：84 26 d7 14 01 0e a7 0e 86 17 b1 1b a2 1b 25 0e 6c f7 82 ed 18 ed 7c f2 0c f4 6c 
+I20260304 14:18:59.418937 140118248333184 Doubao.cpp:132] 
+[收到事件] ID: 352 | 名称: 语音音频数据 (TTSResponse)
+I20260304 14:18:59.418939 140118248333184 Doubao.cpp:134] 
+[DoubaoHeader] 
+Ver: 1, HeaderSize: 1, Type: 11, SpecificFlags: 4, Serial: Binary, Compress: None
+[Option] 
+Code: 0, Seq: 0, Event: 352
+ConnectID(0): None
+SessionID(36): 00 00 00 24 33 32 63 39 39 32 37 64 2d 38 34 32 63 2d 34 38 36 30 2d 61 38 39 61 2d 65 61 31 36 32 65 66 32 
+Payload(960)：69 f1 1c f3 1b f4 39 f5 97 f8 da f8 ae f7 5b f5 a1 f2 e7 ef ac f1 c6 f3 06 f7 d6 
+I20260304 14:18:59.439025 140118248333184 Doubao.cpp:132] 
+[收到事件] ID: 352 | 名称: 语音音频数据 (TTSResponse)
+I20260304 14:18:59.439028 140118248333184 Doubao.cpp:134] 
+[DoubaoHeader] 
+Ver: 1, HeaderSize: 1, Type: 11, SpecificFlags: 4, Serial: Binary, Compress: None
+[Option] 
+Code: 0, Seq: 0, Event: 352
+ConnectID(0): None
+SessionID(36): 00 00 00 24 33 32 63 39 39 32 37 64 2d 38 34 32 63 2d 34 38 36 30 2d 61 38 39 61 2d 65 61 31 36 32 65 66 32 
+Payload(960)：59 fe 90 fc 69 fa 6c f7 30 f6 11 f4 25 f2 07 f2 86 f0 69 ef 2a f0 3e ee 9c ee 3d 
+I20260304 14:18:59.459081 140118248333184 Doubao.cpp:132] 
+[收到事件] ID: 352 | 名称: 语音音频数据 (TTSResponse)
+I20260304 14:18:59.459084 140118248333184 Doubao.cpp:134] 
+[DoubaoHeader] 
+Ver: 1, HeaderSize: 1, Type: 11, SpecificFlags: 4, Serial: Binary, Compress: None
+[Option] 
+Code: 0, Seq: 0, Event: 352
+ConnectID(0): None
+SessionID(36): 00 00 00 24 33 32 63 39 39 32 37 64 2d 38 34 32 63 2d 34 38 36 30 2d 61 38 39 61 2d 65 61 31 36 32 65 66 32 
+Payload(960)：32 f8 94 f9 3f fb f5 fc 81 fe b9 00 05 03 e7 04 b1 07 c3 09 93 0b 6b 0d fe 0e fa 
+I20260304 14:18:59.480757 140118248333184 Doubao.cpp:132] 
+[收到事件] ID: 352 | 名称: 语音音频数据 (TTSResponse)
+I20260304 14:18:59.480759 140118248333184 Doubao.cpp:134] 
+[DoubaoHeader] 
+Ver: 1, HeaderSize: 1, Type: 11, SpecificFlags: 4, Serial: Binary, Compress: None
+[Option] 
+Code: 0, Seq: 0, Event: 352
+ConnectID(0): None
+SessionID(36): 00 00 00 24 33 32 63 39 39 32 37 64 2d 38 34 32 63 2d 34 38 36 30 2d 61 38 39 61 2d 65 61 31 36 32 65 66 32 
+Payload(960)：2d fc 4f fb 56 fe c5 fd c7 02 42 06 35 05 e7 02 19 00 c1 01 75 05 8c 08 60 06 3f 
+I20260304 14:18:59.499200 140118248333184 Doubao.cpp:132] 
+[收到事件] ID: 352 | 名称: 语音音频数据 (TTSResponse)
+I20260304 14:18:59.499203 140118248333184 Doubao.cpp:134] 
+[DoubaoHeader] 
+Ver: 1, HeaderSize: 1, Type: 11, SpecificFlags: 4, Serial: Binary, Compress: None
+[Option] 
+Code: 0, Seq: 0, Event: 352
+ConnectID(0): None
+SessionID(36): 00 00 00 24 33 32 63 39 39 32 37 64 2d 38 34 32 63 2d 34 38 36 30 2d 61 38 39 61 2d 65 61 31 36 32 65 66 32 
+Payload(960)：28 1b df 20 26 22 ef 1f df 20 81 1d 82 1e 53 22 24 1c 54 1d c6 13 1d 0f 3d 10 e1 
+I20260304 14:18:59.519187 140118248333184 Doubao.cpp:132] 
+[收到事件] ID: 352 | 名称: 语音音频数据 (TTSResponse)
+I20260304 14:18:59.519190 140118248333184 Doubao.cpp:134] 
+[DoubaoHeader] 
+Ver: 1, HeaderSize: 1, Type: 11, SpecificFlags: 4, Serial: Binary, Compress: None
+[Option] 
+Code: 0, Seq: 0, Event: 352
+ConnectID(0): None
+SessionID(36): 00 00 00 24 33 32 63 39 39 32 37 64 2d 38 34 32 63 2d 34 38 36 30 2d 61 38 39 61 2d 65 61 31 36 32 65 66 32 
+Payload(960)：66 14 20 0d a9 0a 13 05 3b 09 63 07 60 08 45 03 31 03 b7 01 0b 03 77 01 10 fa 3d 
+I20260304 14:18:59.539315 140118248333184 Doubao.cpp:132] 
+[收到事件] ID: 352 | 名称: 语音音频数据 (TTSResponse)
+I20260304 14:18:59.539319 140118248333184 Doubao.cpp:134] 
+[DoubaoHeader] 
+Ver: 1, HeaderSize: 1, Type: 11, SpecificFlags: 4, Serial: Binary, Compress: None
+[Option] 
+Code: 0, Seq: 0, Event: 352
+ConnectID(0): None
+SessionID(36): 00 00 00 24 33 32 63 39 39 32 37 64 2d 38 34 32 63 2d 34 38 36 30 2d 61 38 39 61 2d 65 61 31 36 32 65 66 32 
+Payload(960)：02 1b 63 17 2a 0c d5 fe 98 f5 3f ed 2a ec 49 ef af ec 03 ee 77 eb e4 eb 0a ef b8 
+I20260304 14:18:59.559409 140118248333184 Doubao.cpp:132] 
+[收到事件] ID: 352 | 名称: 语音音频数据 (TTSResponse)
+I20260304 14:18:59.559418 140118248333184 Doubao.cpp:134] 
+[DoubaoHeader] 
+Ver: 1, HeaderSize: 1, Type: 11, SpecificFlags: 4, Serial: Binary, Compress: None
+[Option] 
+Code: 0, Seq: 0, Event: 352
+ConnectID(0): None
+SessionID(36): 00 00 00 24 33 32 63 39 39 32 37 64 2d 38 34 32 63 2d 34 38 36 30 2d 61 38 39 61 2d 65 61 31 36 32 65 66 32 
+Payload(960)：5e 0a 9f 09 7e 06 61 01 85 fd 20 fe 93 04 58 fa 10 f3 ac f1 1e f3 3f f3 b9 ed be 
+I20260304 14:18:59.579528 140118248333184 Doubao.cpp:132] 
+[收到事件] ID: 352 | 名称: 语音音频数据 (TTSResponse)
+I20260304 14:18:59.579530 140118248333184 Doubao.cpp:134] 
+[DoubaoHeader] 
+Ver: 1, HeaderSize: 1, Type: 11, SpecificFlags: 4, Serial: Binary, Compress: None
+[Option] 
+Code: 0, Seq: 0, Event: 352
+ConnectID(0): None
+SessionID(36): 00 00 00 24 33 32 63 39 39 32 37 64 2d 38 34 32 63 2d 34 38 36 30 2d 61 38 39 61 2d 65 61 31 36 32 65 66 32 
+Payload(960)：5c 0f ec 12 07 13 a5 0c 37 05 ad 01 41 ff dd 02 49 04 0d 01 53 00 d9 fe 13 03 6f 
+I20260304 14:18:59.599632 140118248333184 Doubao.cpp:132] 
+[收到事件] ID: 352 | 名称: 语音音频数据 (TTSResponse)
+I20260304 14:18:59.599635 140118248333184 Doubao.cpp:134] 
+[DoubaoHeader] 
+Ver: 1, HeaderSize: 1, Type: 11, SpecificFlags: 4, Serial: Binary, Compress: None
+[Option] 
+Code: 0, Seq: 0, Event: 352
+ConnectID(0): None
+SessionID(36): 00 00 00 24 33 32 63 39 39 32 37 64 2d 38 34 32 63 2d 34 38 36 30 2d 61 38 39 61 2d 65 61 31 36 32 65 66 32 
+Payload(960)：b7 ec 40 eb 85 ea ac e9 ac e8 29 e8 96 e7 60 e7 e9 e6 48 e6 28 e5 44 e6 29 e8 06 
+I20260304 14:18:59.619738 140118248333184 Doubao.cpp:132] 
+[收到事件] ID: 352 | 名称: 语音音频数据 (TTSResponse)
+I20260304 14:18:59.619741 140118248333184 Doubao.cpp:134] 
+[DoubaoHeader] 
+Ver: 1, HeaderSize: 1, Type: 11, SpecificFlags: 4, Serial: Binary, Compress: None
+[Option] 
+Code: 0, Seq: 0, Event: 352
+ConnectID(0): None
+SessionID(36): 00 00 00 24 33 32 63 39 39 32 37 64 2d 38 34 32 63 2d 34 38 36 30 2d 61 38 39 61 2d 65 61 31 36 32 65 66 32 
+Payload(960)：71 f3 8d f2 b0 f1 e9 f0 90 f0 0a f0 0a f0 78 ef 41 ef c4 ee 7d ee 5a ee 13 ee ff 
+I20260304 14:18:59.639804 140118248333184 Doubao.cpp:132] 
+[收到事件] ID: 352 | 名称: 语音音频数据 (TTSResponse)
+I20260304 14:18:59.639807 140118248333184 Doubao.cpp:134] 
+[DoubaoHeader] 
+Ver: 1, HeaderSize: 1, Type: 11, SpecificFlags: 4, Serial: Binary, Compress: None
+[Option] 
+Code: 0, Seq: 0, Event: 352
+ConnectID(0): None
+SessionID(36): 00 00 00 24 33 32 63 39 39 32 37 64 2d 38 34 32 63 2d 34 38 36 30 2d 61 38 39 61 2d 65 61 31 36 32 65 66 32 
+Payload(960)：4d 01 47 fc 9d 04 58 fd 4c ff 7b 01 57 00 8f 01 c9 fe a5 03 f9 ff 83 01 7b 02 02 
+I20260304 14:18:59.659889 140118248333184 Doubao.cpp:132] 
+[收到事件] ID: 352 | 名称: 语音音频数据 (TTSResponse)
+I20260304 14:18:59.659892 140118248333184 Doubao.cpp:134] 
+[DoubaoHeader] 
+Ver: 1, HeaderSize: 1, Type: 11, SpecificFlags: 4, Serial: Binary, Compress: None
+[Option] 
+Code: 0, Seq: 0, Event: 352
+ConnectID(0): None
+SessionID(36): 00 00 00 24 33 32 63 39 39 32 37 64 2d 38 34 32 63 2d 34 38 36 30 2d 61 38 39 61 2d 65 61 31 36 32 65 66 32 
+Payload(960)：40 fd f7 16 91 f2 65 fb b7 00 21 fe f6 06 58 ff f3 ff 7d 18 11 e0 9e f9 8e 22 45 
+I20260304 14:18:59.669937 140118248333184 Doubao.cpp:132] 
+[收到事件] ID: 352 | 名称: 语音音频数据 (TTSResponse)
+I20260304 14:18:59.669940 140118248333184 Doubao.cpp:134] 
+[DoubaoHeader] 
+Ver: 1, HeaderSize: 1, Type: 11, SpecificFlags: 4, Serial: Binary, Compress: None
+[Option] 
+Code: 0, Seq: 0, Event: 352
+ConnectID(0): None
+SessionID(36): 00 00 00 24 33 32 63 39 39 32 37 64 2d 38 34 32 63 2d 34 38 36 30 2d 61 38 39 61 2d 65 61 31 36 32 65 66 32 
+Payload(960)：71 01 78 fd e9 01 8e fc 92 ff 7d 04 ef ff ab fc 3f 04 2f 03 27 03 b6 fd 22 f6 c0 
+I20260304 14:18:59.691629 140118248333184 Doubao.cpp:132] 
+[收到事件] ID: 352 | 名称: 语音音频数据 (TTSResponse)
+I20260304 14:18:59.691632 140118248333184 Doubao.cpp:134] 
+[DoubaoHeader] 
+Ver: 1, HeaderSize: 1, Type: 11, SpecificFlags: 4, Serial: Binary, Compress: None
+[Option] 
+Code: 0, Seq: 0, Event: 352
+ConnectID(0): None
+SessionID(36): 00 00 00 24 33 32 63 39 39 32 37 64 2d 38 34 32 63 2d 34 38 36 30 2d 61 38 39 61 2d 65 61 31 36 32 65 66 32 
+Payload(960)：43 f3 a4 f4 63 f9 53 fe 27 03 c6 05 41 07 f2 09 8c 08 db 0b 74 0f c1 16 52 1a bc 
+I20260304 14:18:59.710117 140118248333184 Doubao.cpp:132] 
+[收到事件] ID: 352 | 名称: 语音音频数据 (TTSResponse)
+I20260304 14:18:59.710121 140118248333184 Doubao.cpp:134] 
+[DoubaoHeader] 
+Ver: 1, HeaderSize: 1, Type: 11, SpecificFlags: 4, Serial: Binary, Compress: None
+[Option] 
+Code: 0, Seq: 0, Event: 352
+ConnectID(0): None
+SessionID(36): 00 00 00 24 33 32 63 39 39 32 37 64 2d 38 34 32 63 2d 34 38 36 30 2d 61 38 39 61 2d 65 61 31 36 32 65 66 32 
+Payload(960)：4c 16 7a 12 6d 0c d5 07 6c 08 ad 03 86 fd 8c f7 78 f7 e1 fb 7e f7 bf ef a4 e9 5e 
+I20260304 14:18:59.730170 140118248333184 Doubao.cpp:132] 
+[收到事件] ID: 352 | 名称: 语音音频数据 (TTSResponse)
+I20260304 14:18:59.730173 140118248333184 Doubao.cpp:134] 
+[DoubaoHeader] 
+Ver: 1, HeaderSize: 1, Type: 11, SpecificFlags: 4, Serial: Binary, Compress: None
+[Option] 
+Code: 0, Seq: 0, Event: 352
+ConnectID(0): None
+SessionID(36): 00 00 00 24 33 32 63 39 39 32 37 64 2d 38 34 32 63 2d 34 38 36 30 2d 61 38 39 61 2d 65 61 31 36 32 65 66 32 
+Payload(862)：54 0b 53 09 7c 06 cb 02 d5 ff 28 fa 1b f8 ac f4 d9 f2 df ef 17 ee 47 ea b3 e6 7d 
+I20260304 14:18:59.750241 140118248333184 Doubao.cpp:132] 
+[收到事件] ID: 352 | 名称: 语音音频数据 (TTSResponse)
+I20260304 14:18:59.750244 140118248333184 Doubao.cpp:134] 
+[DoubaoHeader] 
+Ver: 1, HeaderSize: 1, Type: 11, SpecificFlags: 4, Serial: Binary, Compress: None
+[Option] 
+Code: 0, Seq: 0, Event: 352
+ConnectID(0): None
+SessionID(36): 00 00 00 24 33 32 63 39 39 32 37 64 2d 38 34 32 63 2d 34 38 36 30 2d 61 38 39 61 2d 65 61 31 36 32 65 66 32 
+Payload(960)：03 ec 18 f0 b8 f1 93 f3 73 f6 8f fa 5d fd d4 fc 4f fe d7 02 b8 06 58 08 a9 07 90 
+I20260304 14:18:59.771975 140118248333184 Doubao.cpp:132] 
+[收到事件] ID: 352 | 名称: 语音音频数据 (TTSResponse)
+I20260304 14:18:59.771979 140118248333184 Doubao.cpp:134] 
+[DoubaoHeader] 
+Ver: 1, HeaderSize: 1, Type: 11, SpecificFlags: 4, Serial: Binary, Compress: None
+[Option] 
+Code: 0, Seq: 0, Event: 352
+ConnectID(0): None
+SessionID(36): 00 00 00 24 33 32 63 39 39 32 37 64 2d 38 34 32 63 2d 34 38 36 30 2d 61 38 39 61 2d 65 61 31 36 32 65 66 32 
+Payload(960)：d8 22 be 1e 63 1d be 1e a1 21 1a 21 e3 1d 33 1c 85 18 fa 14 34 0b f9 02 55 fd 75 
+I20260304 14:18:59.793639 140118248333184 Doubao.cpp:132] 
+[收到事件] ID: 352 | 名称: 语音音频数据 (TTSResponse)
+I20260304 14:18:59.793642 140118248333184 Doubao.cpp:134] 
+[DoubaoHeader] 
+Ver: 1, HeaderSize: 1, Type: 11, SpecificFlags: 4, Serial: Binary, Compress: None
+[Option] 
+Code: 0, Seq: 0, Event: 352
+ConnectID(0): None
+SessionID(36): 00 00 00 24 33 32 63 39 39 32 37 64 2d 38 34 32 63 2d 34 38 36 30 2d 61 38 39 61 2d 65 61 31 36 32 65 66 32 
+Payload(960)：28 f0 71 ef 9c ee c1 ed 5d ec 3f ea 5b ed ef f0 14 f7 57 f5 c1 f7 d5 fd 93 07 97 
+I20260304 14:18:59.810526 140118248333184 Doubao.cpp:132] 
+[收到事件] ID: 352 | 名称: 语音音频数据 (TTSResponse)
+I20260304 14:18:59.810529 140118248333184 Doubao.cpp:134] 
+[DoubaoHeader] 
+Ver: 1, HeaderSize: 1, Type: 11, SpecificFlags: 4, Serial: Binary, Compress: None
+[Option] 
+Code: 0, Seq: 0, Event: 352
+ConnectID(0): None
+SessionID(36): 00 00 00 24 33 32 63 39 39 32 37 64 2d 38 34 32 63 2d 34 38 36 30 2d 61 38 39 61 2d 65 61 31 36 32 65 66 32 
+Payload(960)：1c ea 52 e5 11 e1 ad dd ff dd 0a dd 15 de c2 e3 6d ee 0f fb 4b 02 8d 02 47 03 92 
+I20260304 14:18:59.830653 140118248333184 Doubao.cpp:132] 
+[收到事件] ID: 352 | 名称: 语音音频数据 (TTSResponse)
+I20260304 14:18:59.830656 140118248333184 Doubao.cpp:134] 
+[DoubaoHeader] 
+Ver: 1, HeaderSize: 1, Type: 11, SpecificFlags: 4, Serial: Binary, Compress: None
+[Option] 
+Code: 0, Seq: 0, Event: 352
+ConnectID(0): None
+SessionID(36): 00 00 00 24 33 32 63 39 39 32 37 64 2d 38 34 32 63 2d 34 38 36 30 2d 61 38 39 61 2d 65 61 31 36 32 65 66 32 
+Payload(960)：a3 de 55 e2 9c e6 9d ea d4 eb 1a ef 22 f7 13 01 8f 0e e8 15 bc 1c 71 22 b6 23 a4 
+I20260304 14:18:59.850761 140118248333184 Doubao.cpp:132] 
+[收到事件] ID: 352 | 名称: 语音音频数据 (TTSResponse)
+I20260304 14:18:59.850764 140118248333184 Doubao.cpp:134] 
+[DoubaoHeader] 
+Ver: 1, HeaderSize: 1, Type: 11, SpecificFlags: 4, Serial: Binary, Compress: None
+[Option] 
+Code: 0, Seq: 0, Event: 352
+ConnectID(0): None
+SessionID(36): 00 00 00 24 33 32 63 39 39 32 37 64 2d 38 34 32 63 2d 34 38 36 30 2d 61 38 39 61 2d 65 61 31 36 32 65 66 32 
+Payload(960)：5e 45 01 32 8c 18 0c fd 37 ea 67 dc 29 d4 1a d5 c9 d7 96 e2 2e ee f5 f7 7c fb 2b 
+I20260304 14:18:59.870863 140118248333184 Doubao.cpp:132] 
+[收到事件] ID: 352 | 名称: 语音音频数据 (TTSResponse)
+I20260304 14:18:59.870867 140118248333184 Doubao.cpp:134] 
+[DoubaoHeader] 
+Ver: 1, HeaderSize: 1, Type: 11, SpecificFlags: 4, Serial: Binary, Compress: None
+[Option] 
+Code: 0, Seq: 0, Event: 352
+ConnectID(0): None
+SessionID(36): 00 00 00 24 33 32 63 39 39 32 37 64 2d 38 34 32 63 2d 34 38 36 30 2d 61 38 39 61 2d 65 61 31 36 32 65 66 32 
+Payload(960)：a0 f8 c7 fb 0f 03 0a 07 b1 07 7f 04 c5 01 07 01 79 fe 31 fb dc f2 26 ef b5 eb ad 
+I20260304 14:18:59.900995 140118248333184 Doubao.cpp:132] 
+[收到事件] ID: 352 | 名称: 语音音频数据 (TTSResponse)
+I20260304 14:18:59.900999 140118248333184 Doubao.cpp:134] 
+[DoubaoHeader] 
+Ver: 1, HeaderSize: 1, Type: 11, SpecificFlags: 4, Serial: Binary, Compress: None
+[Option] 
+Code: 0, Seq: 0, Event: 352
+ConnectID(0): None
+SessionID(36): 00 00 00 24 33 32 63 39 39 32 37 64 2d 38 34 32 63 2d 34 38 36 30 2d 61 38 39 61 2d 65 61 31 36 32 65 66 32 
+Payload(960)：d3 e8 da e6 9c e6 b5 e7 50 eb 83 f2 f4 fe c8 08 88 0f 29 15 92 16 73 16 1a 15 6c 
+I20260304 14:18:59.922685 140118248333184 Doubao.cpp:132] 
+[收到事件] ID: 352 | 名称: 语音音频数据 (TTSResponse)
+I20260304 14:18:59.922688 140118248333184 Doubao.cpp:134] 
+[DoubaoHeader] 
+Ver: 1, HeaderSize: 1, Type: 11, SpecificFlags: 4, Serial: Binary, Compress: None
+[Option] 
+Code: 0, Seq: 0, Event: 352
+ConnectID(0): None
+SessionID(36): 00 00 00 24 33 32 63 39 39 32 37 64 2d 38 34 32 63 2d 34 38 36 30 2d 61 38 39 61 2d 65 61 31 36 32 65 66 32 
+Payload(960)：61 13 d6 13 69 13 3c 0b 77 02 19 f9 61 f8 9a f7 29 f2 80 ec 5e ea ce ec 61 ef 95 
+I20260304 14:18:59.941115 140118248333184 Doubao.cpp:132] 
+[收到事件] ID: 352 | 名称: 语音音频数据 (TTSResponse)
+I20260304 14:18:59.941119 140118248333184 Doubao.cpp:134] 
+[DoubaoHeader] 
+Ver: 1, HeaderSize: 1, Type: 11, SpecificFlags: 4, Serial: Binary, Compress: None
+[Option] 
+Code: 0, Seq: 0, Event: 352
+ConnectID(0): None
+SessionID(36): 00 00 00 24 33 32 63 39 39 32 37 64 2d 38 34 32 63 2d 34 38 36 30 2d 61 38 39 61 2d 65 61 31 36 32 65 66 32 
+Payload(960)：13 f2 0a f0 bc ee 5f eb bb e9 f2 ea be ec 9d ed 34 ed b7 ec 86 eb 70 ec 57 ea 9d 
+I20260304 14:18:59.962903 140118248333184 Doubao.cpp:132] 
+[收到事件] ID: 352 | 名称: 语音音频数据 (TTSResponse)
+I20260304 14:18:59.962906 140118248333184 Doubao.cpp:134] 
+[DoubaoHeader] 
+Ver: 1, HeaderSize: 1, Type: 11, SpecificFlags: 4, Serial: Binary, Compress: None
+[Option] 
+Code: 0, Seq: 0, Event: 352
+ConnectID(0): None
+SessionID(36): 00 00 00 24 33 32 63 39 39 32 37 64 2d 38 34 32 63 2d 34 38 36 30 2d 61 38 39 61 2d 65 61 31 36 32 65 66 32 
+Payload(960)：c8 14 7f 16 d8 12 30 0e ce 05 5b 00 f7 02 8b 00 ed fe de fb 69 fc 10 f9 63 f3 d4 
+I20260304 14:18:59.990652 140118248333184 Doubao.cpp:132] 
+[收到事件] ID: 352 | 名称: 语音音频数据 (TTSResponse)
+I20260304 14:18:59.990655 140118248333184 Doubao.cpp:134] 
+[DoubaoHeader] 
+Ver: 1, HeaderSize: 1, Type: 11, SpecificFlags: 4, Serial: Binary, Compress: None
+[Option] 
+Code: 0, Seq: 0, Event: 352
+ConnectID(0): None
+SessionID(36): 00 00 00 24 33 32 63 39 39 32 37 64 2d 38 34 32 63 2d 34 38 36 30 2d 61 38 39 61 2d 65 61 31 36 32 65 66 32 
+Payload(960)：ed ff ac ff f1 01 67 00 2b 02 1a 07 56 0a 70 0b 5d 0c 7b 0b dd 0a 5d 0c 1d 10 d4 
+I20260304 14:19:00.001266 140118248333184 Doubao.cpp:132] 
+[收到事件] ID: 352 | 名称: 语音音频数据 (TTSResponse)
+I20260304 14:19:00.001269 140118248333184 Doubao.cpp:134] 
+[DoubaoHeader] 
+Ver: 1, HeaderSize: 1, Type: 11, SpecificFlags: 4, Serial: Binary, Compress: None
+[Option] 
+Code: 0, Seq: 0, Event: 352
+ConnectID(0): None
+SessionID(36): 00 00 00 24 33 32 63 39 39 32 37 64 2d 38 34 32 63 2d 34 38 36 30 2d 61 38 39 61 2d 65 61 31 36 32 65 66 32 
+Payload(960)：4d 00 b6 fa 77 ff c0 ff 5b fa f9 fc 3c fc 95 fa c1 fa c5 fe 3f 00 c0 f9 84 fe 1c 
+I20260304 14:19:00.021371 140118248333184 Doubao.cpp:132] 
+[收到事件] ID: 352 | 名称: 语音音频数据 (TTSResponse)
+I20260304 14:19:00.021374 140118248333184 Doubao.cpp:134] 
+[DoubaoHeader] 
+Ver: 1, HeaderSize: 1, Type: 11, SpecificFlags: 4, Serial: Binary, Compress: None
+[Option] 
+Code: 0, Seq: 0, Event: 352
+ConnectID(0): None
+SessionID(36): 00 00 00 24 33 32 63 39 39 32 37 64 2d 38 34 32 63 2d 34 38 36 30 2d 61 38 39 61 2d 65 61 31 36 32 65 66 32 
+Payload(960)：b4 fe 4d 01 0d 04 57 f9 ef 02 52 06 fd fa 16 ff 77 05 71 fb 4c f9 a0 08 b2 06 9a 
+I20260304 14:19:00.041472 140118248333184 Doubao.cpp:132] 
+[收到事件] ID: 352 | 名称: 语音音频数据 (TTSResponse)
+I20260304 14:19:00.041475 140118248333184 Doubao.cpp:134] 
+[DoubaoHeader] 
+Ver: 1, HeaderSize: 1, Type: 11, SpecificFlags: 4, Serial: Binary, Compress: None
+[Option] 
+Code: 0, Seq: 0, Event: 352
+ConnectID(0): None
+SessionID(36): 00 00 00 24 33 32 63 39 39 32 37 64 2d 38 34 32 63 2d 34 38 36 30 2d 61 38 39 61 2d 65 61 31 36 32 65 66 32 
+Payload(960)：f0 fb 06 f0 01 14 8f f8 48 f9 35 0f 27 f5 6c f9 99 0c 71 fd e2 f8 17 04 d1 fd 3d 
+I20260304 14:19:00.061526 140118248333184 Doubao.cpp:132] 
+[收到事件] ID: 352 | 名称: 语音音频数据 (TTSResponse)
+I20260304 14:19:00.061529 140118248333184 Doubao.cpp:134] 
+[DoubaoHeader] 
+Ver: 1, HeaderSize: 1, Type: 11, SpecificFlags: 4, Serial: Binary, Compress: None
+[Option] 
+Code: 0, Seq: 0, Event: 352
+ConnectID(0): None
+SessionID(36): 00 00 00 24 33 32 63 39 39 32 37 64 2d 38 34 32 63 2d 34 38 36 30 2d 61 38 39 61 2d 65 61 31 36 32 65 66 32 
+Payload(960)：75 fb 8a 0d 44 ff fb f7 b8 05 1f fd 01 01 98 fc 2d 08 ff ff fa ea ad 16 13 03 c4 
+I20260304 14:19:00.081580 140118248333184 Doubao.cpp:132] 
+[收到事件] ID: 352 | 名称: 语音音频数据 (TTSResponse)
+I20260304 14:19:00.081583 140118248333184 Doubao.cpp:134] 
+[DoubaoHeader] 
+Ver: 1, HeaderSize: 1, Type: 11, SpecificFlags: 4, Serial: Binary, Compress: None
+[Option] 
+Code: 0, Seq: 0, Event: 352
+ConnectID(0): None
+SessionID(36): 00 00 00 24 33 32 63 39 39 32 37 64 2d 38 34 32 63 2d 34 38 36 30 2d 61 38 39 61 2d 65 61 31 36 32 65 66 32 
+Payload(960)：83 07 ea 09 b0 06 23 03 ef f1 11 fd bf 01 57 00 1f 01 87 05 b2 05 c8 f4 a2 ff dd 
+I20260304 14:19:00.101620 140118248333184 Doubao.cpp:132] 
+[收到事件] ID: 352 | 名称: 语音音频数据 (TTSResponse)
+I20260304 14:19:00.101623 140118248333184 Doubao.cpp:134] 
+[DoubaoHeader] 
+Ver: 1, HeaderSize: 1, Type: 11, SpecificFlags: 4, Serial: Binary, Compress: None
+[Option] 
+Code: 0, Seq: 0, Event: 352
+ConnectID(0): None
+SessionID(36): 00 00 00 24 33 32 63 39 39 32 37 64 2d 38 34 32 63 2d 34 38 36 30 2d 61 38 39 61 2d 65 61 31 36 32 65 66 32 
+Payload(960)：a0 e1 42 e2 7b df 25 dc 14 e1 09 e9 3d f4 68 fc ca fd 5b fe 68 fe a5 04 dd 0d 38 
+I20260304 14:19:00.121749 140118248333184 Doubao.cpp:132] 
+[收到事件] ID: 352 | 名称: 语音音频数据 (TTSResponse)
+I20260304 14:19:00.121751 140118248333184 Doubao.cpp:134] 
+[DoubaoHeader] 
+Ver: 1, HeaderSize: 1, Type: 11, SpecificFlags: 4, Serial: Binary, Compress: None
+[Option] 
+Code: 0, Seq: 0, Event: 352
+ConnectID(0): None
+SessionID(36): 00 00 00 24 33 32 63 39 39 32 37 64 2d 38 34 32 63 2d 34 38 36 30 2d 61 38 39 61 2d 65 61 31 36 32 65 66 32 
+Payload(960)：ab 04 a5 fb b1 fd 67 04 9f 09 ad 05 12 fd 3f f3 77 eb 28 e9 d6 ec c0 f4 64 f7 1a 
+I20260304 14:19:00.140850 140118248333184 Doubao.cpp:132] 
+[收到事件] ID: 352 | 名称: 语音音频数据 (TTSResponse)
+I20260304 14:19:00.140853 140118248333184 Doubao.cpp:134] 
+[DoubaoHeader] 
+Ver: 1, HeaderSize: 1, Type: 11, SpecificFlags: 4, Serial: Binary, Compress: None
+[Option] 
+Code: 0, Seq: 0, Event: 352
+ConnectID(0): None
+SessionID(36): 00 00 00 24 33 32 63 39 39 32 37 64 2d 38 34 32 63 2d 34 38 36 30 2d 61 38 39 61 2d 65 61 31 36 32 65 66 32 
+Payload(960)：76 26 0c 28 9f 2a 8d 28 09 22 3d 1d 9a 16 f3 12 4b 12 24 12 37 12 26 0c c0 06 e5 
+I20260304 14:19:00.160936 140118248333184 Doubao.cpp:132] 
+[收到事件] ID: 352 | 名称: 语音音频数据 (TTSResponse)
+I20260304 14:19:00.160939 140118248333184 Doubao.cpp:134] 
+[DoubaoHeader] 
+Ver: 1, HeaderSize: 1, Type: 11, SpecificFlags: 4, Serial: Binary, Compress: None
+[Option] 
+Code: 0, Seq: 0, Event: 352
+ConnectID(0): None
+SessionID(36): 00 00 00 24 33 32 63 39 39 32 37 64 2d 38 34 32 63 2d 34 38 36 30 2d 61 38 39 61 2d 65 61 31 36 32 65 66 32 
+Payload(190)：38 21 14 23 6c 27 62 28 3b 2b fe 2c 1f 2b 48 29 b8 25 31 23 58 20 f3 1e e2 1c e9 
+I20260304 14:19:00.180989 140118248333184 Doubao.cpp:132] 
+[收到事件] ID: 550 | 名称: 模型文本回复 (ChatResponse)
+I20260304 14:19:00.180991 140118248333184 Doubao.cpp:134] 
+[DoubaoHeader] 
+Ver: 1, HeaderSize: 1, Type: 9, SpecificFlags: 4, Serial: JSON, Compress: None
+[Option] 
+Code: 0, Seq: 0, Event: 550
+ConnectID(0): None
+SessionID(36): 00 00 00 24 33 32 63 39 39 32 37 64 2d 38 34 32 63 2d 34 38 36 30 2d 61 38 39 61 2d 65 61 31 36 32 65 66 32 
+Payload(79)：7b 22 63 6f 6e 74 65 6e 74 22 3a 22 22 2c 22 71 75 65 73 74 69 6f 6e 5f 69 64 22 
+I20260304 14:19:00.181039 140118248333184 Doubao.cpp:132] 
+[收到事件] ID: 550 | 名称: 模型文本回复 (ChatResponse)
+I20260304 14:19:00.181041 140118248333184 Doubao.cpp:134] 
+[DoubaoHeader] 
+Ver: 1, HeaderSize: 1, Type: 9, SpecificFlags: 4, Serial: JSON, Compress: None
+[Option] 
+Code: 0, Seq: 0, Event: 550
+ConnectID(0): None
+SessionID(36): 00 00 00 24 33 32 63 39 39 32 37 64 2d 38 34 32 63 2d 34 38 36 30 2d 61 38 39 61 2d 65 61 31 36 32 65 66 32 
+Payload(82)：7b 22 63 6f 6e 74 65 6e 74 22 3a 22 e4 bd a0 22 2c 22 71 75 65 73 74 69 6f 6e 5f 
+I20260304 14:19:00.181072 140118248333184 Doubao.cpp:132] 
+[收到事件] ID: 550 | 名称: 模型文本回复 (ChatResponse)
+I20260304 14:19:00.181075 140118248333184 Doubao.cpp:134] 
+[DoubaoHeader] 
+Ver: 1, HeaderSize: 1, Type: 9, SpecificFlags: 4, Serial: JSON, Compress: None
+[Option] 
+Code: 0, Seq: 0, Event: 550
+ConnectID(0): None
+SessionID(36): 00 00 00 24 33 32 63 39 39 32 37 64 2d 38 34 32 63 2d 34 38 36 30 2d 61 38 39 61 2d 65 61 31 36 32 65 66 32 
+Payload(82)：7b 22 63 6f 6e 74 65 6e 74 22 3a 22 e5 a5 bd 22 2c 22 71 75 65 73 74 69 6f 6e 5f 
+I20260304 14:19:00.181096 140118248333184 Doubao.cpp:132] 
+[收到事件] ID: 550 | 名称: 模型文本回复 (ChatResponse)
+I20260304 14:19:00.181098 140118248333184 Doubao.cpp:134] 
+[DoubaoHeader] 
+Ver: 1, HeaderSize: 1, Type: 9, SpecificFlags: 4, Serial: JSON, Compress: None
+[Option] 
+Code: 0, Seq: 0, Event: 550
+ConnectID(0): None
+SessionID(36): 00 00 00 24 33 32 63 39 39 32 37 64 2d 38 34 32 63 2d 34 38 36 30 2d 61 38 39 61 2d 65 61 31 36 32 65 66 32 
+Payload(82)：7b 22 63 6f 6e 74 65 6e 74 22 3a 22 e5 95 8a 22 2c 22 71 75 65 73 74 69 6f 6e 5f 
+I20260304 14:19:00.181118 140118248333184 Doubao.cpp:132] 
+[收到事件] ID: 550 | 名称: 模型文本回复 (ChatResponse)
+I20260304 14:19:00.181120 140118248333184 Doubao.cpp:134] 
+[DoubaoHeader] 
+Ver: 1, HeaderSize: 1, Type: 9, SpecificFlags: 4, Serial: JSON, Compress: None
+[Option] 
+Code: 0, Seq: 0, Event: 550
+ConnectID(0): None
+SessionID(36): 00 00 00 24 33 32 63 39 39 32 37 64 2d 38 34 32 63 2d 34 38 36 30 2d 61 38 39 61 2d 65 61 31 36 32 65 66 32 
+Payload(82)：7b 22 63 6f 6e 74 65 6e 74 22 3a 22 ef bc 8c 22 2c 22 71 75 65 73 74 69 6f 6e 5f 
+I20260304 14:19:00.181140 140118248333184 Doubao.cpp:132] 
+[收到事件] ID: 550 | 名称: 模型文本回复 (ChatResponse)
+I20260304 14:19:00.181142 140118248333184 Doubao.cpp:134] 
+[DoubaoHeader] 
+Ver: 1, HeaderSize: 1, Type: 9, SpecificFlags: 4, Serial: JSON, Compress: None
+[Option] 
+Code: 0, Seq: 0, Event: 550
+ConnectID(0): None
+SessionID(36): 00 00 00 24 33 32 63 39 39 32 37 64 2d 38 34 32 63 2d 34 38 36 30 2d 61 38 39 61 2d 65 61 31 36 32 65 66 32 
+Payload(82)：7b 22 63 6f 6e 74 65 6e 74 22 3a 22 e4 bd a0 22 2c 22 71 75 65 73 74 69 6f 6e 5f 
+I20260304 14:19:00.181163 140118248333184 Doubao.cpp:132] 
+[收到事件] ID: 550 | 名称: 模型文本回复 (ChatResponse)
+I20260304 14:19:00.181165 140118248333184 Doubao.cpp:134] 
+[DoubaoHeader] 
+Ver: 1, HeaderSize: 1, Type: 9, SpecificFlags: 4, Serial: JSON, Compress: None
+[Option] 
+Code: 0, Seq: 0, Event: 550
+ConnectID(0): None
+SessionID(36): 00 00 00 24 33 32 63 39 39 32 37 64 2d 38 34 32 63 2d 34 38 36 30 2d 61 38 39 61 2d 65 61 31 36 32 65 66 32 
+Payload(85)：7b 22 63 6f 6e 74 65 6e 74 22 3a 22 e4 bb 8a e5 a4 a9 22 2c 22 71 75 65 73 74 69 
+I20260304 14:19:00.181182 140118248333184 Doubao.cpp:132] 
+[收到事件] ID: 550 | 名称: 模型文本回复 (ChatResponse)
+I20260304 14:19:00.181183 140118248333184 Doubao.cpp:134] 
+[DoubaoHeader] 
+Ver: 1, HeaderSize: 1, Type: 9, SpecificFlags: 4, Serial: JSON, Compress: None
+[Option] 
+Code: 0, Seq: 0, Event: 550
+ConnectID(0): None
+SessionID(36): 00 00 00 24 33 32 63 39 39 32 37 64 2d 38 34 32 63 2d 34 38 36 30 2d 61 38 39 61 2d 65 61 31 36 32 65 66 32 
+Payload(88)：7b 22 63 6f 6e 74 65 6e 74 22 3a 22 e7 9c 8b e8 b5 b7 e6 9d a5 22 2c 22 71 75 65 
+I20260304 14:19:00.181220 140118248333184 Doubao.cpp:132] 
+[收到事件] ID: 550 | 名称: 模型文本回复 (ChatResponse)
+I20260304 14:19:00.181222 140118248333184 Doubao.cpp:134] 
+[DoubaoHeader] 
+Ver: 1, HeaderSize: 1, Type: 9, SpecificFlags: 4, Serial: JSON, Compress: None
+[Option] 
+Code: 0, Seq: 0, Event: 550
+ConnectID(0): None
+SessionID(36): 00 00 00 24 33 32 63 39 39 32 37 64 2d 38 34 32 63 2d 34 38 36 30 2d 61 38 39 61 2d 65 61 31 36 32 65 66 32 
+Payload(85)：7b 22 63 6f 6e 74 65 6e 74 22 3a 22 e5 bf 83 e6 83 85 22 2c 22 71 75 65 73 74 69 
+I20260304 14:19:00.181238 140118248333184 Doubao.cpp:132] 
+[收到事件] ID: 550 | 名称: 模型文本回复 (ChatResponse)
+I20260304 14:19:00.181240 140118248333184 Doubao.cpp:134] 
+[DoubaoHeader] 
+Ver: 1, HeaderSize: 1, Type: 9, SpecificFlags: 4, Serial: JSON, Compress: None
+[Option] 
+Code: 0, Seq: 0, Event: 550
+ConnectID(0): None
+SessionID(36): 00 00 00 24 33 32 63 39 39 32 37 64 2d 38 34 32 63 2d 34 38 36 30 2d 61 38 39 61 2d 65 61 31 36 32 65 66 32 
+Payload(85)：7b 22 63 6f 6e 74 65 6e 74 22 3a 22 e4 b8 8d e9 94 99 22 2c 22 71 75 65 73 74 69 
+I20260304 14:19:00.181256 140118248333184 Doubao.cpp:132] 
+[收到事件] ID: 550 | 名称: 模型文本回复 (ChatResponse)
+I20260304 14:19:00.181258 140118248333184 Doubao.cpp:134] 
+[DoubaoHeader] 
+Ver: 1, HeaderSize: 1, Type: 9, SpecificFlags: 4, Serial: JSON, Compress: None
+[Option] 
+Code: 0, Seq: 0, Event: 550
+ConnectID(0): None
+SessionID(36): 00 00 00 24 33 32 63 39 39 32 37 64 2d 38 34 32 63 2d 34 38 36 30 2d 61 38 39 61 2d 65 61 31 36 32 65 66 32 
+Payload(82)：7b 22 63 6f 6e 74 65 6e 74 22 3a 22 e5 91 a2 22 2c 22 71 75 65 73 74 69 6f 6e 5f 
+I20260304 14:19:00.181281 140118248333184 Doubao.cpp:132] 
+[收到事件] ID: 352 | 名称: 语音音频数据 (TTSResponse)
+I20260304 14:19:00.181283 140118248333184 Doubao.cpp:134] 
+[DoubaoHeader] 
+Ver: 1, HeaderSize: 1, Type: 11, SpecificFlags: 4, Serial: Binary, Compress: None
+[Option] 
+Code: 0, Seq: 0, Event: 352
+ConnectID(0): None
+SessionID(36): 00 00 00 24 33 32 63 39 39 32 37 64 2d 38 34 32 63 2d 34 38 36 30 2d 61 38 39 61 2d 65 61 31 36 32 65 66 32 
+Payload(960)：03 d8 aa dc aa de 8c e3 28 ea 46 ee 97 f3 aa f8 3a fc ff 02 d9 07 81 0c 1c 12 8a 
+I20260304 14:19:00.181306 140118248333184 Doubao.cpp:132] 
+[收到事件] ID: 352 | 名称: 语音音频数据 (TTSResponse)
+I20260304 14:19:00.181308 140118248333184 Doubao.cpp:134] 
+[DoubaoHeader] 
+Ver: 1, HeaderSize: 1, Type: 11, SpecificFlags: 4, Serial: Binary, Compress: None
+[Option] 
+Code: 0, Seq: 0, Event: 352
+ConnectID(0): None
+SessionID(36): 00 00 00 24 33 32 63 39 39 32 37 64 2d 38 34 32 63 2d 34 38 36 30 2d 61 38 39 61 2d 65 61 31 36 32 65 66 32 
+Payload(960)：c1 07 05 08 3a 0a db 0b 65 0c a6 0d ea 0e b3 0f 50 11 fa 10 92 12 a5 12 8e 12 80 
+I20260304 14:19:00.201056 140118248333184 Doubao.cpp:132] 
+[收到事件] ID: 352 | 名称: 语音音频数据 (TTSResponse)
+I20260304 14:19:00.201060 140118248333184 Doubao.cpp:134] 
+[DoubaoHeader] 
+Ver: 1, HeaderSize: 1, Type: 11, SpecificFlags: 4, Serial: Binary, Compress: None
+[Option] 
+Code: 0, Seq: 0, Event: 352
+ConnectID(0): None
+SessionID(36): 00 00 00 24 33 32 63 39 39 32 37 64 2d 38 34 32 63 2d 34 38 36 30 2d 61 38 39 61 2d 65 61 31 36 32 65 66 32 
+Payload(960)：7d 04 1d fe 5d fd cd 02 07 02 4b 00 c1 ff 4c ff 8d 03 b5 fe 33 02 09 08 5f f9 7d 
+I20260304 14:19:00.221185 140118248333184 Doubao.cpp:132] 
+[收到事件] ID: 352 | 名称: 语音音频数据 (TTSResponse)
+I20260304 14:19:00.221189 140118248333184 Doubao.cpp:134] 
+[DoubaoHeader] 
+Ver: 1, HeaderSize: 1, Type: 11, SpecificFlags: 4, Serial: Binary, Compress: None
+[Option] 
+Code: 0, Seq: 0, Event: 352
+ConnectID(0): None
+SessionID(36): 00 00 00 24 33 32 63 39 39 32 37 64 2d 38 34 32 63 2d 34 38 36 30 2d 61 38 39 61 2d 65 61 31 36 32 65 66 32 
+Payload(960)：a9 0a f4 08 41 f9 f8 f4 11 01 54 16 16 ef e5 03 e8 0c 80 ec 0a 0a 14 f9 45 fe 2f 
+I20260304 14:19:00.241296 140118248333184 Doubao.cpp:132] 
+[收到事件] ID: 352 | 名称: 语音音频数据 (TTSResponse)
+I20260304 14:19:00.241299 140118248333184 Doubao.cpp:134] 
+[DoubaoHeader] 
+Ver: 1, HeaderSize: 1, Type: 11, SpecificFlags: 4, Serial: Binary, Compress: None
+[Option] 
+Code: 0, Seq: 0, Event: 352
+ConnectID(0): None
+SessionID(36): 00 00 00 24 33 32 63 39 39 32 37 64 2d 38 34 32 63 2d 34 38 36 30 2d 61 38 39 61 2d 65 61 31 36 32 65 66 32 
+Payload(960)：0b f5 ac f1 30 0e 27 05 e8 fe 2e 0c 33 04 7d f1 5f f5 83 ff 5f 05 3f 05 6c f9 ed 
+I20260304 14:19:00.261185 140118248333184 Doubao.cpp:132] 
+[收到事件] ID: 352 | 名称: 语音音频数据 (TTSResponse)
+I20260304 14:19:00.261188 140118248333184 Doubao.cpp:134] 
+[DoubaoHeader] 
+Ver: 1, HeaderSize: 1, Type: 11, SpecificFlags: 4, Serial: Binary, Compress: None
+[Option] 
+Code: 0, Seq: 0, Event: 352
+ConnectID(0): None
+SessionID(36): 00 00 00 24 33 32 63 39 39 32 37 64 2d 38 34 32 63 2d 34 38 36 30 2d 61 38 39 61 2d 65 61 31 36 32 65 66 32 
+Payload(960)：f3 02 98 f8 72 ed c1 eb 16 ef 43 ed 57 e8 3f df 7c db 62 d6 e2 d5 37 d5 9b d6 67 
+I20260304 14:19:00.281327 140118248333184 Doubao.cpp:132] 
+[收到事件] ID: 352 | 名称: 语音音频数据 (TTSResponse)
+I20260304 14:19:00.281329 140118248333184 Doubao.cpp:134] 
+[DoubaoHeader] 
+Ver: 1, HeaderSize: 1, Type: 11, SpecificFlags: 4, Serial: Binary, Compress: None
+[Option] 
+Code: 0, Seq: 0, Event: 352
+ConnectID(0): None
+SessionID(36): 00 00 00 24 33 32 63 39 39 32 37 64 2d 38 34 32 63 2d 34 38 36 30 2d 61 38 39 61 2d 65 61 31 36 32 65 66 32 
+Payload(960)：41 27 28 28 6c 27 be 21 0e 15 6d 0c 35 10 93 11 11 0f 09 03 75 fa 8f f9 ed fa 7d 
+I20260304 14:19:00.301440 140118248333184 Doubao.cpp:132] 
+[收到事件] ID: 352 | 名称: 语音音频数据 (TTSResponse)
+I20260304 14:19:00.301443 140118248333184 Doubao.cpp:134] 
+[DoubaoHeader] 
+Ver: 1, HeaderSize: 1, Type: 11, SpecificFlags: 4, Serial: Binary, Compress: None
+[Option] 
+Code: 0, Seq: 0, Event: 352
+ConnectID(0): None
+SessionID(36): 00 00 00 24 33 32 63 39 39 32 37 64 2d 38 34 32 63 2d 34 38 36 30 2d 61 38 39 61 2d 65 61 31 36 32 65 66 32 
+Payload(960)：98 e6 7d e9 94 ee 7d f1 77 f3 fd f7 a9 fa df 00 43 07 a1 0a 70 0f da 0f 05 12 12 
+I20260304 14:19:00.321527 140118248333184 Doubao.cpp:132] 
+[收到事件] ID: 352 | 名称: 语音音频数据 (TTSResponse)
+I20260304 14:19:00.321529 140118248333184 Doubao.cpp:134] 
+[DoubaoHeader] 
+Ver: 1, HeaderSize: 1, Type: 11, SpecificFlags: 4, Serial: Binary, Compress: None
+[Option] 
+Code: 0, Seq: 0, Event: 352
+ConnectID(0): None
+SessionID(36): 00 00 00 24 33 32 63 39 39 32 37 64 2d 38 34 32 63 2d 34 38 36 30 2d 61 38 39 61 2d 65 61 31 36 32 65 66 32 
+Payload(960)：7e 12 4c 11 90 0f 9f 0e a6 0d 89 0c d7 0b 4c 0b b9 0a 52 0a da 09 4b 09 67 09 ac 
+I20260304 14:19:00.341608 140118248333184 Doubao.cpp:132] 
+[收到事件] ID: 352 | 名称: 语音音频数据 (TTSResponse)
+I20260304 14:19:00.341610 140118248333184 Doubao.cpp:134] 
+[DoubaoHeader] 
+Ver: 1, HeaderSize: 1, Type: 11, SpecificFlags: 4, Serial: Binary, Compress: None
+[Option] 
+Code: 0, Seq: 0, Event: 352
+ConnectID(0): None
+SessionID(36): 00 00 00 24 33 32 63 39 39 32 37 64 2d 38 34 32 63 2d 34 38 36 30 2d 61 38 39 61 2d 65 61 31 36 32 65 66 32 
+Payload(960)：7d 04 ff 04 95 05 e2 05 be 06 87 07 05 08 b8 08 ec 08 23 09 9f 09 d6 09 3e 0a 99 
+I20260304 14:19:00.361782 140118248333184 Doubao.cpp:132] 
+[收到事件] ID: 352 | 名称: 语音音频数据 (TTSResponse)
+I20260304 14:19:00.361785 140118248333184 Doubao.cpp:134] 
+[DoubaoHeader] 
+Ver: 1, HeaderSize: 1, Type: 11, SpecificFlags: 4, Serial: Binary, Compress: None
+[Option] 
+Code: 0, Seq: 0, Event: 352
+ConnectID(0): None
+SessionID(36): 00 00 00 24 33 32 63 39 39 32 37 64 2d 38 34 32 63 2d 34 38 36 30 2d 61 38 39 61 2d 65 61 31 36 32 65 66 32 
+Payload(960)：71 fb f5 fa 33 fb 9d fa d1 fa 90 fb 59 fc 98 fc 1f fc a8 fc 6c fc 88 fe 41 01 b5 
+I20260304 14:19:00.381918 140118248333184 Doubao.cpp:132] 
+[收到事件] ID: 352 | 名称: 语音音频数据 (TTSResponse)
+I20260304 14:19:00.381921 140118248333184 Doubao.cpp:134] 
+[DoubaoHeader] 
+Ver: 1, HeaderSize: 1, Type: 11, SpecificFlags: 4, Serial: Binary, Compress: None
+[Option] 
+Code: 0, Seq: 0, Event: 352
+ConnectID(0): None
+SessionID(36): 00 00 00 24 33 32 63 39 39 32 37 64 2d 38 34 32 63 2d 34 38 36 30 2d 61 38 39 61 2d 65 61 31 36 32 65 66 32 
+Payload(960)：44 f2 4f ed f3 eb 1f ee b6 f4 8e f7 d5 f7 fa fb 92 fd e9 0d eb 16 1e 1d d1 1f 44 
+I20260304 14:19:00.401109 140118248333184 Doubao.cpp:132] 
+[收到事件] ID: 352 | 名称: 语音音频数据 (TTSResponse)
+I20260304 14:19:00.401112 140118248333184 Doubao.cpp:134] 
+[DoubaoHeader] 
+Ver: 1, HeaderSize: 1, Type: 11, SpecificFlags: 4, Serial: Binary, Compress: None
+[Option] 
+Code: 0, Seq: 0, Event: 352
+ConnectID(0): None
+SessionID(36): 00 00 00 24 33 32 63 39 39 32 37 64 2d 38 34 32 63 2d 34 38 36 30 2d 61 38 39 61 2d 65 61 31 36 32 65 66 32 
+Payload(960)：b6 e5 45 e7 cb e2 ff e5 12 e4 74 e7 e4 ed 8d e8 d4 e7 80 ec b6 f3 3f 01 06 06 5c 
+I20260304 14:19:00.421287 140118248333184 Doubao.cpp:132] 
+[收到事件] ID: 352 | 名称: 语音音频数据 (TTSResponse)
+I20260304 14:19:00.421289 140118248333184 Doubao.cpp:134] 
+[DoubaoHeader] 
+Ver: 1, HeaderSize: 1, Type: 11, SpecificFlags: 4, Serial: Binary, Compress: None
+[Option] 
+Code: 0, Seq: 0, Event: 352
+ConnectID(0): None
+SessionID(36): 00 00 00 24 33 32 63 39 39 32 37 64 2d 38 34 32 63 2d 34 38 36 30 2d 61 38 39 61 2d 65 61 31 36 32 65 66 32 
+Payload(960)：c2 e3 3c e4 9f e5 4f e4 ba e3 50 e3 4a e2 e4 e3 d2 e2 42 e1 72 dd e2 e8 af f2 5f 
+I20260304 14:19:00.441489 140118248333184 Doubao.cpp:132] 
+[收到事件] ID: 352 | 名称: 语音音频数据 (TTSResponse)
+I20260304 14:19:00.441492 140118248333184 Doubao.cpp:134] 
+[DoubaoHeader] 
+Ver: 1, HeaderSize: 1, Type: 11, SpecificFlags: 4, Serial: Binary, Compress: None
+[Option] 
+Code: 0, Seq: 0, Event: 352
+ConnectID(0): None
+SessionID(36): 00 00 00 24 33 32 63 39 39 32 37 64 2d 38 34 32 63 2d 34 38 36 30 2d 61 38 39 61 2d 65 61 31 36 32 65 66 32 
+Payload(960)：42 fc 9f fb b7 fb 2e fc 85 fc 2d fd d6 fc b5 fd 3c fc 80 fd cc fe 0d fd d7 fe 45 
+I20260304 14:19:00.461812 140118248333184 Doubao.cpp:132] 
+[收到事件] ID: 352 | 名称: 语音音频数据 (TTSResponse)
+I20260304 14:19:00.461815 140118248333184 Doubao.cpp:134] 
+[DoubaoHeader] 
+Ver: 1, HeaderSize: 1, Type: 11, SpecificFlags: 4, Serial: Binary, Compress: None
+[Option] 
+Code: 0, Seq: 0, Event: 352
+ConnectID(0): None
+SessionID(36): 00 00 00 24 33 32 63 39 39 32 37 64 2d 38 34 32 63 2d 34 38 36 30 2d 61 38 39 61 2d 65 61 31 36 32 65 66 32 
+Payload(960)：31 02 17 02 6f fd 97 fd 19 01 d5 ff 99 00 b5 01 55 fb 7b 00 0d 03 b3 00 99 fb b9 
+I20260304 14:19:00.481938 140118248333184 Doubao.cpp:132] 
+[收到事件] ID: 352 | 名称: 语音音频数据 (TTSResponse)
+I20260304 14:19:00.481941 140118248333184 Doubao.cpp:134] 
+[DoubaoHeader] 
+Ver: 1, HeaderSize: 1, Type: 11, SpecificFlags: 4, Serial: Binary, Compress: None
+[Option] 
+Code: 0, Seq: 0, Event: 352
+ConnectID(0): None
+SessionID(36): 00 00 00 24 33 32 63 39 39 32 37 64 2d 38 34 32 63 2d 34 38 36 30 2d 61 38 39 61 2d 65 61 31 36 32 65 66 32 
+Payload(960)：a6 fe f6 f0 b1 00 b8 06 90 ff ec fb c5 fd a1 03 09 08 0f 04 51 f4 23 f9 2f 09 6a 
+I20260304 14:19:00.500888 140118248333184 Doubao.cpp:132] 
+[收到事件] ID: 352 | 名称: 语音音频数据 (TTSResponse)
+I20260304 14:19:00.500891 140118248333184 Doubao.cpp:134] 
+[DoubaoHeader] 
+Ver: 1, HeaderSize: 1, Type: 11, SpecificFlags: 4, Serial: Binary, Compress: None
+[Option] 
+Code: 0, Seq: 0, Event: 352
+ConnectID(0): None
+SessionID(36): 00 00 00 24 33 32 63 39 39 32 37 64 2d 38 34 32 63 2d 34 38 36 30 2d 61 38 39 61 2d 65 61 31 36 32 65 66 32 
+Payload(960)：46 0a 53 fe 58 fe b9 ff c4 f9 d9 ff ff 02 26 fa f9 ff 35 02 f9 00 bd 03 73 fb 27 
+I20260304 14:19:00.521026 140118248333184 Doubao.cpp:132] 
+[收到事件] ID: 352 | 名称: 语音音频数据 (TTSResponse)
+I20260304 14:19:00.521031 140118248333184 Doubao.cpp:134] 
+[DoubaoHeader] 
+Ver: 1, HeaderSize: 1, Type: 11, SpecificFlags: 4, Serial: Binary, Compress: None
+[Option] 
+Code: 0, Seq: 0, Event: 352
+ConnectID(0): None
+SessionID(36): 00 00 00 24 33 32 63 39 39 32 37 64 2d 38 34 32 63 2d 34 38 36 30 2d 61 38 39 61 2d 65 61 31 36 32 65 66 32 
+Payload(960)：d3 0b f6 10 31 15 9d 17 d2 18 78 1a 87 1c 81 1d f3 1d 1f 19 57 18 02 18 6b 17 54 
+I20260304 14:19:00.541177 140118248333184 Doubao.cpp:132] 
+[收到事件] ID: 352 | 名称: 语音音频数据 (TTSResponse)
+I20260304 14:19:00.541180 140118248333184 Doubao.cpp:134] 
+[DoubaoHeader] 
+Ver: 1, HeaderSize: 1, Type: 11, SpecificFlags: 4, Serial: Binary, Compress: None
+[Option] 
+Code: 0, Seq: 0, Event: 352
+ConnectID(0): None
+SessionID(36): 00 00 00 24 33 32 63 39 39 32 37 64 2d 38 34 32 63 2d 34 38 36 30 2d 61 38 39 61 2d 65 61 31 36 32 65 66 32 
+Payload(960)：32 f1 0e f4 41 f1 34 f3 64 f9 3f 00 8e 0d f1 18 47 21 69 2e 94 31 c1 37 25 45 53 
+I20260304 14:19:00.561286 140118248333184 Doubao.cpp:132] 
+[收到事件] ID: 352 | 名称: 语音音频数据 (TTSResponse)
+I20260304 14:19:00.561289 140118248333184 Doubao.cpp:134] 
+[DoubaoHeader] 
+Ver: 1, HeaderSize: 1, Type: 11, SpecificFlags: 4, Serial: Binary, Compress: None
+[Option] 
+Code: 0, Seq: 0, Event: 352
+ConnectID(0): None
+SessionID(36): 00 00 00 24 33 32 63 39 39 32 37 64 2d 38 34 32 63 2d 34 38 36 30 2d 61 38 39 61 2d 65 61 31 36 32 65 66 32 
+Payload(244)：a7 23 aa 2c 43 34 b9 46 ea 52 13 52 53 45 16 2e d2 27 6c 23 99 12 ed f8 1a e6 62 
+I20260304 14:19:00.581384 140118248333184 Doubao.cpp:132] 
+[收到事件] ID: 352 | 名称: 语音音频数据 (TTSResponse)
+I20260304 14:19:00.581387 140118248333184 Doubao.cpp:134] 
+[DoubaoHeader] 
+Ver: 1, HeaderSize: 1, Type: 11, SpecificFlags: 4, Serial: Binary, Compress: None
+[Option] 
+Code: 0, Seq: 0, Event: 352
+ConnectID(0): None
+SessionID(36): 00 00 00 24 33 32 63 39 39 32 37 64 2d 38 34 32 63 2d 34 38 36 30 2d 61 38 39 61 2d 65 61 31 36 32 65 66 32 
+Payload(960)：b0 d8 52 e5 16 f6 af 00 d8 06 25 0f 05 1a a3 20 e6 19 e5 0d b5 03 be fe 39 f8 ac 
+I20260304 14:19:00.601426 140118248333184 Doubao.cpp:132] 
+[收到事件] ID: 352 | 名称: 语音音频数据 (TTSResponse)
+I20260304 14:19:00.601429 140118248333184 Doubao.cpp:134] 
+[DoubaoHeader] 
+Ver: 1, HeaderSize: 1, Type: 11, SpecificFlags: 4, Serial: Binary, Compress: None
+[Option] 
+Code: 0, Seq: 0, Event: 352
+ConnectID(0): None
+SessionID(36): 00 00 00 24 33 32 63 39 39 32 37 64 2d 38 34 32 63 2d 34 38 36 30 2d 61 38 39 61 2d 65 61 31 36 32 65 66 32 
+Payload(960)：57 e8 18 ea 6e ea f6 ef 9f f6 2b 00 7f 07 87 09 22 13 76 14 ce 13 45 10 a7 07 db 
+I20260304 14:19:00.621752 140118248333184 Doubao.cpp:132] 
+[收到事件] ID: 352 | 名称: 语音音频数据 (TTSResponse)
+I20260304 14:19:00.621755 140118248333184 Doubao.cpp:134] 
+[DoubaoHeader] 
+Ver: 1, HeaderSize: 1, Type: 11, SpecificFlags: 4, Serial: Binary, Compress: None
+[Option] 
+Code: 0, Seq: 0, Event: 352
+ConnectID(0): None
+SessionID(36): 00 00 00 24 33 32 63 39 39 32 37 64 2d 38 34 32 63 2d 34 38 36 30 2d 61 38 39 61 2d 65 61 31 36 32 65 66 32 
+Payload(960)：00 24 e2 1c 60 16 9f 11 6c 0f 61 0c ad 05 39 00 1f 01 56 fd b1 fc 31 f5 2b f2 c4 
+I20260304 14:19:00.641933 140118248333184 Doubao.cpp:132] 
+[收到事件] ID: 352 | 名称: 语音音频数据 (TTSResponse)
+I20260304 14:19:00.641937 140118248333184 Doubao.cpp:134] 
+[DoubaoHeader] 
+Ver: 1, HeaderSize: 1, Type: 11, SpecificFlags: 4, Serial: Binary, Compress: None
+[Option] 
+Code: 0, Seq: 0, Event: 352
+ConnectID(0): None
+SessionID(36): 00 00 00 24 33 32 63 39 39 32 37 64 2d 38 34 32 63 2d 34 38 36 30 2d 61 38 39 61 2d 65 61 31 36 32 65 66 32 
+Payload(960)：53 12 f3 15 b1 12 51 10 16 0a 1a 0c 06 0f 14 12 7b 09 f1 01 09 fe a5 fa 4d f5 45 
+I20260304 14:19:00.660931 140118248333184 Doubao.cpp:132] 
+[收到事件] ID: 352 | 名称: 语音音频数据 (TTSResponse)
+I20260304 14:19:00.660936 140118248333184 Doubao.cpp:134] 
+[DoubaoHeader] 
+Ver: 1, HeaderSize: 1, Type: 11, SpecificFlags: 4, Serial: Binary, Compress: None
+[Option] 
+Code: 0, Seq: 0, Event: 352
+ConnectID(0): None
+SessionID(36): 00 00 00 24 33 32 63 39 39 32 37 64 2d 38 34 32 63 2d 34 38 36 30 2d 61 38 39 61 2d 65 61 31 36 32 65 66 32 
+Payload(960)：9b 0e 65 0c 77 09 22 06 09 03 af 00 62 ff 20 fd df fb 77 fa dc f8 32 f7 25 f5 38 
+I20260304 14:19:00.680998 140118248333184 Doubao.cpp:132] 
+[收到事件] ID: 352 | 名称: 语音音频数据 (TTSResponse)
+I20260304 14:19:00.681001 140118248333184 Doubao.cpp:134] 
+[DoubaoHeader] 
+Ver: 1, HeaderSize: 1, Type: 11, SpecificFlags: 4, Serial: Binary, Compress: None
+[Option] 
+Code: 0, Seq: 0, Event: 352
+ConnectID(0): None
+SessionID(36): 00 00 00 24 33 32 63 39 39 32 37 64 2d 38 34 32 63 2d 34 38 36 30 2d 61 38 39 61 2d 65 61 31 36 32 65 66 32 
+Payload(960)：91 e6 ad e7 40 e8 98 e9 d0 e7 f8 e6 ae e5 8d e6 e2 e9 f0 ed f3 f1 4b f6 0d fb 68 
+I20260304 14:19:00.701102 140118248333184 Doubao.cpp:132] 
+[收到事件] ID: 352 | 名称: 语音音频数据 (TTSResponse)
+I20260304 14:19:00.701105 140118248333184 Doubao.cpp:134] 
+[DoubaoHeader] 
+Ver: 1, HeaderSize: 1, Type: 11, SpecificFlags: 4, Serial: Binary, Compress: None
+[Option] 
+Code: 0, Seq: 0, Event: 352
+ConnectID(0): None
+SessionID(36): 00 00 00 24 33 32 63 39 39 32 37 64 2d 38 34 32 63 2d 34 38 36 30 2d 61 38 39 61 2d 65 61 31 36 32 65 66 32 
+Payload(960)：12 f9 ca f3 2a f0 4b ed 22 ec 10 ed e8 ed cb ee 2a ef a4 ee a1 ed cc eb 37 e9 ca 
+I20260304 14:19:00.721102 140118248333184 Doubao.cpp:132] 
+[收到事件] ID: 352 | 名称: 语音音频数据 (TTSResponse)
+I20260304 14:19:00.721105 140118248333184 Doubao.cpp:134] 
+[DoubaoHeader] 
+Ver: 1, HeaderSize: 1, Type: 11, SpecificFlags: 4, Serial: Binary, Compress: None
+[Option] 
+Code: 0, Seq: 0, Event: 352
+ConnectID(0): None
+SessionID(36): 00 00 00 24 33 32 63 39 39 32 37 64 2d 38 34 32 63 2d 34 38 36 30 2d 61 38 39 61 2d 65 61 31 36 32 65 66 32 
+Payload(960)：c0 dc 5c e0 c9 e5 80 ef 6d f3 93 f9 09 ed 3a ec af 00 11 1b 37 39 cb 44 c8 48 70 
+I20260304 14:19:00.748575 140118248333184 Doubao.cpp:132] 
+[收到事件] ID: 352 | 名称: 语音音频数据 (TTSResponse)
+I20260304 14:19:00.748578 140118248333184 Doubao.cpp:134] 
+[DoubaoHeader] 
+Ver: 1, HeaderSize: 1, Type: 11, SpecificFlags: 4, Serial: Binary, Compress: None
+[Option] 
+Code: 0, Seq: 0, Event: 352
+ConnectID(0): None
+SessionID(36): 00 00 00 24 33 32 63 39 39 32 37 64 2d 38 34 32 63 2d 34 38 36 30 2d 61 38 39 61 2d 65 61 31 36 32 65 66 32 
+Payload(960)：98 e1 99 e8 17 ee 65 f3 70 f9 8e fe 72 fe 3c f7 6c f0 20 ed a1 ed 92 ed b3 ef 00 
+I20260304 14:19:00.758619 140118248333184 Doubao.cpp:132] 
+[收到事件] ID: 352 | 名称: 语音音频数据 (TTSResponse)
+I20260304 14:19:00.758621 140118248333184 Doubao.cpp:134] 
+[DoubaoHeader] 
+Ver: 1, HeaderSize: 1, Type: 11, SpecificFlags: 4, Serial: Binary, Compress: None
+[Option] 
+Code: 0, Seq: 0, Event: 352
+ConnectID(0): None
+SessionID(36): 00 00 00 24 33 32 63 39 39 32 37 64 2d 38 34 32 63 2d 34 38 36 30 2d 61 38 39 61 2d 65 61 31 36 32 65 66 32 
+Payload(960)：fc f8 51 fa 4a fc 69 fe 81 00 e6 fb 2a f7 a9 f6 41 f5 42 fa 2f 04 4f 0d df 1b 3b 
+I20260304 14:19:00.778745 140118248333184 Doubao.cpp:132] 
+[收到事件] ID: 352 | 名称: 语音音频数据 (TTSResponse)
+I20260304 14:19:00.778748 140118248333184 Doubao.cpp:134] 
+[DoubaoHeader] 
+Ver: 1, HeaderSize: 1, Type: 11, SpecificFlags: 4, Serial: Binary, Compress: None
+[Option] 
+Code: 0, Seq: 0, Event: 352
+ConnectID(0): None
+SessionID(36): 00 00 00 24 33 32 63 39 39 32 37 64 2d 38 34 32 63 2d 34 38 36 30 2d 61 38 39 61 2d 65 61 31 36 32 65 66 32 
+Payload(960)：ef 00 49 fe fc fb 5f fa 20 f9 af fa c5 fa b9 fb ec fe fb 02 f6 09 6d 0c d3 0b 18 
+I20260304 14:19:00.798812 140118248333184 Doubao.cpp:132] 
+[收到事件] ID: 352 | 名称: 语音音频数据 (TTSResponse)
+I20260304 14:19:00.798815 140118248333184 Doubao.cpp:134] 
+[DoubaoHeader] 
+Ver: 1, HeaderSize: 1, Type: 11, SpecificFlags: 4, Serial: Binary, Compress: None
+[Option] 
+Code: 0, Seq: 0, Event: 352
+ConnectID(0): None
+SessionID(36): 00 00 00 24 33 32 63 39 39 32 37 64 2d 38 34 32 63 2d 34 38 36 30 2d 61 38 39 61 2d 65 61 31 36 32 65 66 32 
+Payload(960)：df f6 a8 f7 25 f9 5c fa a7 fb 60 fc de fb c3 fa 6b fa d8 f9 30 f9 df f7 f6 f4 c0 
+I20260304 14:19:00.817848 140118248333184 Doubao.cpp:132] 
+[收到事件] ID: 352 | 名称: 语音音频数据 (TTSResponse)
+I20260304 14:19:00.817851 140118248333184 Doubao.cpp:134] 
+[DoubaoHeader] 
+Ver: 1, HeaderSize: 1, Type: 11, SpecificFlags: 4, Serial: Binary, Compress: None
+[Option] 
+Code: 0, Seq: 0, Event: 352
+ConnectID(0): None
+SessionID(36): 00 00 00 24 33 32 63 39 39 32 37 64 2d 38 34 32 63 2d 34 38 36 30 2d 61 38 39 61 2d 65 61 31 36 32 65 66 32 
+Payload(960)：41 01 a3 02 5b 03 8d 04 3a 06 f0 05 25 05 75 04 01 03 b7 01 d1 ff 24 fe e1 fc f3 
+I20260304 14:19:00.837964 140118248333184 Doubao.cpp:132] 
+[收到事件] ID: 352 | 名称: 语音音频数据 (TTSResponse)
+I20260304 14:19:00.837966 140118248333184 Doubao.cpp:134] 
+[DoubaoHeader] 
+Ver: 1, HeaderSize: 1, Type: 11, SpecificFlags: 4, Serial: Binary, Compress: None
+[Option] 
+Code: 0, Seq: 0, Event: 352
+ConnectID(0): None
+SessionID(36): 00 00 00 24 33 32 63 39 39 32 37 64 2d 38 34 32 63 2d 34 38 36 30 2d 61 38 39 61 2d 65 61 31 36 32 65 66 32 
+Payload(960)：5f 00 e3 ff d9 ff 80 ff 80 fe a6 fd 59 fd 07 fe f2 fe bc ff a9 00 a9 01 69 02 9f 
+I20260304 14:19:00.858103 140118248333184 Doubao.cpp:132] 
+[收到事件] ID: 352 | 名称: 语音音频数据 (TTSResponse)
+I20260304 14:19:00.858106 140118248333184 Doubao.cpp:134] 
+[DoubaoHeader] 
+Ver: 1, HeaderSize: 1, Type: 11, SpecificFlags: 4, Serial: Binary, Compress: None
+[Option] 
+Code: 0, Seq: 0, Event: 352
+ConnectID(0): None
+SessionID(36): 00 00 00 24 33 32 63 39 39 32 37 64 2d 38 34 32 63 2d 34 38 36 30 2d 61 38 39 61 2d 65 61 31 36 32 65 66 32 
+Payload(960)：ae ff ba ff d4 ff c6 ff f9 ff 19 00 09 00 0b 00 3d 00 75 00 6f 00 75 00 4d 00 09 
+I20260304 14:19:00.879831 140118248333184 Doubao.cpp:132] 
+[收到事件] ID: 352 | 名称: 语音音频数据 (TTSResponse)
+I20260304 14:19:00.879834 140118248333184 Doubao.cpp:134] 
+[DoubaoHeader] 
+Ver: 1, HeaderSize: 1, Type: 11, SpecificFlags: 4, Serial: Binary, Compress: None
+[Option] 
+Code: 0, Seq: 0, Event: 352
+ConnectID(0): None
+SessionID(36): 00 00 00 24 33 32 63 39 39 32 37 64 2d 38 34 32 63 2d 34 38 36 30 2d 61 38 39 61 2d 65 61 31 36 32 65 66 32 
+Payload(960)：2b 00 2d 00 21 00 19 00 15 00 19 00 1b 00 13 00 13 00 0f 00 1d 00 39 00 2d 00 1f 
+I20260304 14:19:00.901677 140118248333184 Doubao.cpp:132] 
+[收到事件] ID: 352 | 名称: 语音音频数据 (TTSResponse)
+I20260304 14:19:00.901680 140118248333184 Doubao.cpp:134] 
+[DoubaoHeader] 
+Ver: 1, HeaderSize: 1, Type: 11, SpecificFlags: 4, Serial: Binary, Compress: None
+[Option] 
+Code: 0, Seq: 0, Event: 352
+ConnectID(0): None
+SessionID(36): 00 00 00 24 33 32 63 39 39 32 37 64 2d 38 34 32 63 2d 34 38 36 30 2d 61 38 39 61 2d 65 61 31 36 32 65 66 32 
+Payload(960)：ff ff fb ff 01 00 05 00 f1 ff 00 00 03 00 fb ff 07 00 f9 ff f9 ff fb ff f1 ff fd 
+I20260304 14:19:00.918250 140118248333184 Doubao.cpp:132] 
+[收到事件] ID: 352 | 名称: 语音音频数据 (TTSResponse)
+I20260304 14:19:00.918253 140118248333184 Doubao.cpp:134] 
+[DoubaoHeader] 
+Ver: 1, HeaderSize: 1, Type: 11, SpecificFlags: 4, Serial: Binary, Compress: None
+[Option] 
+Code: 0, Seq: 0, Event: 352
+ConnectID(0): None
+SessionID(36): 00 00 00 24 33 32 63 39 39 32 37 64 2d 38 34 32 63 2d 34 38 36 30 2d 61 38 39 61 2d 65 61 31 36 32 65 66 32 
+Payload(960)：fd ff f5 ff f3 ff f5 ff f9 ff ff ff f5 ff 00 00 03 00 fd ff 05 00 fd ff ff ff fd 
+I20260304 14:19:00.938342 140118248333184 Doubao.cpp:132] 
+[收到事件] ID: 352 | 名称: 语音音频数据 (TTSResponse)
+I20260304 14:19:00.938345 140118248333184 Doubao.cpp:134] 
+[DoubaoHeader] 
+Ver: 1, HeaderSize: 1, Type: 11, SpecificFlags: 4, Serial: Binary, Compress: None
+[Option] 
+Code: 0, Seq: 0, Event: 352
+ConnectID(0): None
+SessionID(36): 00 00 00 24 33 32 63 39 39 32 37 64 2d 38 34 32 63 2d 34 38 36 30 2d 61 38 39 61 2d 65 61 31 36 32 65 66 32 
+Payload(960)：ff ff fb ff fb ff fb ff f7 ff f9 ff fd ff fd ff ff ff fb ff 00 00 fd ff 00 00 05 
+I20260304 14:19:00.958336 140118248333184 Doubao.cpp:132] 
+[收到事件] ID: 352 | 名称: 语音音频数据 (TTSResponse)
+I20260304 14:19:00.958339 140118248333184 Doubao.cpp:134] 
+[DoubaoHeader] 
+Ver: 1, HeaderSize: 1, Type: 11, SpecificFlags: 4, Serial: Binary, Compress: None
+[Option] 
+Code: 0, Seq: 0, Event: 352
+ConnectID(0): None
+SessionID(36): 00 00 00 24 33 32 63 39 39 32 37 64 2d 38 34 32 63 2d 34 38 36 30 2d 61 38 39 61 2d 65 61 31 36 32 65 66 32 
+Payload(958)：fb ff f9 ff f7 ff fd ff ff ff 00 00 ff ff ff ff fd ff 05 00 fb ff ff ff 03 00 f7 
+I20260304 14:19:00.978291 140118248333184 Doubao.cpp:132] 
+[收到事件] ID: 550 | 名称: 模型文本回复 (ChatResponse)
+I20260304 14:19:00.978294 140118248333184 Doubao.cpp:134] 
+[DoubaoHeader] 
+Ver: 1, HeaderSize: 1, Type: 9, SpecificFlags: 4, Serial: JSON, Compress: None
+[Option] 
+Code: 0, Seq: 0, Event: 550
+ConnectID(0): None
+SessionID(36): 00 00 00 24 33 32 63 39 39 32 37 64 2d 38 34 32 63 2d 34 38 36 30 2d 61 38 39 61 2d 65 61 31 36 32 65 66 32 
+Payload(82)：7b 22 63 6f 6e 74 65 6e 74 22 3a 22 ef bc 81 22 2c 22 71 75 65 73 74 69 6f 6e 5f 
+I20260304 14:19:00.978346 140118248333184 Doubao.cpp:132] 
+[收到事件] ID: 352 | 名称: 语音音频数据 (TTSResponse)
+I20260304 14:19:00.978348 140118248333184 Doubao.cpp:134] 
+[DoubaoHeader] 
+Ver: 1, HeaderSize: 1, Type: 11, SpecificFlags: 4, Serial: Binary, Compress: None
+[Option] 
+Code: 0, Seq: 0, Event: 352
+ConnectID(0): None
+SessionID(36): 00 00 00 24 33 32 63 39 39 32 37 64 2d 38 34 32 63 2d 34 38 36 30 2d 61 38 39 61 2d 65 61 31 36 32 65 66 32 
+Payload(960)：05 00 f7 ff 00 00 01 00 fd ff 01 00 f1 ff fb ff 00 00 0b 00 ff ff fb ff ff ff fb 
+I20260304 14:19:00.998408 140118248333184 Doubao.cpp:132] 
+[收到事件] ID: 352 | 名称: 语音音频数据 (TTSResponse)
+I20260304 14:19:00.998412 140118248333184 Doubao.cpp:134] 
+[DoubaoHeader] 
+Ver: 1, HeaderSize: 1, Type: 11, SpecificFlags: 4, Serial: Binary, Compress: None
+[Option] 
+Code: 0, Seq: 0, Event: 352
+ConnectID(0): None
+SessionID(36): 00 00 00 24 33 32 63 39 39 32 37 64 2d 38 34 32 63 2d 34 38 36 30 2d 61 38 39 61 2d 65 61 31 36 32 65 66 32 
+Payload(960)：01 00 05 00 01 00 00 00 f7 ff ff ff fd ff f9 ff fd ff 03 00 01 00 00 00 03 00 01 
+I20260304 14:19:01.018302 140118248333184 Doubao.cpp:132] 
+[收到事件] ID: 352 | 名称: 语音音频数据 (TTSResponse)
+I20260304 14:19:01.018306 140118248333184 Doubao.cpp:134] 
+[DoubaoHeader] 
+Ver: 1, HeaderSize: 1, Type: 11, SpecificFlags: 4, Serial: Binary, Compress: None
+[Option] 
+Code: 0, Seq: 0, Event: 352
+ConnectID(0): None
+SessionID(36): 00 00 00 24 33 32 63 39 39 32 37 64 2d 38 34 32 63 2d 34 38 36 30 2d 61 38 39 61 2d 65 61 31 36 32 65 66 32 
+Payload(960)：f5 ff f1 ff ef ff f9 ff fb ff f3 ff f9 ff f7 ff f5 ff ef ff f7 ff f9 ff f3 ff f3 
+I20260304 14:19:01.038359 140118248333184 Doubao.cpp:132] 
+[收到事件] ID: 352 | 名称: 语音音频数据 (TTSResponse)
+I20260304 14:19:01.038362 140118248333184 Doubao.cpp:134] 
+[DoubaoHeader] 
+Ver: 1, HeaderSize: 1, Type: 11, SpecificFlags: 4, Serial: Binary, Compress: None
+[Option] 
+Code: 0, Seq: 0, Event: 352
+ConnectID(0): None
+SessionID(36): 00 00 00 24 33 32 63 39 39 32 37 64 2d 38 34 32 63 2d 34 38 36 30 2d 61 38 39 61 2d 65 61 31 36 32 65 66 32 
+Payload(960)：fd ff ff ff f9 ff f9 ff ff ff f7 ff fb ff f3 ff f3 ff fd ff f3 ff ed ff f5 ff f7 
+I20260304 14:19:01.058420 140118248333184 Doubao.cpp:132] 
+[收到事件] ID: 352 | 名称: 语音音频数据 (TTSResponse)
+I20260304 14:19:01.058423 140118248333184 Doubao.cpp:134] 
+[DoubaoHeader] 
+Ver: 1, HeaderSize: 1, Type: 11, SpecificFlags: 4, Serial: Binary, Compress: None
+[Option] 
+Code: 0, Seq: 0, Event: 352
+ConnectID(0): None
+SessionID(36): 00 00 00 24 33 32 63 39 39 32 37 64 2d 38 34 32 63 2d 34 38 36 30 2d 61 38 39 61 2d 65 61 31 36 32 65 66 32 
+Payload(960)：f7 ff fd ff 01 00 f7 ff ff ff f5 ff 03 00 ff ff fd ff fb ff ff ff fb ff ff ff ff 
+I20260304 14:19:01.078507 140118248333184 Doubao.cpp:132] 
+[收到事件] ID: 352 | 名称: 语音音频数据 (TTSResponse)
+I20260304 14:19:01.078510 140118248333184 Doubao.cpp:134] 
+[DoubaoHeader] 
+Ver: 1, HeaderSize: 1, Type: 11, SpecificFlags: 4, Serial: Binary, Compress: None
+[Option] 
+Code: 0, Seq: 0, Event: 352
+ConnectID(0): None
+SessionID(36): 00 00 00 24 33 32 63 39 39 32 37 64 2d 38 34 32 63 2d 34 38 36 30 2d 61 38 39 61 2d 65 61 31 36 32 65 66 32 
+Payload(960)：03 00 00 00 00 00 f9 ff fb ff fb ff ff ff 00 00 00 00 00 00 05 00 fd ff ff ff 03 
+I20260304 14:19:01.098598 140118248333184 Doubao.cpp:132] 
+[收到事件] ID: 352 | 名称: 语音音频数据 (TTSResponse)
+I20260304 14:19:01.098601 140118248333184 Doubao.cpp:134] 
+[DoubaoHeader] 
+Ver: 1, HeaderSize: 1, Type: 11, SpecificFlags: 4, Serial: Binary, Compress: None
+[Option] 
+Code: 0, Seq: 0, Event: 352
+ConnectID(0): None
+SessionID(36): 00 00 00 24 33 32 63 39 39 32 37 64 2d 38 34 32 63 2d 34 38 36 30 2d 61 38 39 61 2d 65 61 31 36 32 65 66 32 
+Payload(960)：01 00 fd ff fb ff 00 00 01 00 fd ff ff ff ff ff f5 ff 00 00 fd ff fb ff ff ff f1 
+I20260304 14:19:01.118622 140118248333184 Doubao.cpp:132] 
+[收到事件] ID: 352 | 名称: 语音音频数据 (TTSResponse)
+I20260304 14:19:01.118624 140118248333184 Doubao.cpp:134] 
+[DoubaoHeader] 
+Ver: 1, HeaderSize: 1, Type: 11, SpecificFlags: 4, Serial: Binary, Compress: None
+[Option] 
+Code: 0, Seq: 0, Event: 352
+ConnectID(0): None
+SessionID(36): 00 00 00 24 33 32 63 39 39 32 37 64 2d 38 34 32 63 2d 34 38 36 30 2d 61 38 39 61 2d 65 61 31 36 32 65 66 32 
+Payload(960)：fd ff 03 00 01 00 fd ff fd ff f9 ff 01 00 ff ff 07 00 03 00 ff ff 03 00 f9 ff 00 
+I20260304 14:19:01.138761 140118248333184 Doubao.cpp:132] 
+[收到事件] ID: 352 | 名称: 语音音频数据 (TTSResponse)
+I20260304 14:19:01.138765 140118248333184 Doubao.cpp:134] 
+[DoubaoHeader] 
+Ver: 1, HeaderSize: 1, Type: 11, SpecificFlags: 4, Serial: Binary, Compress: None
+[Option] 
+Code: 0, Seq: 0, Event: 352
+ConnectID(0): None
+SessionID(36): 00 00 00 24 33 32 63 39 39 32 37 64 2d 38 34 32 63 2d 34 38 36 30 2d 61 38 39 61 2d 65 61 31 36 32 65 66 32 
+Payload(726)：00 00 01 00 05 00 fb ff f9 ff fd ff 03 00 fd ff f9 ff fb ff fd ff 03 00 03 00 00 
+I20260304 14:19:01.158853 140118248333184 Doubao.cpp:132] 
+[收到事件] ID: 351 | 名称: 语音分句结束 (TTSSentenceEnd)
+I20260304 14:19:01.158855 140118248333184 Doubao.cpp:134] 
+[DoubaoHeader] 
+Ver: 1, HeaderSize: 1, Type: 9, SpecificFlags: 4, Serial: JSON, Compress: None
+[Option] 
+Code: 0, Seq: 0, Event: 351
+ConnectID(0): None
+SessionID(36): 00 00 00 24 33 32 63 39 39 32 37 64 2d 38 34 32 63 2d 34 38 36 30 2d 61 38 39 61 2d 65 61 31 36 32 65 66 32 
+Payload(66)：7b 22 71 75 65 73 74 69 6f 6e 5f 69 64 22 3a 22 33 39 34 39 32 34 33 38 39 37 32 
+I20260304 14:19:01.158865 140118248333184 Doubao.cpp:252] {"question_id":"39492438972149506","reply_id":"39492438972149762"}
+I20260304 14:19:01.158890 140118248333184 Doubao.cpp:132] 
+[收到事件] ID: 154 | 名称: 用量信息 (UsageResponse)
+I20260304 14:19:01.158893 140118248333184 Doubao.cpp:134] 
+[DoubaoHeader] 
+Ver: 1, HeaderSize: 1, Type: 9, SpecificFlags: 4, Serial: JSON, Compress: None
+[Option] 
+Code: 0, Seq: 0, Event: 154
+ConnectID(0): None
+SessionID(36): 00 00 00 24 33 32 63 39 39 32 37 64 2d 38 34 32 63 2d 34 38 36 30 2d 61 38 39 61 2d 65 61 31 36 32 65 66 32 
+Payload(155)：7b 22 75 73 61 67 65 22 3a 7b 22 63 61 63 68 65 64 5f 61 75 64 69

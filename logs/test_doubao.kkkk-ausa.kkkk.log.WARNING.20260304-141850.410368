@@ -1,0 +1,10 @@
+Log file created at: 2026/03/04 14:18:50
+Running on machine: kkkk-ausa
+Running duration (h:mm:ss): 0:00:00
+Log line format: [IWEF]yyyymmdd hh:mm:ss.uuuuuu threadid file:line] msg
+W20260304 14:18:50.882077 140118248333184 Doubao.cpp:333] 
+[未处理的事件] ID: 50 | 名称: 连接已建立 (ConnectionStarted)
+W20260304 14:18:53.755116 140118248333184 Doubao.cpp:333] 
+[未处理的事件] ID: 359 | 名称: 语音合成结束 (TTSEnded)
+W20260304 14:19:01.159009 140118248333184 Doubao.cpp:333] 
+[未处理的事件] ID: 359 | 名称: 语音合成结束 (TTSEnded)

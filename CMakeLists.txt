@@ -6,7 +6,8 @@ set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
-
+set(CMAKE_POSITION_INDEPENDENT_CODE ON)
+add_definitions(-DRTC_DISABLE_LOGGING)
 #导入openmp
 find_package(OpenMP REQUIRED)
 #导入webrtc
@@ -23,13 +24,15 @@ pkg_check_modules(SNDFILE REQUIRED sndfile)
 include_directories(${SNDFILE_INCLUDE_DIRS}) 
 #openssl
 find_package(OpenSSL REQUIRED)
+#nglog
+add_subdirectory(thirdpart/ng-log)
 
 #将业务逻辑编译成库
 file(GLOB_RECURSE CORE_SOURCES CONFIGURE_DEPENDS "src/*.cpp")
 list(REMOVE_ITEM CORE_SOURCES "${CMAKE_CURRENT_SOURCE_DIR}/src/main.cpp")
-add_library(core_lib ${CORE_SOURCES})
+add_library(core_lib SHARED ${CORE_SOURCES})
 target_include_directories(core_lib PUBLIC "include" "")
-target_link_libraries(core_lib PUBLIC webrtc_aec3 OpenSSL::SSL OpenSSL::Crypto Boost::json Boost::system portaudio OpenMP::OpenMP_CXX ${SNDFILE_LIBRARIES})
+target_link_libraries(core_lib PUBLIC ng-log::ng-log webrtc_aec3 OpenSSL::SSL OpenSSL::Crypto Boost::json Boost::system portaudio OpenMP::OpenMP_CXX ${SNDFILE_LIBRARIES})
 
 #编译主程序
 add_executable(awsome_doubao2 src/main.cpp)
