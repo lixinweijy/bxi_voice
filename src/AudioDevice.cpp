@@ -77,7 +77,7 @@ AudioDevice::AudioDevice(int SampleRate, int FrameSize, int DelayMs,
     if (WebRtcVad_Init(reinterpret_cast<webrtc::VadInst *>(_vad)) == -1) {
         printf("vad init failed\r\n");
     }
-    WebRtcVad_set_mode(reinterpret_cast<webrtc::VadInst *>(_vad), 2);
+    WebRtcVad_set_mode(reinterpret_cast<webrtc::VadInst *>(_vad), 3);
     //启动aec处理线程
     std::thread aec_thread(&AudioDevice::aec_process, this);
     aec_thread.detach();

@@ -748,7 +748,7 @@ void Doubao::Tts_Callback(std::vector<uint8_t> &ttsdata)
 void Doubao::Micro_upload(bool isSpeech, AudioDeviceFrameType *micro,
                           size_t frameSize)
 {
-    static int not_speech_cnt = 0;
+    static int not_speech_cnt = 9999999;
     if (sesson == nullptr)
         return;
     if (isSpeech) {
@@ -756,7 +756,7 @@ void Doubao::Micro_upload(bool isSpeech, AudioDeviceFrameType *micro,
     } else {
         not_speech_cnt++;
     }
-    if (not_speech_cnt < 150) {
+    if (not_speech_cnt < 50) {
         //说话时
         //没说话时发送50包静音
         sf_write_short(output_sndfile, micro, frameSize);

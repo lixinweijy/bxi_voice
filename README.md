@@ -1,5 +1,6 @@
 # Elf3Doubao
 ```
+sudo apt install libgflags-dev
 # 1. 配置阶段，指定安装到当前目录下的 awsome_release
 cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=./awsome_release
 

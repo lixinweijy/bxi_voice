@@ -5,3 +5,4 @@ wavs/*
 !logs/.gitkeep
 !wavs/.gitkeep
 awsome_release/
+*.tar.gz
