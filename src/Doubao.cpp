@@ -667,7 +667,6 @@ DoubaoBinaryPacket DoubaoSession::solvePacket(boost::beast::flat_buffer &data)
 Doubao::Doubao(std::string config_file, std::string session_file)
     : config_file_path(config_file)
     , session_file_path(session_file)
-    , audio_guard_()
     , audio_device_(SampleRate, FrameSize, -1, true,
                     [this](bool isSpeech, AudioDeviceFrameType *micro,
                            size_t frameSize) {

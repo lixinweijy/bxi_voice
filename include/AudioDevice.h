@@ -47,6 +47,33 @@
 #include <boost/lockfree/spsc_queue.hpp>
 namespace konodoki
 {
+/* -------------------------------------------------------------------------- */
+/*                              用于自动初始化PortAudio */
+/* -------------------------------------------------------------------------- */
+class PortAudioGuard {
+public:
+    PortAudioGuard()
+    {
+        std::lock_guard<std::mutex> lock(mutex_);
+        if (count_ == 0) {
+            Pa_Initialize();
+        }
+        ++count_;
+    }
+
+    ~PortAudioGuard()
+    {
+        std::lock_guard<std::mutex> lock(mutex_);
+        --count_;
+        if (count_ == 0) {
+            Pa_Terminate();
+        }
+    }
+
+private:
+    static inline int count_ = 0;
+    static inline std::mutex mutex_;
+};
 using AudioDeviceFrameType = int16_t;
 struct AEC_Item {
     std::vector<AudioDeviceFrameType> micro;
@@ -59,9 +86,13 @@ struct AEC_Item {
     }
 };
 using SpeakerRingbuffer = jnk0le::Ringbuffer<AudioDeviceFrameType, 8192>;
-using AecMicroCb = std::function<void(bool isSpeech,AudioDeviceFrameType *micro,size_t frameSize)>;
+using AecMicroCb = std::function<void(
+    bool isSpeech, AudioDeviceFrameType *micro, size_t frameSize)>;
 class AudioDevice {
 private:
+    //用于自动初始化portaudio
+    PortAudioGuard audio_guard_;
+
     const int _SampleRate;
     const int _FrameSize;
     int _DelayMs;
@@ -78,26 +109,29 @@ private:
     std::mutex play_cv_mtx_;
     std::condition_variable play_cv_;
     SpeakerRingbuffer _speaker_rb;
-    std::shared_ptr<AudioDeviceFrameType[]> _speaker_buf; //临时存储从ringbuf中取出的数据
-    std::shared_ptr<AudioDeviceFrameType[]> _speaker_ref_buf; //这个缓冲区用于存储一秒内播放的所有声音，供回声消除参考
+    std::shared_ptr<AudioDeviceFrameType[]>
+        _speaker_buf; //临时存储从ringbuf中取出的数据
+    std::shared_ptr<AudioDeviceFrameType[]>
+        _speaker_ref_buf; //这个缓冲区用于存储一秒内播放的所有声音，供回声消除参考
     boost::lockfree::spsc_queue<AEC_Item *, boost::lockfree::capacity<128>>
         _aec_free_queue;
     boost::lockfree::spsc_queue<AEC_Item *, boost::lockfree::capacity<128>>
         _aec_data_queue;
     // aec处理过后的音频流
     bool _aec_enable;
-    std::shared_ptr<AudioDeviceFrameType[]> _aec_buf;//临时存储aec消除后的数据
+    std::shared_ptr<AudioDeviceFrameType[]> _aec_buf; //临时存储aec消除后的数据
     void *aec3_config;
     bool _aec_thread_shouldstop, _aec_thread_stoped;
     AecMicroCb _aec_micro_cb;
     void *_vad;
     void aec_process();
+
 public:
-//使用此类前确保使用了Pa_Initialize
-    AudioDevice(int SampleRate = 16000, int FrameSize = 1024,
-                int DelayMs = 200,bool AecEnable=true,AecMicroCb aec_cb=nullptr);
+    //使用此类前确保使用了Pa_Initialize
+    AudioDevice(int SampleRate = 16000, int FrameSize = 1024, int DelayMs = 200,
+                bool AecEnable = true, AecMicroCb aec_cb = nullptr);
     ~AudioDevice();
-    void write(AudioDeviceFrameType *data,size_t size);
+    void write(AudioDeviceFrameType *data, size_t size);
     void waitPlayingConsumption();
 };
 }

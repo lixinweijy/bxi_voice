@@ -29,6 +29,7 @@ AudioDevice::AudioDevice(int SampleRate, int FrameSize, int DelayMs,
     , _DelayMs(DelayMs)
     , _aec_enable(AecEnable)
     , _aec_micro_cb(aec_cb)
+    , audio_guard_()
 {
     //获取默认麦克风
     if (_DelayMs == -1) {

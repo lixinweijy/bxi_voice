@@ -459,33 +459,6 @@ public:
     void TaskRequest(int16_t *data,size_t size);
 };
 /* -------------------------------------------------------------------------- */
-/*                              用于自动初始化PortAudio */
-/* -------------------------------------------------------------------------- */
-class PortAudioGuard {
-public:
-    PortAudioGuard()
-    {
-        std::lock_guard<std::mutex> lock(mutex_);
-        if (count_ == 0) {
-            Pa_Initialize();
-        }
-        ++count_;
-    }
-
-    ~PortAudioGuard()
-    {
-        std::lock_guard<std::mutex> lock(mutex_);
-        --count_;
-        if (count_ == 0) {
-            Pa_Terminate();
-        }
-    }
-
-private:
-    static inline int count_ = 0;
-    static inline std::mutex mutex_;
-};
-/* -------------------------------------------------------------------------- */
 /*                                    豆包主类 */
 /* -------------------------------------------------------------------------- */
 class Doubao {
@@ -496,7 +469,6 @@ private:
     boost::json::value config_json;
     boost::json::value session_json;
     std::shared_ptr<AudioDeviceFrameType[]> tts_frame_buf_;
-    PortAudioGuard audio_guard_; //必须在AudioDevice前面！！！！！！！
     AudioDevice audio_device_;
     float sample_conver_rate;//服务器与本地samplerate转换
     //音频缓存队列
