@@ -40,8 +40,11 @@ AudioDevice::AudioDevice(int SampleRate, int FrameSize, int DelayMs,
                micro->defaultLowInputLatency + speaker->defaultLowOutputLatency,
                micro->defaultHighInputLatency +
                    speaker->defaultHighOutputLatency);
-        _DelayMs = (micro->defaultLowInputLatency + speaker->defaultLowOutputLatency+micro->defaultHighInputLatency +
-                   speaker->defaultHighOutputLatency)*1000/2;
+        _DelayMs =
+            (micro->defaultLowInputLatency + speaker->defaultLowOutputLatency +
+             micro->defaultHighInputLatency +
+             speaker->defaultHighOutputLatency) *
+            1000 / 2;
     }
     //创建音频流
     PaStream *stream;
@@ -110,9 +113,12 @@ int AudioDevice::audio_cb(const void *inputBuffer, void *outputBuffer,
         _speaker_rb.readBuff(_speaker_buf.get(), framesPerBuffer);
         memcpy(out, _speaker_buf.get(),
                framesPerBuffer * sizeof(AudioDeviceFrameType));
+        // 消费后通知，让写入线程检查水位
+        play_cv_.notify_one();
     } else {
-        //没有则播放空音频
         memset(out, 0, sizeof(AudioDeviceFrameType) * framesPerBuffer);
+        // 缓冲区空了也通知，让写入线程可以继续填充
+        play_cv_.notify_one();
     }
     //存储1秒内的所有播放过的声音，用于回声消除
     memcpy(_speaker_ref_buf.get(), _speaker_ref_buf.get() + framesPerBuffer,
@@ -177,8 +183,13 @@ void AudioDevice::write(AudioDeviceFrameType *data, size_t size)
 {
     _speaker_rb.writeBuff(data, size);
 }
-size_t AudioDevice::getPlayingSize()
+void AudioDevice::waitPlayingConsumption()
 {
-    return _speaker_rb.readAvailable();
+    {
+        std::unique_lock<std::mutex> lock(play_cv_mtx_);
+        play_cv_.wait(lock, [this] {
+            return _speaker_rb.readAvailable() <= 2*_FrameSize;
+        });
+    }
 }
 }

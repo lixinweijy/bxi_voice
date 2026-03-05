@@ -5,4 +5,7 @@ wavs/*
 !logs/.gitkeep
 !wavs/.gitkeep
 awsome_release/
+PerformanceTesting/*
+!PerformanceTesting/record.sh
+!PerformanceTesting/generate.sh
 *.tar.gz

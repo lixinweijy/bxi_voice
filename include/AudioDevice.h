@@ -37,10 +37,12 @@
 #pragma once
 #include "portaudio.h"
 #include "ringbuffer.hpp"
+#include <condition_variable>
 #include <cstddef>
 #include <cstdint>
 #include <functional>
 #include <memory>
+#include <mutex>
 #include <vector>
 #include <boost/lockfree/spsc_queue.hpp>
 namespace konodoki
@@ -73,6 +75,8 @@ private:
                  const PaStreamCallbackTimeInfo *timeInfo,
                  PaStreamCallbackFlags statusFlags);
     //播放环形缓冲区
+    std::mutex play_cv_mtx_;
+    std::condition_variable play_cv_;
     SpeakerRingbuffer _speaker_rb;
     std::shared_ptr<AudioDeviceFrameType[]> _speaker_buf; //临时存储从ringbuf中取出的数据
     std::shared_ptr<AudioDeviceFrameType[]> _speaker_ref_buf; //这个缓冲区用于存储一秒内播放的所有声音，供回声消除参考
@@ -94,6 +98,6 @@ public:
                 int DelayMs = 200,bool AecEnable=true,AecMicroCb aec_cb=nullptr);
     ~AudioDevice();
     void write(AudioDeviceFrameType *data,size_t size);
-    size_t getPlayingSize();
+    void waitPlayingConsumption();
 };
 }

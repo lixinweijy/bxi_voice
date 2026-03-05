@@ -53,11 +53,11 @@ target_link_libraries(core_lib PUBLIC
 
 # 设置 core_lib 的 RPATH 为当前目录，方便它找旁边的 webrtc 等库
 set_target_properties(core_lib PROPERTIES INSTALL_RPATH "$ORIGIN")
+target_compile_options(core_lib PRIVATE -O3 -msse4.1)
 
 # ================= 编译主程序 =================
 add_executable(awsome_doubao2 src/main.cpp)
 target_link_libraries(awsome_doubao2 PRIVATE core_lib)
-
 # 设置主程序的 RPATH 去上一级 lib 找库
 set_target_properties(awsome_doubao2 PROPERTIES INSTALL_RPATH "$ORIGIN/../lib")
 
@@ -113,3 +113,4 @@ install(CODE "execute_process(COMMAND ${CMAKE_COMMAND} -E make_directory \"\${CM
 add_subdirectory(tests/test_record)
 add_subdirectory(tests/test_aec)
 add_subdirectory(tests/test_doubao)
+add_subdirectory(tests/test_downsample)

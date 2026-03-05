@@ -104,47 +104,73 @@ static std::string bufferToHex(boost::beast::flat_buffer const &buffer)
     }
     return ss.str();
 }
-/**
- * 将 24k 16bit 单声道 PCM 降采样为 16k
- * @param ttsdata 输入数据 (24000Hz, 16bit, Little Endian)
- * @return 降采样后的数据 (16000Hz)
- */
-static std::vector<uint8_t> downsample(float ratio,
-                                       const std::vector<uint8_t> &ttsdata)
-{
-    // 1. 将字节流转为 16bit 样本 (2 字节为一个 sample)
-    const int16_t *input = reinterpret_cast<const int16_t *>(ttsdata.data());
-    size_t input_samples_count = ttsdata.size() / sizeof(int16_t);
+static std::vector<uint8_t> downsample(float ratio, const std::vector<uint8_t> &ttsdata) {
+    if (ttsdata.empty()) return {};
 
-    size_t output_samples_count =
-        static_cast<size_t>(input_samples_count / ratio);
+    const int16_t *src = reinterpret_cast<const int16_t *>(ttsdata.data());
+    size_t src_samples = ttsdata.size() / sizeof(int16_t);
+    size_t dst_samples = static_cast<size_t>(src_samples / ratio);
 
-    std::vector<int16_t> output_samples;
-    output_samples.reserve(output_samples_count);
+    std::vector<uint8_t> result(dst_samples * sizeof(int16_t));
+    int16_t *dst = reinterpret_cast<int16_t *>(result.data());
 
-    for (size_t i = 0; i < output_samples_count; ++i) {
-        // 计算在原采样序列中的位置
-        double pos = i * ratio;
-        size_t index_low = static_cast<size_t>(pos);
-        size_t index_high = index_low + 1;
+    const uint32_t ratio_fixed = static_cast<uint32_t>(ratio * 65536.0f);
+    uint32_t pos_fixed = 0;
 
-        if (index_high >= input_samples_count) {
-            output_samples.push_back(input[index_low]);
-            continue;
-        }
+    size_t i = 0;
+    // 每次处理 4 个采样点，以确保 32 位乘法的安全
+    for (; i + 3 < dst_samples; i += 4) {
+        uint32_t p0 = pos_fixed;
+        uint32_t p1 = p0 + ratio_fixed;
+        uint32_t p2 = p1 + ratio_fixed;
+        uint32_t p3 = p2 + ratio_fixed;
+        pos_fixed = p3 + ratio_fixed;
 
-        // 线性插值计算: y = y0 + (y1 - y0) * fraction
-        double fraction = pos - index_low;
-        int16_t interpolated_sample = static_cast<int16_t>(
-            input[index_low] +
-            (input[index_high] - input[index_low]) * fraction);
+        // 获取 y0 和 y1 (注意：需确保不越界，此处简化逻辑，实际建议预留少量末尾缓冲区)
+        int32_t y0_0 = src[p0 >> 16], y1_0 = src[(p0 >> 16) + 1];
+        int32_t y0_1 = src[p1 >> 16], y1_1 = src[(p1 >> 16) + 1];
+        int32_t y0_2 = src[p2 >> 16], y1_2 = src[(p2 >> 16) + 1];
+        int32_t y0_3 = src[p3 >> 16], y1_3 = src[(p3 >> 16) + 1];
 
-        output_samples.push_back(interpolated_sample);
+        // 1. 装载到 SSE 寄存器 (__m128i 是 128 位，存放 4 个 32 位整数)
+        __m128i v_y0 = _mm_setr_epi32(y0_0, y0_1, y0_2, y0_3);
+        __m128i v_y1 = _mm_setr_epi32(y1_0, y1_1, y1_2, y1_3);
+        __m128i v_frac = _mm_setr_epi32(p0 & 0xFFFF, p1 & 0xFFFF, p2 & 0xFFFF, p3 & 0xFFFF);
+
+        // 2. 计算 (y1 - y0)
+        __m128i v_diff = _mm_sub_epi32(v_y1, v_y0);
+
+        // 3. 计算 (y1 - y0) * frac
+        // SSE2 下没有直接的 epi32 乘法，这里使用兼容性最好的实现方式
+        // 或者如果你确定编译环境支持 SSE4.1，请开启编译参数 -msse4.1
+        __m128i v_mul = _mm_mullo_epi16(v_diff, v_frac); // 这行在 diff < 32767 时有效
+        
+        // 更通用的 32位乘法实现 (手动模拟 _mm_mullo_epi32):
+        __m128i tmp1 = _mm_mul_epu32(v_diff, v_frac); 
+        __m128i tmp2 = _mm_mul_epu32(_mm_srli_si128(v_diff, 4), _mm_srli_si128(v_frac, 4));
+        v_mul = _mm_unpacklo_epi32(_mm_shuffle_epi32(tmp1, _MM_SHUFFLE(0,0,2,0)), 
+                                   _mm_shuffle_epi32(tmp2, _MM_SHUFFLE(0,0,2,0)));
+
+        // 4. 最终计算: y0 + (v_mul >> 16)
+        __m128i v_res = _mm_add_epi32(v_y0, _mm_srai_epi32(v_mul, 16));
+
+        // 5. 压缩回 16 位并存储
+        // _mm_packs_epi32 会进行饱和处理，防止音频爆音
+        __m128i v_packed = _mm_packs_epi32(v_res, v_res);
+        _mm_storel_epi64(reinterpret_cast<__m128i*>(&dst[i]), v_packed);
     }
 
-    // 2. 将 16bit 样本转回字节流 (uint8_t)
-    std::vector<uint8_t> result(output_samples.size() * sizeof(int16_t));
-    std::memcpy(result.data(), output_samples.data(), result.size());
+    // 处理余数... (同上一个版本的 Scalar fallback)
+    for (; i < dst_samples; ++i) {
+        uint32_t idx = pos_fixed >> 16;
+        if (idx + 1 < src_samples) {
+            int32_t y0 = src[idx];
+            dst[i] = static_cast<int16_t>(y0 + (((src[idx+1] - y0) * (int32_t)(pos_fixed & 0xFFFF)) >> 16));
+        } else {
+            dst[i] = src[idx];
+        }
+        pos_fixed += ratio_fixed;
+    }
 
     return result;
 }

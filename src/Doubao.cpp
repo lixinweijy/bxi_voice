@@ -21,6 +21,7 @@
 #include <sstream>
 #include <string>
 #include <thread>
+#include <unistd.h>
 #include <vector>
 namespace konodoki
 {
@@ -722,8 +723,7 @@ Doubao::Doubao(std::string config_file, std::string session_file)
                 buffer = std::move(play_queue_.front());
                 play_queue_.pop();
             }
-            while (audio_device_.getPlayingSize() > FrameSize) {
-            }
+            audio_device_.waitPlayingConsumption();
             // 写入音频设备
             audio_device_.write(buffer.data(), buffer.size());
         }
@@ -740,28 +740,28 @@ void Doubao::Tts_Callback(std::vector<uint8_t> &ttsdata)
         play_queue_.push(std::move(buffer));
     }
     queue_cv_.notify_one();
-    // std::vector<uint8_t> tts_16k = downsample(sample_conver_rate, ttsdata);
-    // while (audio_device_.getPlayingSize() > 2 * FrameSize) {
-    // };
-    // audio_device_.write((int16_t *)tts_16k.data(), tts_16k.size() / 2);
 }
 void Doubao::Micro_upload(bool isSpeech, AudioDeviceFrameType *micro,
                           size_t frameSize)
 {
-    static int not_speech_cnt = 9999999;
+    static const int delayframes = 50;
+    static int not_speech_cnt = 0;
     if (sesson == nullptr)
         return;
     if (isSpeech) {
-        not_speech_cnt = 0;
+        if (not_speech_cnt > 0)
+            not_speech_cnt-=2;
     } else {
-        not_speech_cnt++;
+        if (not_speech_cnt < delayframes)
+            not_speech_cnt++;
     }
-    if (not_speech_cnt < 50) {
+    if (not_speech_cnt < delayframes) {
         //说话时
-        //没说话时发送50包静音
+        //没说话时发送delayframes包静音
         sf_write_short(output_sndfile, micro, frameSize);
         sesson->TaskRequest(micro, frameSize);
     }
+    
 }
 void Doubao::Run()
 {

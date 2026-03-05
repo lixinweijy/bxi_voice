@@ -2,7 +2,7 @@
  * @Author: konodoki 1326898804@qq.com
  * @Date: 2026-03-02 19:03:31
  * @LastEditors: konodoki 1326898804@qq.com
- * @LastEditTime: 2026-03-04 14:42:36
+ * @LastEditTime: 2026-03-05 18:07:59
  * @FilePath: /awsome_doubao2/tests/test_aec/test_aec.cpp
  * @Description: 
  * @
@@ -48,7 +48,7 @@ int main(int argc, char **argv)
     });
     int16_t buf[FRAME_SIZE];
     while (true) {
-        while (audio.getPlayingSize() > 2* FRAME_SIZE) {}
+        audio.waitPlayingConsumption();
         size_t read_size = sf_read_short(inout_sndfile, buf, FRAME_SIZE);
         audio.write(buf, read_size);
         if(read_size < FRAME_SIZE){
