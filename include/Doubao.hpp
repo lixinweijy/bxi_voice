@@ -55,13 +55,12 @@
 #include <sstream>
 #include <string>
 #include "boost/json.hpp"
+#include <boost/beast.hpp>
 #include <boost/beast/core.hpp>
 #include <boost/beast/ssl.hpp>
 #include <boost/beast/websocket.hpp>
 #include <boost/beast/websocket/ssl.hpp>
-#include <boost/asio/connect.hpp>
-#include <boost/asio/ip/tcp.hpp>
-#include <boost/asio/ssl/stream.hpp>
+#include <boost/asio.hpp>
 #include <boost/uuid/uuid.hpp> // uuid 类
 #include <boost/uuid/uuid_generators.hpp> // 包含 random_generator
 #include <boost/uuid/uuid_io.hpp> // 包含 to_string
@@ -427,12 +426,15 @@ struct DoubaoBinaryPacket {
                header.MessageTypeSpecificFlags == 0x0F;
     }
 };
-class DoubaoSession {
+class DoubaoSession{
 private:
     net::io_context ioc_;
     ssl::context ctx_;
     websocket::stream<beast::ssl_stream<beast::tcp_stream>> ws_;
     beast::flat_buffer buffer_;
+    //业务逻辑分发线程池
+    net::thread_pool thread_pool_{1};//不要太多，否则切换也会有消耗
+    net::executor work_executor_{thread_pool_.get_executor()};
     void ReadLoop();
     void HandlePacket(const DoubaoBinaryPacket &p);
     DoubaoBinaryPacket solvePacket(boost::beast::flat_buffer &data);

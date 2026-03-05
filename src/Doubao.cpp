@@ -134,6 +134,7 @@ void DoubaoSession::stop()
     }
     ws_.next_layer().next_layer().socket().close(ec);
     ioc_.stop();
+    thread_pool_.join();
 }
 void DoubaoSession::ReadLoop()
 {
@@ -145,10 +146,11 @@ void DoubaoSession::ReadLoop()
         }
         // 解析包
         DoubaoBinaryPacket p = solvePacket(buffer_);
-        // 业务逻辑分发
-        HandlePacket(p);
         // 继续读取下一帧
         ReadLoop();
+        net::post(work_executor_, [this, p = std::move(p)]() mutable {
+            HandlePacket(p);
+        });
     });
 }
 void DoubaoSession::HandlePacket(const DoubaoBinaryPacket &p)

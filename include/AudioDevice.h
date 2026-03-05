@@ -45,6 +45,7 @@
 #include <mutex>
 #include <vector>
 #include <boost/lockfree/spsc_queue.hpp>
+#include <boost/thread/once.hpp>
 namespace konodoki
 {
 /* -------------------------------------------------------------------------- */
