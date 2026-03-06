@@ -20,6 +20,7 @@
 #include <thread>
 #include "webrtc_aec3.h"
 #include "webrtc/webrtc.hpp"
+#include <utility>
 namespace konodoki
 {
 AudioDevice::AudioDevice(int SampleRate, int FrameSize, int DelayMs,
@@ -60,11 +61,6 @@ AudioDevice::AudioDevice(int SampleRate, int FrameSize, int DelayMs,
         new AudioDeviceFrameType[FrameSize]);
     _speaker_ref_buf = std::shared_ptr<AudioDeviceFrameType[]>(
         new AudioDeviceFrameType[SampleRate]);
-    _aec_buf = std::shared_ptr<AudioDeviceFrameType[]>(
-        new AudioDeviceFrameType[FrameSize]);
-    for (int i = 0; i < 128; ++i) {
-        _aec_free_queue.push(new AEC_Item(FrameSize));
-    }
     //创建aec
     int echo_option = WEBRTC_AEC_OPTION_USE_NOISE_SUPPRESSOR |
                       WEBRTC_AEC_OPTION_USE_GAIN_CONTROLLER;
@@ -82,16 +78,10 @@ AudioDevice::AudioDevice(int SampleRate, int FrameSize, int DelayMs,
         printf("vad init failed\r\n");
     }
     WebRtcVad_set_mode(reinterpret_cast<webrtc::VadInst *>(_vad), 3);
-    //启动aec处理线程
-    std::thread aec_thread(&AudioDevice::aec_process, this);
-    aec_thread.detach();
 }
 AudioDevice::~AudioDevice()
 {
     Pa_StopStream(stream);
-    _aec_thread_shouldstop = true;
-    while (!_aec_thread_stoped)
-        ;
 }
 int AudioDevice::paCallback(const void *inputBuffer, void *outputBuffer,
                             unsigned long framesPerBuffer,
@@ -127,58 +117,34 @@ int AudioDevice::audio_cb(const void *inputBuffer, void *outputBuffer,
     memcpy(_speaker_ref_buf.get() + _SampleRate - framesPerBuffer, out,
            framesPerBuffer * sizeof(AudioDeviceFrameType));
     //构建一包回声消除数据包
-    int frames_before = std::min(_SampleRate - _DelayMs * _SampleRate / 1000,
-                                 _SampleRate - _FrameSize);
-    AEC_Item *_tmp_aec_item = nullptr;
-    if (_aec_free_queue.pop(_tmp_aec_item)) { // 从空闲池拿一个指针，0 耗时
-        memcpy(_tmp_aec_item->micro.data(), in,
-               framesPerBuffer * sizeof(AudioDeviceFrameType));
-        memcpy(_tmp_aec_item->ref.data(),
-               _speaker_ref_buf.get() + frames_before,
-               framesPerBuffer * sizeof(AudioDeviceFrameType));
-        // std::copy(in, in + framesPerBuffer, _tmp_aec_item->micro.begin());
-        // std::copy(_speaker_ref_buf.get(),
-        // _speaker_ref_buf.get()+framesPerBuffer, _tmp_aec_item->ref.begin());
-        _aec_data_queue.push(_tmp_aec_item); // 塞进数据队列
-    } else {
-        // 说明处理线程太慢，池子干了，发生丢帧
-        printf("发生丢帧\r\n");
-    }
-    if (_aec_thread_shouldstop) {
-        return paComplete;
-    }
+    static const int frames_before = std::min(
+        _SampleRate - _DelayMs * _SampleRate / 1000, _SampleRate - _FrameSize);
+    AEC_Item _tmp_aec_item(framesPerBuffer);
+    memcpy(_tmp_aec_item.micro.data(), in,
+           framesPerBuffer * sizeof(AudioDeviceFrameType));
+    memcpy(_tmp_aec_item.ref.data(), _speaker_ref_buf.get() + frames_before,
+           framesPerBuffer * sizeof(AudioDeviceFrameType));
+    boost::asio::post(strand_, [this,_tmp_aec_item]() mutable {
+        aec_process(std::move(_tmp_aec_item));
+    });
     return paContinue;
 }
-void AudioDevice::aec_process()
+void AudioDevice::aec_process(AEC_Item item)
 {
-    _aec_thread_shouldstop = false;
-    _aec_thread_stoped = false;
-    while (true) {
-        AEC_Item *item = nullptr;
-        if (_aec_data_queue.pop(item)) {
-            // 执行 WebRTC AEC3 算法处理 item->micro 和 item->ref
-            memcpy(_aec_buf.get(), item->micro.data(),
-                   sizeof(AudioDeviceFrameType) * _FrameSize);
-            if (_aec_enable) {
-                webrtc_aec3_cancel_echo(aec3_config, _aec_buf.get(),
-                                        item->ref.data());
-            }
-            if (_aec_micro_cb != nullptr) {
-                int vad = WebRtcVad_Process(
-                    reinterpret_cast<webrtc::VadInst *>(_vad), 16000,
-                    reinterpret_cast<int16_t *>(_aec_buf.get()), _FrameSize);
-                if (vad < 0) {
-                    printf("人声检测错误!\r\n");
-                }
-                _aec_micro_cb(1 == vad, _aec_buf.get(), _FrameSize);
-            }
-            // 处理完后，还回空闲池供回调复用
-            _aec_free_queue.push(item);
-        } else {
-            std::this_thread::sleep_for(std::chrono::milliseconds(1));
-        }
+    // 执行 WebRTC AEC3 算法处理 item->micro 和 item->ref
+    if (_aec_enable) {
+        webrtc_aec3_cancel_echo(aec3_config, item.micro.data(),
+                                item.ref.data());
     }
-    _aec_thread_stoped = true;
+    if (_aec_micro_cb != nullptr) {
+        int vad = WebRtcVad_Process(
+            reinterpret_cast<webrtc::VadInst *>(_vad), 16000,
+            reinterpret_cast<int16_t *>(item.micro.data()), _FrameSize);
+        if (vad < 0) {
+            printf("人声检测错误!\r\n");
+        }
+        _aec_micro_cb(1 == vad, item.micro.data(), _FrameSize);
+    }
 }
 void AudioDevice::write(AudioDeviceFrameType *data, size_t size)
 {
@@ -189,7 +155,7 @@ void AudioDevice::waitPlayingConsumption()
     {
         std::unique_lock<std::mutex> lock(play_cv_mtx_);
         play_cv_.wait(lock, [this] {
-            return _speaker_rb.readAvailable() <= 2*_FrameSize;
+            return _speaker_rb.readAvailable() <= 2 * _FrameSize;
         });
     }
 }

@@ -148,7 +148,7 @@ void DoubaoSession::ReadLoop()
         DoubaoBinaryPacket p = solvePacket(buffer_);
         // 继续读取下一帧
         ReadLoop();
-        net::post(work_executor_, [this, p = std::move(p)]() mutable {
+        net::post(strand_, [this, p = std::move(p)]() mutable {
             HandlePacket(p);
         });
     });

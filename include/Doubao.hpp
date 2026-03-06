@@ -433,8 +433,8 @@ private:
     websocket::stream<beast::ssl_stream<beast::tcp_stream>> ws_;
     beast::flat_buffer buffer_;
     //业务逻辑分发线程池
-    net::thread_pool thread_pool_{1};//不要太多，否则切换也会有消耗
-    net::executor work_executor_{thread_pool_.get_executor()};
+    net::thread_pool thread_pool_{4};
+    net::strand<net::thread_pool::executor_type> strand_{net::make_strand(thread_pool_)};
     void ReadLoop();
     void HandlePacket(const DoubaoBinaryPacket &p);
     DoubaoBinaryPacket solvePacket(boost::beast::flat_buffer &data);

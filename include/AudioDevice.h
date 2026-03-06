@@ -45,7 +45,7 @@
 #include <mutex>
 #include <vector>
 #include <boost/lockfree/spsc_queue.hpp>
-#include <boost/thread/once.hpp>
+#include <boost/asio.hpp>
 namespace konodoki
 {
 /* -------------------------------------------------------------------------- */
@@ -93,7 +93,6 @@ class AudioDevice {
 private:
     //用于自动初始化portaudio
     PortAudioGuard audio_guard_;
-
     const int _SampleRate;
     const int _FrameSize;
     int _DelayMs;
@@ -114,18 +113,15 @@ private:
         _speaker_buf; //临时存储从ringbuf中取出的数据
     std::shared_ptr<AudioDeviceFrameType[]>
         _speaker_ref_buf; //这个缓冲区用于存储一秒内播放的所有声音，供回声消除参考
-    boost::lockfree::spsc_queue<AEC_Item *, boost::lockfree::capacity<128>>
-        _aec_free_queue;
-    boost::lockfree::spsc_queue<AEC_Item *, boost::lockfree::capacity<128>>
-        _aec_data_queue;
+    //回声消除线程池
+    boost::asio::thread_pool thread_pool_{4};
+    boost::asio::strand<boost::asio::thread_pool::executor_type> strand_{boost::asio::make_strand(thread_pool_)};
     // aec处理过后的音频流
     bool _aec_enable;
-    std::shared_ptr<AudioDeviceFrameType[]> _aec_buf; //临时存储aec消除后的数据
     void *aec3_config;
-    bool _aec_thread_shouldstop, _aec_thread_stoped;
     AecMicroCb _aec_micro_cb;
     void *_vad;
-    void aec_process();
+    void aec_process(AEC_Item item);
 
 public:
     //使用此类前确保使用了Pa_Initialize
