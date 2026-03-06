@@ -29,10 +29,14 @@ namespace konodoki
 /*                                    会话管理 */
 /* -------------------------------------------------------------------------- */
 DoubaoSession::DoubaoSession(boost::json::value &config_jv,
-                             DoubaoSessionTTSCb tts_cb)
+                             DoubaoSessionTTSCb tts_cb,
+                             DoubaoSessionCustomReply custom_reply,
+                             DoubaoSessionResponseCb response_cb)
     : ctx_(ssl::context::tlsv12_client)
     , ws_(ioc_, ctx_)
     , tts_cb_(tts_cb)
+    , custom_reply_(custom_reply)
+    , response_cb_(response_cb)
     , session_started_(false)
 {
     try {
@@ -148,9 +152,8 @@ void DoubaoSession::ReadLoop()
         DoubaoBinaryPacket p = solvePacket(buffer_);
         // 继续读取下一帧
         ReadLoop();
-        net::post(strand_, [this, p = std::move(p)]() mutable {
-            HandlePacket(p);
-        });
+        net::post(strand_,
+                  [this, p = std::move(p)]() mutable { HandlePacket(p); });
     });
 }
 void DoubaoSession::HandlePacket(const DoubaoBinaryPacket &p)
@@ -250,6 +253,9 @@ void DoubaoSession::HandlePacket(const DoubaoBinaryPacket &p)
     }
     case 350: //合成音频的起始事件
     {
+        if (sentence_wait_ > 0) {
+            sentence_wait_--;
+        }
         static const std::unordered_map<std::string, std::string> type_map = {
             { "audit_content_risky", "安全审核拦截" },
             { "chat_tts_text", "客户文本合成" },
@@ -277,10 +283,12 @@ void DoubaoSession::HandlePacket(const DoubaoBinaryPacket &p)
             auto it = type_map.find(type_raw);
             type_text = (it != type_map.end()) ? it->second :
                                                  ("❓ [未知: " + type_raw + "]");
+            std::string is_blocked =
+                (sentence_wait_ == 1) ? "[被用户自定义回复拦截]" : "";
 
             // 可视化输出
             std::string log_msg =
-                "[合成音频开始]\n" + type_text + ": " + text_preview;
+                "[合成音频开始]" + is_blocked + "\n" + type_text + ": " + text_preview;
             LOG(INFO) << log_msg;
             std::cout << "\n" << log_msg << std::endl;
 
@@ -299,7 +307,8 @@ void DoubaoSession::HandlePacket(const DoubaoBinaryPacket &p)
     }
     case 352: //返回模型生成的音频数据
     {
-        tts_cb_(p.payload);
+        if (sentence_wait_ <= 0)
+            tts_cb_(p.payload);
         break;
     }
     case 450: //首字返回的事件
@@ -309,11 +318,13 @@ void DoubaoSession::HandlePacket(const DoubaoBinaryPacket &p)
             interrup_speaker_fuc_();
         }
         if (ChatResponse_stream_.str().size() > 0) {
+            std::string is_blocked =
+                (sentence_wait_ == 1) ? "[被用户自定义回复拦截]" : "";
             LOG(INFO) << std::endl
-                      << "[模型回复]" << std::endl
+                      << "[模型回复]" << is_blocked << std::endl
                       << ChatResponse_stream_.str() << std::endl;
             std::cout << "\n"
-                      << "[模型回复]" << std::endl
+                      << "[模型回复]" << is_blocked << std::endl
                       << ChatResponse_stream_.str() << std::endl;
             std::stringstream().swap(ChatResponse_stream_);
         }
@@ -353,6 +364,9 @@ void DoubaoSession::HandlePacket(const DoubaoBinaryPacket &p)
         LOG(INFO) << std::endl
                   << "[用户问题]" << std::endl
                   << ASR_stream_.str() << std::endl;
+        if (custom_reply_) {
+            custom_reply_(ASR_stream_.str());
+        }
         std::stringstream().swap(ASR_stream_);
         break;
     }
@@ -376,12 +390,17 @@ void DoubaoSession::HandlePacket(const DoubaoBinaryPacket &p)
     }
     case 559: //模型回复文本结束事件
     {
+        std::string is_blocked =
+            (sentence_wait_ == 1) ? "[被用户自定义回复拦截]" : "";
         LOG(INFO) << std::endl
-                  << "[模型回复]" << std::endl
+                  << "[模型回复]" << is_blocked << std::endl
                   << ChatResponse_stream_.str() << std::endl;
         std::cout << "\n"
-                  << "[模型回复]" << std::endl
+                  << "[模型回复]" << is_blocked << std::endl
                   << ChatResponse_stream_.str() << std::endl;
+        if (response_cb_) {
+            response_cb_(ChatResponse_stream_.str());
+        }
         std::stringstream().swap(ChatResponse_stream_);
         break;
     }
@@ -556,6 +575,109 @@ void DoubaoSession::TaskRequest(int16_t *data, size_t size)
         }
     });
 }
+void DoubaoSession::ChatTTSText(bool start, bool end, std::string str)
+{
+    if (!session_started_)
+        return;
+    DoubaoBinaryPacket chat_tts_packet = { .header = { .ProtocolVersion = 0b0001,
+                                            .HeaderSize = 0b0001,
+                                            .MessageType = 0b0001,
+                                            .MessageTypeSpecificFlags =
+                                                0b0100,
+                                            .SerializationMethod =
+                                                0b0000,
+                                            .CompressionMethod = 0b0000,
+                                            .Reserved = 0 },
+                                .option = {
+                                    .event = 500,
+                                },
+                            .payload_size=0,
+                        .payload={}};
+    // session id
+    chat_tts_packet.option.session_id.assign(session_id.begin(),
+                                             session_id.end());
+    chat_tts_packet.option.session_id_size =
+        static_cast<uint32_t>(chat_tts_packet.option.session_id.size());
+    // json内容
+    boost::json::value jv = { { "start", start },
+                              { "content", str },
+                              { "end", end } };
+    std::string json = boost::json::serialize(jv);
+    chat_tts_packet.payload.assign(json.begin(), json.end());
+    chat_tts_packet.payload_size =
+        static_cast<uint32_t>(chat_tts_packet.payload.size());
+    std::vector<uint8_t> bytes = chat_tts_packet.toBinary();
+    ws_.write(boost::asio::buffer(bytes));
+}
+void DoubaoSession::ChatTextQuery(std::string str)
+{
+    if (!session_started_)
+        return;
+    DoubaoBinaryPacket chat_tts_packet = { .header = { .ProtocolVersion = 0b0001,
+                                            .HeaderSize = 0b0001,
+                                            .MessageType = 0b0001,
+                                            .MessageTypeSpecificFlags =
+                                                0b0100,
+                                            .SerializationMethod =
+                                                0b0000,
+                                            .CompressionMethod = 0b0000,
+                                            .Reserved = 0 },
+                                .option = {
+                                    .event = 501,
+                                },
+                            .payload_size=0,
+                        .payload={}};
+    // session id
+    chat_tts_packet.option.session_id.assign(session_id.begin(),
+                                             session_id.end());
+    chat_tts_packet.option.session_id_size =
+        static_cast<uint32_t>(chat_tts_packet.option.session_id.size());
+    // json内容
+    boost::json::value jv = { { "content", str } };
+    std::string json = boost::json::serialize(jv);
+    chat_tts_packet.payload.assign(json.begin(), json.end());
+    chat_tts_packet.payload_size =
+        static_cast<uint32_t>(chat_tts_packet.payload.size());
+    std::vector<uint8_t> bytes = chat_tts_packet.toBinary();
+    ws_.write(boost::asio::buffer(bytes));
+}
+void DoubaoSession::ChatRAGText(std::string str)
+{
+    if (!session_started_)
+        return;
+    DoubaoBinaryPacket chat_rag_packet = { .header = { .ProtocolVersion = 0b0001,
+                                            .HeaderSize = 0b0001,
+                                            .MessageType = 0b0001,
+                                            .MessageTypeSpecificFlags =
+                                                0b0100,
+                                            .SerializationMethod =
+                                                0b0000,
+                                            .CompressionMethod = 0b0000,
+                                            .Reserved = 0 },
+                                .option = {
+                                    .event = 502,
+                                },
+                            .payload_size=0,
+                        .payload={}};
+    // session id
+    chat_rag_packet.option.session_id.assign(session_id.begin(),
+                                             session_id.end());
+    chat_rag_packet.option.session_id_size =
+        static_cast<uint32_t>(chat_rag_packet.option.session_id.size());
+    // json内容
+    boost::json::value jv = { { "external_rag", str } };
+    std::string json = boost::json::serialize(jv);
+    chat_rag_packet.payload.assign(json.begin(), json.end());
+    chat_rag_packet.payload_size =
+        static_cast<uint32_t>(chat_rag_packet.payload.size());
+    std::vector<uint8_t> bytes = chat_rag_packet.toBinary();
+    ws_.write(boost::asio::buffer(bytes));
+}
+void DoubaoSession::LostOneSentence()
+{
+    //多线程？
+    sentence_wait_ += 2;
+}
 DoubaoBinaryPacket DoubaoSession::solvePacket(boost::beast::flat_buffer &data)
 {
     DoubaoBinaryPacket packet;
@@ -666,7 +788,9 @@ DoubaoBinaryPacket DoubaoSession::solvePacket(boost::beast::flat_buffer &data)
 #define SampleRate 16000
 #define FrameSize 320 // 20ms
 //注意framesize只支持10ms，20ms，30ms。否则vad失效
-Doubao::Doubao(std::string config_file, std::string session_file)
+Doubao::Doubao(std::string config_file, std::string session_file,
+               DoubaoCustomReply custom_reply_,
+               DoubaoSessionResponseCb response_cb_)
     : config_file_path(config_file)
     , session_file_path(session_file)
     , audio_device_(SampleRate, FrameSize, -1, true,
@@ -706,15 +830,24 @@ Doubao::Doubao(std::string config_file, std::string session_file)
     //初始化豆包会话管理
     sesson = std::make_shared<DoubaoSession>(
         config_json,
-        [this](std::vector<uint8_t> ttsdata) { Tts_Callback(ttsdata); });
+        [this](std::vector<uint8_t> ttsdata) { Tts_Callback(ttsdata); },
+        [this, custom_reply_](const std::string &user_query) {
+            bool has_custom_reply = false;
+            has_custom_reply |= Custom_Reply(user_query);
+            if (custom_reply_)
+                has_custom_reply |= custom_reply_(user_query, sesson);
+            if (has_custom_reply) {
+                sesson->LostOneSentence();
+                ClearSpeakerBuf();
+            }
+        },
+        [this, response_cb_](const std::string &modelresponse) {
+            ResponseCb(modelresponse);
+            if (response_cb_)
+                response_cb_(modelresponse);
+        });
     sesson->StartConnection();
-    sesson->StartSession(session_json, [this]() {
-        {
-            std::lock_guard<std::mutex> lock(queue_mtx_);
-            std::queue<std::vector<AudioDeviceFrameType>> empty;
-            std::swap(play_queue_, empty);
-        }
-    });
+    sesson->StartSession(session_json, [this]() { ClearSpeakerBuf(); });
     std::thread([this]() {
         while (true) {
             std::vector<AudioDeviceFrameType> buffer;
@@ -729,6 +862,13 @@ Doubao::Doubao(std::string config_file, std::string session_file)
             audio_device_.write(buffer.data(), buffer.size());
         }
     }).detach();
+}
+bool Doubao::Custom_Reply(const std::string &userquery)
+{
+    return false;
+}
+void Doubao::ResponseCb(const std::string &modelresponse)
+{
 }
 void Doubao::Tts_Callback(std::vector<uint8_t> &ttsdata)
 {
@@ -751,7 +891,7 @@ void Doubao::Micro_upload(bool isSpeech, AudioDeviceFrameType *micro,
         return;
     if (isSpeech) {
         if (not_speech_cnt > 0)
-            not_speech_cnt-=2;
+            not_speech_cnt -= 2;
     } else {
         if (not_speech_cnt < delayframes)
             not_speech_cnt++;
@@ -762,7 +902,14 @@ void Doubao::Micro_upload(bool isSpeech, AudioDeviceFrameType *micro,
         sf_write_short(output_sndfile, micro, frameSize);
         sesson->TaskRequest(micro, frameSize);
     }
-    
+}
+void Doubao::ClearSpeakerBuf()
+{
+    {
+        std::lock_guard<std::mutex> lock(queue_mtx_);
+        std::queue<std::vector<AudioDeviceFrameType>> empty;
+        std::swap(play_queue_, empty);
+    }
 }
 void Doubao::Run()
 {

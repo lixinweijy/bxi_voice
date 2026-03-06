@@ -1,4 +1,4 @@
-/*** 
+/***
  * @                       _oo0oo_
  * @                      o8888888o
  * @                      88" . "88
@@ -23,14 +23,14 @@
  * @
  * @           佛祖保佑     永不宕机     永无BUG
  * @
- * @       佛曰:  
- * @               写字楼里写字间，写字间里程序员；  
- * @               程序人员写程序，又拿程序换酒钱。  
- * @               酒醒只在网上坐，酒醉还来网下眠；  
- * @               酒醉酒醒日复日，网上网下年复年。  
- * @               但愿老死电脑间，不愿鞠躬老板前；  
- * @               奔驰宝马贵者趣，公交自行程序员。  
- * @               别人笑我忒疯癫，我笑自己命太贱；  
+ * @       佛曰:
+ * @               写字楼里写字间，写字间里程序员；
+ * @               程序人员写程序，又拿程序换酒钱。
+ * @               酒醒只在网上坐，酒醉还来网下眠；
+ * @               酒醉酒醒日复日，网上网下年复年。
+ * @               但愿老死电脑间，不愿鞠躬老板前；
+ * @               奔驰宝马贵者趣，公交自行程序员。
+ * @               别人笑我忒疯癫，我笑自己命太贱；
  * @               不见满街漂亮妹，哪个归得程序员？
  */
 
@@ -103,8 +103,11 @@ static std::string bufferToHex(boost::beast::flat_buffer const &buffer)
     }
     return ss.str();
 }
-static std::vector<uint8_t> downsample(float ratio, const std::vector<uint8_t> &ttsdata) {
-    if (ttsdata.empty()) return {};
+static std::vector<uint8_t> downsample(float ratio,
+                                       const std::vector<uint8_t> &ttsdata)
+{
+    if (ttsdata.empty())
+        return {};
 
     const int16_t *src = reinterpret_cast<const int16_t *>(ttsdata.data());
     size_t src_samples = ttsdata.size() / sizeof(int16_t);
@@ -125,7 +128,8 @@ static std::vector<uint8_t> downsample(float ratio, const std::vector<uint8_t> &
         uint32_t p3 = p2 + ratio_fixed;
         pos_fixed = p3 + ratio_fixed;
 
-        // 获取 y0 和 y1 (注意：需确保不越界，此处简化逻辑，实际建议预留少量末尾缓冲区)
+        // 获取 y0 和 y1
+        // (注意：需确保不越界，此处简化逻辑，实际建议预留少量末尾缓冲区)
         int32_t y0_0 = src[p0 >> 16], y1_0 = src[(p0 >> 16) + 1];
         int32_t y0_1 = src[p1 >> 16], y1_1 = src[(p1 >> 16) + 1];
         int32_t y0_2 = src[p2 >> 16], y1_2 = src[(p2 >> 16) + 1];
@@ -134,7 +138,8 @@ static std::vector<uint8_t> downsample(float ratio, const std::vector<uint8_t> &
         // 1. 装载到 SSE 寄存器 (__m128i 是 128 位，存放 4 个 32 位整数)
         __m128i v_y0 = _mm_setr_epi32(y0_0, y0_1, y0_2, y0_3);
         __m128i v_y1 = _mm_setr_epi32(y1_0, y1_1, y1_2, y1_3);
-        __m128i v_frac = _mm_setr_epi32(p0 & 0xFFFF, p1 & 0xFFFF, p2 & 0xFFFF, p3 & 0xFFFF);
+        __m128i v_frac =
+            _mm_setr_epi32(p0 & 0xFFFF, p1 & 0xFFFF, p2 & 0xFFFF, p3 & 0xFFFF);
 
         // 2. 计算 (y1 - y0)
         __m128i v_diff = _mm_sub_epi32(v_y1, v_y0);
@@ -142,13 +147,16 @@ static std::vector<uint8_t> downsample(float ratio, const std::vector<uint8_t> &
         // 3. 计算 (y1 - y0) * frac
         // SSE2 下没有直接的 epi32 乘法，这里使用兼容性最好的实现方式
         // 或者如果你确定编译环境支持 SSE4.1，请开启编译参数 -msse4.1
-        __m128i v_mul = _mm_mullo_epi16(v_diff, v_frac); // 这行在 diff < 32767 时有效
-        
+        __m128i v_mul = _mm_mullo_epi16(v_diff, v_frac); // 这行在 diff < 32767
+                                                         // 时有效
+
         // 更通用的 32位乘法实现 (手动模拟 _mm_mullo_epi32):
-        __m128i tmp1 = _mm_mul_epu32(v_diff, v_frac); 
-        __m128i tmp2 = _mm_mul_epu32(_mm_srli_si128(v_diff, 4), _mm_srli_si128(v_frac, 4));
-        v_mul = _mm_unpacklo_epi32(_mm_shuffle_epi32(tmp1, _MM_SHUFFLE(0,0,2,0)), 
-                                   _mm_shuffle_epi32(tmp2, _MM_SHUFFLE(0,0,2,0)));
+        __m128i tmp1 = _mm_mul_epu32(v_diff, v_frac);
+        __m128i tmp2 =
+            _mm_mul_epu32(_mm_srli_si128(v_diff, 4), _mm_srli_si128(v_frac, 4));
+        v_mul = _mm_unpacklo_epi32(
+            _mm_shuffle_epi32(tmp1, _MM_SHUFFLE(0, 0, 2, 0)),
+            _mm_shuffle_epi32(tmp2, _MM_SHUFFLE(0, 0, 2, 0)));
 
         // 4. 最终计算: y0 + (v_mul >> 16)
         __m128i v_res = _mm_add_epi32(v_y0, _mm_srai_epi32(v_mul, 16));
@@ -156,7 +164,7 @@ static std::vector<uint8_t> downsample(float ratio, const std::vector<uint8_t> &
         // 5. 压缩回 16 位并存储
         // _mm_packs_epi32 会进行饱和处理，防止音频爆音
         __m128i v_packed = _mm_packs_epi32(v_res, v_res);
-        _mm_storel_epi64(reinterpret_cast<__m128i*>(&dst[i]), v_packed);
+        _mm_storel_epi64(reinterpret_cast<__m128i *>(&dst[i]), v_packed);
     }
 
     // 处理余数... (同上一个版本的 Scalar fallback)
@@ -164,7 +172,9 @@ static std::vector<uint8_t> downsample(float ratio, const std::vector<uint8_t> &
         uint32_t idx = pos_fixed >> 16;
         if (idx + 1 < src_samples) {
             int32_t y0 = src[idx];
-            dst[i] = static_cast<int16_t>(y0 + (((src[idx+1] - y0) * (int32_t)(pos_fixed & 0xFFFF)) >> 16));
+            dst[i] = static_cast<int16_t>(
+                y0 +
+                (((src[idx + 1] - y0) * (int32_t)(pos_fixed & 0xFFFF)) >> 16));
         } else {
             dst[i] = src[idx];
         }
@@ -178,7 +188,7 @@ namespace websocket = beast::websocket;
 namespace net = boost::asio;
 namespace ssl = net::ssl;
 using tcp = net::ip::tcp;
-const std::unordered_map<int, std::string> DOUBAO_EVENT_MAP = {
+static const std::unordered_map<int, std::string> DOUBAO_EVENT_MAP = {
     // --- 客户端请求事件 (Request) ---
     { 1, "开始连接 (StartConnection)" },
     { 2, "结束连接 (FinishConnection)" },
@@ -426,43 +436,62 @@ struct DoubaoBinaryPacket {
                header.MessageTypeSpecificFlags == 0x0F;
     }
 };
-class DoubaoSession{
+using DoubaoSessionTTSCb = std::function<void(const std::vector<uint8_t> &)>;
+//返回值为是否拦截模型自身的输出内容
+using DoubaoSessionCustomReply = std::function<void(const std::string &)>;
+using DoubaoSessionResponseCb = std::function<void(const std::string &)>;
+class DoubaoSession {
 private:
     net::io_context ioc_;
     ssl::context ctx_;
     websocket::stream<beast::ssl_stream<beast::tcp_stream>> ws_;
     beast::flat_buffer buffer_;
     //业务逻辑分发线程池
-    net::thread_pool thread_pool_{4};
-    net::strand<net::thread_pool::executor_type> strand_{net::make_strand(thread_pool_)};
+    net::thread_pool thread_pool_{ 4 };
+    net::strand<net::thread_pool::executor_type> strand_{ net::make_strand(
+        thread_pool_) };
     void ReadLoop();
     void HandlePacket(const DoubaoBinaryPacket &p);
     DoubaoBinaryPacket solvePacket(boost::beast::flat_buffer &data);
     std::string session_id;
     bool session_started_;
     std::string dialog_id;
-    using DoubaoSessionTTSCb =
-        std::function<void(const std::vector<uint8_t> &)>;
     DoubaoSessionTTSCb tts_cb_;
+    DoubaoSessionCustomReply custom_reply_;
+    DoubaoSessionResponseCb response_cb_;
     std::stringstream ASR_stream_;
     std::stringstream ChatResponse_stream_;
-    int64_t in_text_token_sum,in_audio_token_sum,out_text_token_sum,out_audio_token_sum,cached_text_token_sum;
+    int64_t in_text_token_sum, in_audio_token_sum, out_text_token_sum,
+        out_audio_token_sum, cached_text_token_sum;
     std::function<void(void)> interrup_speaker_fuc_;
+    //等待的tts句子数，有时候用户自定义回复的时候，有可能已经有一个句子生成了，这时候要清空播放队列的同时等待下一个句子
+    int sentence_wait_ = 0;
+
 public:
-    DoubaoSession(boost::json::value &config_jv, DoubaoSessionTTSCb tts_cb_);
+    DoubaoSession(boost::json::value &config_jv,
+                  DoubaoSessionTTSCb tts_cb = nullptr,
+                  DoubaoSessionCustomReply custom_reply = nullptr,
+                  DoubaoSessionResponseCb response_cb = nullptr);
     void run();
     void stop();
     std::string getUsage();
     void StartConnection();
     void FinishConnection();
-    void StartSession(boost::json::value &session_jv,std::function<void(void)> interrup_speaker_fuc);
+    void StartSession(boost::json::value &session_jv,
+                      std::function<void(void)> interrup_speaker_fuc);
     void FinishSession();
     void SayHello(std::string hello);
-    void TaskRequest(int16_t *data,size_t size);
+    void TaskRequest(int16_t *data, size_t size);
+    void ChatTTSText(bool start, bool end, std::string str);
+    void ChatTextQuery(std::string str);
+    void ChatRAGText(std::string str);
+    void LostOneSentence();
 };
 /* -------------------------------------------------------------------------- */
 /*                                    豆包主类 */
 /* -------------------------------------------------------------------------- */
+using DoubaoCustomReply =
+    std::function<bool(const std::string &, std::shared_ptr<DoubaoSession>)>;
 class Doubao {
 private:
     std::string config_file_path;
@@ -472,18 +501,25 @@ private:
     boost::json::value session_json;
     std::shared_ptr<AudioDeviceFrameType[]> tts_frame_buf_;
     AudioDevice audio_device_;
-    float sample_conver_rate;//服务器与本地samplerate转换
+    float sample_conver_rate; //服务器与本地samplerate转换
     //音频缓存队列
     std::queue<std::vector<AudioDeviceFrameType>> play_queue_;
     std::mutex queue_mtx_;
     std::condition_variable queue_cv_;
+    //返回值为是否拦截模型自身的输出内容
+    bool Custom_Reply(const std::string &user_query);
     void Tts_Callback(std::vector<uint8_t> &ttsdata);
+    void ResponseCb(const std::string &modelResponse);
     void Micro_upload(bool isSpeech, AudioDeviceFrameType *micro,
                       size_t frameSize);
+    void ClearSpeakerBuf();
     SNDFILE *output_sndfile;
+
 public:
     std::shared_ptr<DoubaoSession> sesson;
-    explicit Doubao(std::string config_file, std::string session_file);
+    explicit Doubao(std::string config_file, std::string session_file,
+                    DoubaoCustomReply custom_reply_ = nullptr,
+                    DoubaoSessionResponseCb response_cb_ = nullptr);
     void Run();
     void Stop();
     ~Doubao();

@@ -11,8 +11,31 @@
 #include "iostream"
 #include "Doubao.hpp"
 #include "portaudio.h"
+#include <memory>
+#include <string>
 #include <unistd.h>
-konodoki::Doubao doubao("config/doubao.json", "config/session.json");
+#include <vector>
+void response_cb(const std::string &modelresponse)
+{
+}
+/***
+ * @description: 可以根据用户说的话自定义回复
+ * @param {string} &userquery 去掉标点的所有内容
+ * @param {shared_ptr<konodoki::DoubaoSession>} session
+ * @return {*} 是否拦截模型自身的输出内容
+ */
+bool custom_reply(const std::string &userquery,
+                  std::shared_ptr<konodoki::DoubaoSession> session)
+{
+    if (userquery.compare("自定义回复") == 0) {
+        session->ChatTTSText(true, false, "你好");
+        session->ChatTTSText(false, true, "我是你老豆（委屈巴巴）");
+        return true;
+    }
+    return false;
+}
+konodoki::Doubao doubao("config/doubao.json", "config/session.json",
+                        custom_reply, response_cb);
 void signal_handler(int signal)
 {
     if (signal == SIGINT) {

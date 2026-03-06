@@ -2,7 +2,7 @@
  * @Author: konodoki 1326898804@qq.com
  * @Date: 2026-03-02 19:03:31
  * @LastEditors: konodoki 1326898804@qq.com
- * @LastEditTime: 2026-03-05 18:07:59
+ * @LastEditTime: 2026-03-06 12:38:11
  * @FilePath: /awsome_doubao2/tests/test_aec/test_aec.cpp
  * @Description: 
  * @
@@ -41,7 +41,7 @@ int main(int argc, char **argv)
         return 1;
     }
     int cnt;
-    konodoki::AudioDevice audio(SAMPLE_RATE,FRAME_SIZE,17,true,[output_sndfile,&cnt](bool isSpeech,int16_t *micro,size_t frameSize){
+    konodoki::AudioDevice audio(SAMPLE_RATE,FRAME_SIZE,-1,true,[output_sndfile,&cnt](bool isSpeech,int16_t *micro,size_t frameSize){
         if(!isSpeech)return;
         printf("处理一帧数据 %d %d\r\n",isSpeech,cnt++);
         sf_write_short(output_sndfile,micro, frameSize);

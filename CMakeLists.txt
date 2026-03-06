@@ -54,7 +54,9 @@ target_link_libraries(core_lib PUBLIC
 # 设置 core_lib 的 RPATH 为当前目录，方便它找旁边的 webrtc 等库
 set_target_properties(core_lib PROPERTIES INSTALL_RPATH "$ORIGIN")
 target_compile_options(core_lib PRIVATE -O3 -msse4.1)
-
+target_precompile_headers(core_lib PRIVATE 
+    <boost/json.hpp>
+)
 # ================= 编译主程序 =================
 add_executable(awsome_doubao2 src/main.cpp)
 target_link_libraries(awsome_doubao2 PRIVATE core_lib)
