@@ -8,7 +8,7 @@
  * @
  * @Copyright (c) 2026 by konodoki, All Rights Reserved.
  */
-#include "AudioDevice.h"
+#include "AudioDevice.hpp"
 #include "portaudio.h"
 #include "webrtc/vad/webrtc_vad.hpp"
 #include <algorithm>
@@ -30,6 +30,7 @@ AudioDevice::AudioDevice(int SampleRate, int FrameSize, int DelayMs,
     , _DelayMs(DelayMs)
     , _aec_enable(AecEnable)
     , _aec_micro_cb(aec_cb)
+    , _speaker_rb(1)
     , audio_guard_()
 {
     //获取默认麦克风
@@ -100,8 +101,8 @@ int AudioDevice::audio_cb(const void *inputBuffer, void *outputBuffer,
     AudioDeviceFrameType *in = (AudioDeviceFrameType *)inputBuffer;
     AudioDeviceFrameType *out = (AudioDeviceFrameType *)outputBuffer;
     //判断播放队列有没有东西
-    if (_speaker_rb.readAvailable() > framesPerBuffer) {
-        _speaker_rb.readBuff(_speaker_buf.get(), framesPerBuffer);
+    if (_speaker_rb.readable() > framesPerBuffer) {
+        _speaker_rb.read( _speaker_buf.get(),framesPerBuffer);
         memcpy(out, _speaker_buf.get(),
                framesPerBuffer * sizeof(AudioDeviceFrameType));
         // 消费后通知，让写入线程检查水位
@@ -148,14 +149,14 @@ void AudioDevice::aec_process(AEC_Item item)
 }
 void AudioDevice::write(AudioDeviceFrameType *data, size_t size)
 {
-    _speaker_rb.writeBuff(data, size);
+    _speaker_rb.write(data,size);
 }
 void AudioDevice::waitPlayingConsumption()
 {
     {
         std::unique_lock<std::mutex> lock(play_cv_mtx_);
         play_cv_.wait(lock, [this] {
-            return _speaker_rb.readAvailable() <= 2 * _FrameSize;
+            return _speaker_rb.readable() <= 2 * _FrameSize;
         });
     }
 }

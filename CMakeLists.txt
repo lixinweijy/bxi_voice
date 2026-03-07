@@ -46,6 +46,9 @@ target_link_libraries(core_lib PUBLIC
     OpenSSL::Crypto 
     Boost::json 
     Boost::system 
+    Boost::beast 
+    Boost::uuid 
+    Boost::circular_buffer 
     portaudio 
     OpenMP::OpenMP_CXX 
     ${SNDFILE_LIBRARIES}

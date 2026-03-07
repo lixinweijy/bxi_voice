@@ -8,6 +8,8 @@
  * @
  * @Copyright (c) 2026 by konodoki, All Rights Reserved.
  */
+#include "boost/json/fwd.hpp"
+#include "boost/json/parse.hpp"
 #include "iostream"
 #include "Doubao.hpp"
 #include "portaudio.h"
@@ -15,6 +17,62 @@
 #include <string>
 #include <unistd.h>
 #include <vector>
+#include <fstream>
+#include <unordered_map>
+#include <boost/json.hpp>
+std::unordered_map<std::string, std::vector<std::string>> reply_map;
+std::unordered_map<std::string, std::vector<std::string>>
+tag_invoke(const boost::json::value &jv)
+{
+    std::unordered_map<std::string, std::vector<std::string>> result;
+
+    if (!jv.is_object()) {
+        return result;
+    }
+
+    const auto &obj = jv.as_object();
+    auto it = obj.find("custom_reply");
+
+    if (it == obj.end() || !it->value().is_array()) {
+        return result;
+    }
+
+    for (const auto &elem : it->value().as_array()) {
+        if (!elem.is_object())
+            continue;
+
+        const auto &reply_obj = elem.as_object();
+
+        // 提取user
+        std::string user;
+        auto user_it = reply_obj.find("user");
+        if (user_it != reply_obj.end() && user_it->value().is_string()) {
+            user = boost::json::value_to<std::string>(user_it->value());
+        }
+
+        // 提取reply
+        std::vector<std::string> reply;
+        auto reply_it = reply_obj.find("reply");
+        if (reply_it != reply_obj.end() && reply_it->value().is_array()) {
+            for (auto &item : reply_it->value().as_array()) {
+                if (item.is_string()) {
+                    reply.push_back(boost::json::value_to<std::string>(item));
+                }
+            }
+            if (reply.size() < 2) {
+                std::cout << "自定义回复设置失败[" << user
+                          << "]：至少需要两段话" << std::endl;
+            }
+        }
+
+        // 只有当user和reply非空时才添加到map
+        if (!user.empty() && reply.size() >= 2) {
+            result[user] = reply;
+        }
+    }
+
+    return result;
+}
 void response_cb(const std::string &modelresponse)
 {
 }
@@ -27,20 +85,26 @@ void response_cb(const std::string &modelresponse)
 bool custom_reply(const std::string &userquery,
                   std::shared_ptr<konodoki::DoubaoSession> session)
 {
-    if (userquery.compare("自定义回复") == 0) {
-        session->ChatTTSText(true, false, "你好");
-        session->ChatTTSText(false, true, "我是你老豆（委屈巴巴）");
+    if (reply_map.find(userquery) != reply_map.end()) {
+        std::cout << "[找到自定义回复]"<< std::endl;
+        std::vector<std::string> replys = reply_map[userquery];
+        for (int i = 0; i < replys.size(); i++) {
+            bool start = (i == 0);
+            bool end = (i == (replys.size() - 1));
+            session->ChatTTSText(start, end, replys[i]);
+        }
         return true;
     }
     return false;
 }
 konodoki::Doubao doubao("config/doubao.json", "config/session.json",
                         custom_reply, response_cb);
+std::string reply_file = "config/custom_reply.json";
 void signal_handler(int signal)
 {
     if (signal == SIGINT) {
         doubao.Stop();
-        std::cout << "程序结束" << std::endl;
+        std::cout << "程序结束!" << std::endl;
         LOG(INFO) << doubao.sesson->getUsage();
         std::cout << doubao.sesson->getUsage() << std::endl;
     }
@@ -57,6 +121,20 @@ int main(int argc, char **argv)
     nglog::EnableLogCleaner(24h * 3);
     nglog::InitializeLogging(argv[0]);
     std::signal(SIGINT, signal_handler);
+    //加载自定义回复
+    std::ifstream reply_ifs(reply_file);
+    std::string content((std::istreambuf_iterator<char>(reply_ifs)),
+                        std::istreambuf_iterator<char>());
+    auto reply_array = boost::json::parse(content);
+    reply_map = tag_invoke(reply_array);
+    std::cout << "自定义回复大小: " << reply_map.size() << "\n";
+    for (const auto &pair : reply_map) {
+        std::cout << "user: '" << pair.first << "' -> reply: '";
+        for (auto &rply : pair.second) {
+            std::cout << rply << " ";
+        }
+        std::cout << "'" << std::endl;
+    }
     doubao.Run();
     return 0;
 }

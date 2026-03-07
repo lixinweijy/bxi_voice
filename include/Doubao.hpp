@@ -64,8 +64,7 @@
 #include <boost/uuid/uuid.hpp> // uuid 类
 #include <boost/uuid/uuid_generators.hpp> // 包含 random_generator
 #include <boost/uuid/uuid_io.hpp> // 包含 to_string
-#include <boost/circular_buffer.hpp>
-#include <AudioDevice.h>
+#include <AudioDevice.hpp>
 #include <unordered_map>
 #include <vector>
 #include <functional>

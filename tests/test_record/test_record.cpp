@@ -2,7 +2,7 @@
  * @Author: konodoki 1326898804@qq.com
  * @Date: 2026-03-02 13:04:22
  * @LastEditors: konodoki 1326898804@qq.com
- * @LastEditTime: 2026-03-04 14:42:43
+ * @LastEditTime: 2026-03-07 17:58:52
  * @FilePath: /awsome_doubao2/tests/test_record/test_record.cpp
  * @Description: 
  * @
@@ -11,7 +11,7 @@
 #include "iostream"
 #include "portaudio.h"
 #include <chrono>
-#include "ringbuffer.hpp"
+#include "test_ringbuffer.hpp"
 #include <algorithm>
 #include <cstddef>
 #include <cstdint>

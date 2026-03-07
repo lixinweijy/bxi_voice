@@ -2,7 +2,7 @@
  * @Author: konodoki 1326898804@qq.com
  * @Date: 2026-03-02 19:03:31
  * @LastEditors: konodoki 1326898804@qq.com
- * @LastEditTime: 2026-03-06 12:38:11
+ * @LastEditTime: 2026-03-07 19:13:02
  * @FilePath: /awsome_doubao2/tests/test_aec/test_aec.cpp
  * @Description: 
  * @
@@ -10,7 +10,7 @@
  */
 #include "iostream"
 #include "sndfile.h"
-#include "AudioDevice.h"
+#include "AudioDevice.hpp"
 #include <cstdint>
 #include <cstdio>
 #define SAMPLE_RATE 16000

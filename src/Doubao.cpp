@@ -9,7 +9,7 @@
  * @Copyright (c) 2026 by konodoki, All Rights Reserved.
  */
 #include "Doubao.hpp"
-#include "AudioDevice.h"
+#include "AudioDevice.hpp"
 #include "boost/json/serialize.hpp"
 #include <algorithm>
 #include <cstdint>

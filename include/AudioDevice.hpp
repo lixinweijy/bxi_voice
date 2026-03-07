@@ -36,7 +36,6 @@
  */
 #pragma once
 #include "portaudio.h"
-#include "ringbuffer.hpp"
 #include <condition_variable>
 #include <cstddef>
 #include <cstdint>
@@ -46,6 +45,8 @@
 #include <vector>
 #include <boost/lockfree/spsc_queue.hpp>
 #include <boost/asio.hpp>
+#include "mrbuffer.hpp"
+
 namespace konodoki
 {
 /* -------------------------------------------------------------------------- */
@@ -86,7 +87,6 @@ struct AEC_Item {
     {
     }
 };
-using SpeakerRingbuffer = jnk0le::Ringbuffer<AudioDeviceFrameType, 8192>;
 using AecMicroCb = std::function<void(
     bool isSpeech, AudioDeviceFrameType *micro, size_t frameSize)>;
 class AudioDevice {
@@ -108,7 +108,7 @@ private:
     //播放环形缓冲区
     std::mutex play_cv_mtx_;
     std::condition_variable play_cv_;
-    SpeakerRingbuffer _speaker_rb;
+    MagicRingBuffer<AudioDeviceFrameType> _speaker_rb;
     std::shared_ptr<AudioDeviceFrameType[]>
         _speaker_buf; //临时存储从ringbuf中取出的数据
     std::shared_ptr<AudioDeviceFrameType[]>
