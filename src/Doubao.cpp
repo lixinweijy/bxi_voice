@@ -287,8 +287,8 @@ void DoubaoSession::HandlePacket(const DoubaoBinaryPacket &p)
                 (sentence_wait_ == 1) ? "[被用户自定义回复拦截]" : "";
 
             // 可视化输出
-            std::string log_msg =
-                "[合成音频开始]" + is_blocked + "\n" + type_text + ": " + text_preview;
+            std::string log_msg = "[合成音频开始]" + is_blocked + "\n" +
+                                  type_text + ": " + text_preview;
             LOG(INFO) << log_msg;
             std::cout << "\n" << log_msg << std::endl;
 
@@ -789,7 +789,7 @@ DoubaoBinaryPacket DoubaoSession::solvePacket(boost::beast::flat_buffer &data)
 #define FrameSize 320 // 20ms
 //注意framesize只支持10ms，20ms，30ms。否则vad失效
 Doubao::Doubao(std::string config_file, std::string session_file,
-               DoubaoCustomReply custom_reply_,
+               bool save_result, DoubaoCustomReply custom_reply_,
                DoubaoSessionResponseCb response_cb_)
     : config_file_path(config_file)
     , session_file_path(session_file)
@@ -798,6 +798,7 @@ Doubao::Doubao(std::string config_file, std::string session_file,
                            size_t frameSize) {
                         Micro_upload(isSpeech, micro, frameSize);
                     })
+    , save_result(save_result)
 {
     //加载豆包API配置json
     std::ifstream config_ifs(config_file);
@@ -810,14 +811,16 @@ Doubao::Doubao(std::string config_file, std::string session_file,
                                 std::istreambuf_iterator<char>());
     session_json = boost::json::parse(session_content);
     //打开输出wav文件
-    SF_INFO sfinfo;
-    sfinfo.samplerate = SampleRate;
-    sfinfo.channels = 1;
-    sfinfo.format = SF_FORMAT_WAV | SF_FORMAT_PCM_16;
-    sfinfo.frames = 0;
-    output_sndfile = sf_open("wavs/result.wav", SFM_WRITE, &sfinfo);
-    if (!output_sndfile) {
-        LOG(ERROR) << "无法创建wav文件" << std::endl;
+    if (save_result) {
+        SF_INFO sfinfo;
+        sfinfo.samplerate = SampleRate;
+        sfinfo.channels = 1;
+        sfinfo.format = SF_FORMAT_WAV | SF_FORMAT_PCM_16;
+        sfinfo.frames = 0;
+        output_sndfile = sf_open("wavs/result.wav", SFM_WRITE, &sfinfo);
+        if (!output_sndfile) {
+            LOG(ERROR) << "无法创建wav文件" << std::endl;
+        }
     }
     tts_frame_buf_ = std::shared_ptr<AudioDeviceFrameType[]>(
         new AudioDeviceFrameType[FrameSize]);
@@ -899,7 +902,9 @@ void Doubao::Micro_upload(bool isSpeech, AudioDeviceFrameType *micro,
     if (not_speech_cnt < delayframes) {
         //说话时
         //没说话时发送delayframes包静音
-        sf_write_short(output_sndfile, micro, frameSize);
+        if (save_result) {
+            sf_write_short(output_sndfile, micro, frameSize);
+        }
         sesson->TaskRequest(micro, frameSize);
     }
 }

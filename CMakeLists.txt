@@ -49,6 +49,7 @@ target_link_libraries(core_lib PUBLIC
     Boost::beast 
     Boost::uuid 
     Boost::circular_buffer 
+    Boost::program_options 
     portaudio 
     OpenMP::OpenMP_CXX 
     ${SNDFILE_LIBRARIES}
@@ -57,9 +58,6 @@ target_link_libraries(core_lib PUBLIC
 # 设置 core_lib 的 RPATH 为当前目录，方便它找旁边的 webrtc 等库
 set_target_properties(core_lib PROPERTIES INSTALL_RPATH "$ORIGIN")
 target_compile_options(core_lib PRIVATE -O3 -msse4.1)
-target_precompile_headers(core_lib PRIVATE 
-    <boost/json.hpp>
-)
 # ================= 编译主程序 =================
 add_executable(awsome_doubao2 src/main.cpp)
 target_link_libraries(awsome_doubao2 PRIVATE core_lib)
@@ -83,6 +81,10 @@ set(DEPLOY_TARGETS
     portaudio
     boost_json
     boost_system
+    boost_beast 
+    boost_uuid 
+    boost_circular_buffer 
+    boost_program_options 
 )
 
 # 2. 批量设置这些库的 RPATH 并执行安装
@@ -100,14 +102,14 @@ foreach(tgt ${DEPLOY_TARGETS})
 endforeach()
 
 # 这样别人机器上没装这些开发库也能跑
-find_library(SNDFILE_ABS_PATH NAMES ${SNDFILE_LIBRARIES} HINTS ${SNDFILE_LIBRARY_DIRS})
-if(SNDFILE_ABS_PATH)
-    install(FILES ${SNDFILE_ABS_PATH} DESTINATION lib)
-    message(STATUS "Found sndfile at: ${SNDFILE_ABS_PATH}")
-else()
-    message(WARNING "Could not find absolute path for sndfile, installation might fail")
-endif()
-install(FILES ${OPENSSL_SSL_LIBRARY} ${OPENSSL_CRYPTO_LIBRARY} DESTINATION lib)
+# find_library(SNDFILE_ABS_PATH NAMES ${SNDFILE_LIBRARIES} HINTS ${SNDFILE_LIBRARY_DIRS})
+# if(SNDFILE_ABS_PATH)
+#     install(FILES ${SNDFILE_ABS_PATH} DESTINATION lib)
+#     message(STATUS "Found sndfile at: ${SNDFILE_ABS_PATH}")
+# else()
+#     message(WARNING "Could not find absolute path for sndfile, installation might fail")
+# endif()
+# install(FILES ${OPENSSL_SSL_LIBRARY} ${OPENSSL_CRYPTO_LIBRARY} DESTINATION lib)
 
 if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/config")
     install(DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/config/" DESTINATION config)

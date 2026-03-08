@@ -72,6 +72,7 @@
 #include <queue>
 #include <mutex>
 #include <condition_variable>
+#include "mrbuffer.hpp"
 namespace konodoki
 {
 /* -------------------------------------------------------------------------- */
@@ -513,10 +514,11 @@ private:
                       size_t frameSize);
     void ClearSpeakerBuf();
     SNDFILE *output_sndfile;
+    bool save_result;
 
 public:
     std::shared_ptr<DoubaoSession> sesson;
-    explicit Doubao(std::string config_file, std::string session_file,
+    explicit Doubao(std::string config_file, std::string session_file, bool save_result=false,
                     DoubaoCustomReply custom_reply_ = nullptr,
                     DoubaoSessionResponseCb response_cb_ = nullptr);
     void Run();

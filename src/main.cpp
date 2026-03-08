@@ -20,6 +20,7 @@
 #include <fstream>
 #include <unordered_map>
 #include <boost/json.hpp>
+#include <boost/program_options.hpp>
 std::unordered_map<std::string, std::vector<std::string>> reply_map;
 std::unordered_map<std::string, std::vector<std::string>>
 tag_invoke(const boost::json::value &jv)
@@ -86,7 +87,7 @@ bool custom_reply(const std::string &userquery,
                   std::shared_ptr<konodoki::DoubaoSession> session)
 {
     if (reply_map.find(userquery) != reply_map.end()) {
-        std::cout << "[找到自定义回复]"<< std::endl;
+        std::cout << "[找到自定义回复]" << std::endl;
         std::vector<std::string> replys = reply_map[userquery];
         for (int i = 0; i < replys.size(); i++) {
             bool start = (i == 0);
@@ -97,20 +98,39 @@ bool custom_reply(const std::string &userquery,
     }
     return false;
 }
-konodoki::Doubao doubao("config/doubao.json", "config/session.json",
-                        custom_reply, response_cb);
+std::shared_ptr<konodoki::Doubao> doubao;
 std::string reply_file = "config/custom_reply.json";
 void signal_handler(int signal)
 {
     if (signal == SIGINT) {
-        doubao.Stop();
+        doubao->Stop();
         std::cout << "程序结束!" << std::endl;
-        LOG(INFO) << doubao.sesson->getUsage();
-        std::cout << doubao.sesson->getUsage() << std::endl;
+        LOG(INFO) << doubao->sesson->getUsage();
+        std::cout << doubao->sesson->getUsage() << std::endl;
     }
 }
 int main(int argc, char **argv)
 {
+    //命令行选项
+    boost::program_options::options_description desc("Allowed options");
+    desc.add_options()
+    ("help", "produce help message")
+    ("save","save result in wavs/");
+
+    boost::program_options::variables_map vm;
+    boost::program_options::store(
+        boost::program_options::parse_command_line(argc, argv, desc), vm);
+    boost::program_options::notify(vm);
+
+    if (vm.count("help")) {
+        std::cout << desc << "\n";
+        return 1;
+    }
+    bool save_result = false;
+    if (vm.count("save")) {
+        save_result = true;
+    }
+    //日志
     FLAGS_minloglevel = 0;
     FLAGS_stderrthreshold = 2;
     FLAGS_logtostderr = false;
@@ -120,7 +140,6 @@ int main(int argc, char **argv)
     using namespace std::chrono_literals;
     nglog::EnableLogCleaner(24h * 3);
     nglog::InitializeLogging(argv[0]);
-    std::signal(SIGINT, signal_handler);
     //加载自定义回复
     std::ifstream reply_ifs(reply_file);
     std::string content((std::istreambuf_iterator<char>(reply_ifs)),
@@ -135,6 +154,12 @@ int main(int argc, char **argv)
         }
         std::cout << "'" << std::endl;
     }
-    doubao.Run();
+    //主程序
+    std::signal(SIGINT, signal_handler);
+    doubao = std::make_shared<konodoki::Doubao>("config/doubao.json",
+                                                "config/session.json",
+                                                save_result, custom_reply,
+                                                response_cb);
+    doubao->Run();
     return 0;
 }
