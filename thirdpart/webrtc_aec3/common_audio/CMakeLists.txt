@@ -24,4 +24,4 @@ set(COMMON_AUDIO_SOURCE_LIST
     ./signal_processing/splitting_filter2.c
 )
 
-add_library(webrtc_common_audio SHARED ${COMMON_AUDIO_SOURCE_LIST})
+add_library(webrtc_common_audio STATIC ${COMMON_AUDIO_SOURCE_LIST})

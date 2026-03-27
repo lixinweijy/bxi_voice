@@ -19,7 +19,7 @@ add_subdirectory(third_party)
 
 aux_source_directory(./ SRC_LIST)
 
-add_library(${PROJECT_NAME} SHARED ${SRC_LIST})
+add_library(${PROJECT_NAME} STATIC ${SRC_LIST})
 target_link_libraries(${PROJECT_NAME} 
                     webrtc_audio_processing
                     webrtc_common_audio 

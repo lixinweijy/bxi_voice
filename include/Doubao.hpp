@@ -466,12 +466,13 @@ private:
     std::function<void(void)> interrup_speaker_fuc_;
     //等待的tts句子数，有时候用户自定义回复的时候，有可能已经有一个句子生成了，这时候要清空播放队列的同时等待下一个句子
     int sentence_wait_ = 0;
+    std::string hello_text_;
 
 public:
     DoubaoSession(boost::json::value &config_jv,
                   DoubaoSessionTTSCb tts_cb = nullptr,
                   DoubaoSessionCustomReply custom_reply = nullptr,
-                  DoubaoSessionResponseCb response_cb = nullptr);
+                  DoubaoSessionResponseCb response_cb = nullptr,std::string hello="");
     void run();
     void stop();
     std::string getUsage();
@@ -520,7 +521,7 @@ public:
     std::shared_ptr<DoubaoSession> sesson;
     explicit Doubao(std::string config_file, std::string session_file, bool save_result=false,
                     DoubaoCustomReply custom_reply_ = nullptr,
-                    DoubaoSessionResponseCb response_cb_ = nullptr);
+                    DoubaoSessionResponseCb response_cb_ = nullptr,std::string hello="");
     void Run();
     void Stop();
     ~Doubao();

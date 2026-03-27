@@ -116,7 +116,7 @@ if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/config")
 endif()
 install(CODE "execute_process(COMMAND ${CMAKE_COMMAND} -E make_directory \"\${CMAKE_INSTALL_PREFIX}/logs\")")
 install(CODE "execute_process(COMMAND ${CMAKE_COMMAND} -E make_directory \"\${CMAKE_INSTALL_PREFIX}/wavs\")")
-# ================= 测试程序 =================
+# # ================= 测试程序 =================
 add_subdirectory(tests/test_record)
 add_subdirectory(tests/test_aec)
 add_subdirectory(tests/test_doubao)

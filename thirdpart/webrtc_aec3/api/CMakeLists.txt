@@ -19,4 +19,4 @@ set(WEBRTC_API_SOURCE_LIST
     ./units/time_delta.cc
 )
 
-add_library(webrtc_api SHARED ${WEBRTC_API_SOURCE_LIST})
+add_library(webrtc_api STATIC ${WEBRTC_API_SOURCE_LIST})

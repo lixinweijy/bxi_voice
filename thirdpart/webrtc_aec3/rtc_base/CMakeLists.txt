@@ -26,4 +26,4 @@ set(RTC_BASE_SOURCE_LIST
     ./time_utils.cc
 )
 
-add_library(webrtc_base SHARED ${RTC_BASE_SOURCE_LIST})
+add_library(webrtc_base STATIC ${RTC_BASE_SOURCE_LIST})

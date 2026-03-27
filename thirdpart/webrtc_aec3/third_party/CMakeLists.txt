@@ -9,9 +9,9 @@ include_directories(./ ../
 set(PFFFT_SOURCE_LIST
     ./pffft/src/pffft.c
 )
-add_library(pffft SHARED ${PFFFT_SOURCE_LIST})
+add_library(pffft STATIC ${PFFFT_SOURCE_LIST})
 
 set(RNNOISE_SOURCE_LIST
     ./rnnoise/src/rnn_vad_weights.cc
 )
-add_library(rnnoise SHARED ${RNNOISE_SOURCE_LIST})
+add_library(rnnoise STATIC ${RNNOISE_SOURCE_LIST})

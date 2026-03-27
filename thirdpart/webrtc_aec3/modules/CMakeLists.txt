@@ -132,4 +132,4 @@ set(AUDIO_PROCESSING_SOURCE_LIST
     ./audio_processing/utility/pffft_wrapper.cc
 )
 
-add_library(webrtc_audio_processing SHARED ${AUDIO_PROCESSING_SOURCE_LIST})
+add_library(webrtc_audio_processing STATIC ${AUDIO_PROCESSING_SOURCE_LIST})

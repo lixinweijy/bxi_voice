@@ -115,7 +115,8 @@ int main(int argc, char **argv)
     boost::program_options::options_description desc("Allowed options");
     desc.add_options()
     ("help", "produce help message")
-    ("save","save result in wavs/");
+    ("save","save result in wavs/")
+    ("hello",boost::program_options::value<std::string>(),"say hello");
 
     boost::program_options::variables_map vm;
     boost::program_options::store(
@@ -129,6 +130,11 @@ int main(int argc, char **argv)
     bool save_result = false;
     if (vm.count("save")) {
         save_result = true;
+    }
+    std::string hello = "";
+    if(vm.count("hello")){
+        hello = vm["hello"].as<std::string>();
+        std::cout << "打招呼："<<hello<<std::endl;
     }
     //日志
     FLAGS_minloglevel = 0;
@@ -159,7 +165,7 @@ int main(int argc, char **argv)
     doubao = std::make_shared<konodoki::Doubao>("config/doubao.json",
                                                 "config/session.json",
                                                 save_result, custom_reply,
-                                                response_cb);
+                                                response_cb,hello);
     doubao->Run();
     return 0;
 }

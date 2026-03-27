@@ -31,13 +31,15 @@ namespace konodoki
 DoubaoSession::DoubaoSession(boost::json::value &config_jv,
                              DoubaoSessionTTSCb tts_cb,
                              DoubaoSessionCustomReply custom_reply,
-                             DoubaoSessionResponseCb response_cb)
+                             DoubaoSessionResponseCb response_cb,
+                             std::string hello)
     : ctx_(ssl::context::tlsv12_client)
     , ws_(ioc_, ctx_)
     , tts_cb_(tts_cb)
     , custom_reply_(custom_reply)
     , response_cb_(response_cb)
     , session_started_(false)
+    , hello_text_(hello)
 {
     try {
         boost::json::value ws_connect_config =
@@ -190,6 +192,9 @@ void DoubaoSession::HandlePacket(const DoubaoBinaryPacket &p)
             }
         } catch (const std::exception &e) {
             LOG(ERROR) << "异常: " << e.what() << std::endl;
+        }
+        if (!hello_text_.empty()) {
+            SayHello(hello_text_);
         }
         break;
     }
@@ -790,7 +795,7 @@ DoubaoBinaryPacket DoubaoSession::solvePacket(boost::beast::flat_buffer &data)
 //注意framesize只支持10ms，20ms，30ms。否则vad失效
 Doubao::Doubao(std::string config_file, std::string session_file,
                bool save_result, DoubaoCustomReply custom_reply_,
-               DoubaoSessionResponseCb response_cb_)
+               DoubaoSessionResponseCb response_cb_, std::string hello)
     : config_file_path(config_file)
     , session_file_path(session_file)
     , audio_device_(SampleRate, FrameSize, -1, true,
@@ -848,7 +853,8 @@ Doubao::Doubao(std::string config_file, std::string session_file,
             ResponseCb(modelresponse);
             if (response_cb_)
                 response_cb_(modelresponse);
-        });
+        },
+        hello);
     sesson->StartConnection();
     sesson->StartSession(session_json, [this]() { ClearSpeakerBuf(); });
     std::thread([this]() {

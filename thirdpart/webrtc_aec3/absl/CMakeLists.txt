@@ -16,4 +16,4 @@ set(ABSL_SOURCE_LIST
     ./strings/internal/memutil.cc
 )
 
-add_library(absl SHARED ${ABSL_SOURCE_LIST})
+add_library(absl STATIC ${ABSL_SOURCE_LIST})

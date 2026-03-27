@@ -29,4 +29,4 @@ ELSEIF(${CMAKE_SYSTEM_NAME} MATCHES "Linux")
 #     )
 ENDIF()
 
-add_library(webrtc_sw ${SYSTEM_WRAPPERS_SOURCE_LIST})
+add_library(webrtc_sw STATIC ${SYSTEM_WRAPPERS_SOURCE_LIST})
