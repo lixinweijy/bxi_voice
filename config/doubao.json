@@ -1,4 +1,5 @@
 {
+    "voice_provider": "doubao",
     "ws_connect_config": {
         "host": "openspeech.bytedance.com",
         "port": "443",

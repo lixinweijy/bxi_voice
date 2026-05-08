@@ -8,7 +8,7 @@
  * @
  * @Copyright (c) 2026 by konodoki, All Rights Reserved.
  */
-#include "Doubao.hpp"
+#include "audio_resample.hpp"
 #include <iostream>
 #include <vector>
 #include <chrono>

@@ -79,12 +79,10 @@ void response_cb(const std::string &modelresponse)
 }
 /***
  * @description: 可以根据用户说的话自定义回复
- * @param {string} &userquery 去掉标点的所有内容
- * @param {shared_ptr<konodoki::DoubaoSession>} session
- * @return {*} 是否拦截模型自身的输出内容
+ * @param session 语音后端抽象接口，与厂商无关
  */
 bool custom_reply(const std::string &userquery,
-                  std::shared_ptr<konodoki::DoubaoSession> session)
+                  std::shared_ptr<konodoki::IVoiceDialogSession> session)
 {
     if (reply_map.find(userquery) != reply_map.end()) {
         std::cout << "[找到自定义回复]" << std::endl;
@@ -92,7 +90,7 @@ bool custom_reply(const std::string &userquery,
         for (int i = 0; i < replys.size(); i++) {
             bool start = (i == 0);
             bool end = (i == (replys.size() - 1));
-            session->ChatTTSText(start, end, replys[i]);
+            session->push_tts_text(start, end, replys[i]);
         }
         return true;
     }
@@ -105,8 +103,8 @@ void signal_handler(int signal)
     if (signal == SIGINT) {
         doubao->Stop();
         std::cout << "程序结束!" << std::endl;
-        LOG(INFO) << doubao->sesson->getUsage();
-        std::cout << doubao->sesson->getUsage() << std::endl;
+        LOG(INFO) << doubao->sesson->usage_report();
+        std::cout << doubao->sesson->usage_report() << std::endl;
     }
 }
 int main(int argc, char **argv)

@@ -1,6 +1,6 @@
 {
     "tts": {
-        "speaker": "ICL_zh_male_chengshuzongcai_tob",
+        "speaker": "ICL_zh_male_cixingnansang_tob",
         "audio_config": {
             "channel": 1,
             "format": "pcm_s16le",
