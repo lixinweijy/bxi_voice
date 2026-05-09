@@ -1,4 +1,3 @@
-.cache/
 build/
 logs/*
 wavs/*
@@ -9,3 +8,4 @@ PerformanceTesting/*
 !PerformanceTesting/record.sh
 !PerformanceTesting/generate.sh
 *.tar.gz
+.*/
