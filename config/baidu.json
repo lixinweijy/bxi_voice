@@ -1,0 +1,27 @@
+{
+    "voice_provider": "baidu",
+    "baidu": {
+        "host": "aip.baidubce.com",
+        "port": "443",
+        "target": "/ws/2.0/speech/v1/realtime",
+        "model": "audio-realtime-far",
+        "api_key": ""
+    },
+    "session": {
+        "tts": {
+            "audio_config": {
+                "sample_rate": 24000
+            }
+        },
+        "baidu_session": {
+            "input_audio_format": "pcm16",
+            "output_audio_format": "pcm16",
+            "turn_detection": {
+                "type": "server_vad"
+            },
+            "input_audio_transcription": {
+                "model": "default"
+            }
+        }
+    }
+}

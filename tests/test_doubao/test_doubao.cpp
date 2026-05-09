@@ -22,8 +22,7 @@ int main(int argc,char **argv){
     using namespace std::chrono_literals;
     nglog::EnableLogCleaner(24h * 3);
     nglog::InitializeLogging(argv[0]);
-    konodoki::VoiceDialog voice_dialog("config/doubao.json",
-                                       "config/session.json");
+    konodoki::VoiceDialog voice_dialog("config/doubao.json");
     voice_dialog.Run();
     return 0;
 }

@@ -67,8 +67,15 @@ public:
     /** 当前语音对话后端。 */
     std::shared_ptr<IVoiceDialogSession> session;
 
+    explicit VoiceDialog(std::string config_file, VoiceDialogOptions options);
+
     explicit VoiceDialog(std::string config_file, std::string session_file,
                          VoiceDialogOptions options);
+
+    VoiceDialog(std::string config_file, bool save_result = false,
+                VoiceDialogCustomReply custom_reply = nullptr,
+                VoiceDialogResponseCallback response_cb = nullptr,
+                std::string hello = "");
 
     VoiceDialog(std::string config_file, std::string session_file,
                 bool save_result = false,

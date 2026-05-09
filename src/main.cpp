@@ -114,7 +114,12 @@ int main(int argc, char **argv)
     desc.add_options()
     ("help", "produce help message")
     ("save","save result in wavs/")
-    ("hello",boost::program_options::value<std::string>(),"say hello");
+    ("hello",boost::program_options::value<std::string>(),"say hello")
+    ("config", boost::program_options::value<std::string>()
+                   ->default_value("config/doubao.json"),
+     "voice dialog config")
+    ("session", boost::program_options::value<std::string>(),
+     "legacy session config override");
 
     boost::program_options::variables_map vm;
     boost::program_options::store(
@@ -134,6 +139,7 @@ int main(int argc, char **argv)
         hello = vm["hello"].as<std::string>();
         std::cout << "打招呼："<<hello<<std::endl;
     }
+    std::string config_file = vm["config"].as<std::string>();
     //日志
     FLAGS_minloglevel = 0;
     FLAGS_stderrthreshold = 2;
@@ -160,9 +166,14 @@ int main(int argc, char **argv)
     }
     //主程序
     std::signal(SIGINT, signal_handler);
-    voice_dialog = std::make_shared<konodoki::VoiceDialog>(
-        "config/doubao.json", "config/session.json", save_result, custom_reply,
-        response_cb, hello);
+    if (vm.count("session")) {
+        voice_dialog = std::make_shared<konodoki::VoiceDialog>(
+            config_file, vm["session"].as<std::string>(), save_result,
+            custom_reply, response_cb, hello);
+    } else {
+        voice_dialog = std::make_shared<konodoki::VoiceDialog>(
+            config_file, save_result, custom_reply, response_cb, hello);
+    }
     voice_dialog->Run();
     return 0;
 }
