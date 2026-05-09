@@ -1,6 +1,7 @@
 #include "voice_dialog/IVoiceDialogSessionFactory.hpp"
 #include "voice_dialog/backends/baidu/baidu_voice_backend.hpp"
 #include "voice_dialog/backends/doubao/doubao_voice_backend.hpp"
+#include "voice_dialog/backends/xiaozhi/xiaozhi_voice_backend.hpp"
 
 namespace konodoki::voice_dialog
 {
@@ -11,6 +12,7 @@ void register_builtin_voice_backends()
 {
     register_doubao_voice_backend();
     register_baidu_voice_backend();
+    register_xiaozhi_voice_backend();
 }
 
 void ensure_builtin_voice_backends_registered()

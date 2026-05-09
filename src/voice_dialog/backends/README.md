@@ -424,3 +424,16 @@ private:
 - provider 私有 packet、event、callback 类型放在自己的 backend 目录里。
 - 如果一个服务商不支持某个可选操作，可以空实现，但要确保不会破坏公共流程。
 - 如果新服务商需要公共接口表达不了的能力，先认真扩展 `IVoiceDialogSession`，不要临时把 provider 类型泄漏到应用层。
+
+## 小智后端注意事项
+
+`xiaozhi.docx` 里的 WebSocket 协议要求：
+
+- 客户端连接时携带 `Authorization`、`Protocol-Version`、`Device-Id`、`Client-Id` headers。
+- 连接后发送 `hello` JSON。
+- 开始语音交互时发送 `listen start` JSON。
+- 结束监听时发送 `listen stop` JSON。
+- 中止当前回复时发送 `abort` JSON。
+- 上行麦克风音频和下行 TTS 音频都是 OPUS 二进制帧。
+
+当前公共层传给后端的是 16 kHz mono int16 PCM，公共播放层也期望收到 int16 PCM。项目里还没有 OPUS 编解码器，所以小智后端目前不会把 PCM 伪装成 OPUS 发送，也不会把服务端 OPUS 直接塞给播放层；相关路径会打印日志并忽略音频帧。要让小智后端完整可用，需要在后端内部接入 OPUS 编码和解码，把公共层 PCM 与小智协议 OPUS 做双向转换。

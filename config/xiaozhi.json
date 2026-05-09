@@ -1,0 +1,29 @@
+{
+    "voice_provider": "xiaozhi",
+    "xiaozhi": {
+        "ota_host": "http://192.168.88.131:8002/xiaozhi/ota/",
+        "client_id": "web_test_client",
+        "protocol_version": "1"
+    },
+    "session": {
+        "tts": {
+            "audio_config": {
+                "sample_rate": 24000
+            }
+        },
+        "xiaozhi_session": {
+            "version": 1,
+            "transport": "websocket",
+            "listen_mode": "auto",
+            "features": {
+                "mcp": true
+            },
+            "audio_params": {
+                "format": "opus",
+                "sample_rate": 16000,
+                "channels": 1,
+                "frame_duration": 60
+            }
+        }
+    }
+}

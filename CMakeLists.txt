@@ -54,6 +54,7 @@ add_definitions(-DRTC_DISABLE_LOGGING)
 find_package(OpenMP REQUIRED)
 find_package(PkgConfig REQUIRED)
 pkg_check_modules(SNDFILE REQUIRED sndfile)
+pkg_check_modules(OPUS REQUIRED opus)
 find_package(OpenSSL REQUIRED)
 
 # 添加子项目
@@ -66,6 +67,7 @@ include_directories(
     thirdpart/webrtc_vad/include
     thirdpart/webrtc_aec3
     ${SNDFILE_INCLUDE_DIRS}
+    ${OPUS_INCLUDE_DIRS}
 )
 
 # ================= 编译业务库 core_lib =================
@@ -88,6 +90,7 @@ target_link_libraries(core_lib PUBLIC
     portaudio 
     OpenMP::OpenMP_CXX 
     ${SNDFILE_LIBRARIES}
+    ${OPUS_LIBRARIES}
 )
 
 # 设置 core_lib 的 RPATH 为当前目录，方便它找旁边的 webrtc 等库
