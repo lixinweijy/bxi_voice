@@ -30,3 +30,4 @@ ELSEIF(${CMAKE_SYSTEM_NAME} MATCHES "Linux")
 ENDIF()
 
 add_library(webrtc_sw STATIC ${SYSTEM_WRAPPERS_SOURCE_LIST})
+target_link_libraries(webrtc_sw PUBLIC webrtc_base)

@@ -11,7 +11,7 @@
 #include "boost/json/fwd.hpp"
 #include "boost/json/parse.hpp"
 #include "iostream"
-#include "Doubao.hpp"
+#include "voice_dialog/VoiceDialog.hpp"
 #include "portaudio.h"
 #include <memory>
 #include <string>
@@ -96,15 +96,15 @@ bool custom_reply(const std::string &userquery,
     }
     return false;
 }
-std::shared_ptr<konodoki::Doubao> doubao;
+std::shared_ptr<konodoki::VoiceDialog> voice_dialog;
 std::string reply_file = "config/custom_reply.json";
 void signal_handler(int signal)
 {
     if (signal == SIGINT) {
-        doubao->Stop();
+        voice_dialog->Stop();
         std::cout << "程序结束!" << std::endl;
-        LOG(INFO) << doubao->sesson->usage_report();
-        std::cout << doubao->sesson->usage_report() << std::endl;
+        LOG(INFO) << voice_dialog->session->usage_report();
+        std::cout << voice_dialog->session->usage_report() << std::endl;
     }
 }
 int main(int argc, char **argv)
@@ -160,10 +160,9 @@ int main(int argc, char **argv)
     }
     //主程序
     std::signal(SIGINT, signal_handler);
-    doubao = std::make_shared<konodoki::Doubao>("config/doubao.json",
-                                                "config/session.json",
-                                                save_result, custom_reply,
-                                                response_cb,hello);
-    doubao->Run();
+    voice_dialog = std::make_shared<konodoki::VoiceDialog>(
+        "config/doubao.json", "config/session.json", save_result, custom_reply,
+        response_cb, hello);
+    voice_dialog->Run();
     return 0;
 }

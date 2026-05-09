@@ -9,7 +9,7 @@
  * @Copyright (c) 2026 by konodoki, All Rights Reserved. 
  */
 #include "iostream"
-#include "Doubao.hpp"
+#include "voice_dialog/VoiceDialog.hpp"
 #include "portaudio.h"
 #include <unistd.h>
 int main(int argc,char **argv){
@@ -22,7 +22,8 @@ int main(int argc,char **argv){
     using namespace std::chrono_literals;
     nglog::EnableLogCleaner(24h * 3);
     nglog::InitializeLogging(argv[0]);
-    konodoki::Doubao doubao("config/doubao.json","config/session.json");
-    doubao.Run();
+    konodoki::VoiceDialog voice_dialog("config/doubao.json",
+                                       "config/session.json");
+    voice_dialog.Run();
     return 0;
 }

@@ -1,9 +1,10 @@
-#include "Doubao.hpp"
+#include "voice_dialog/VoiceDialog.hpp"
 
 #include "audio_resample.hpp"
-#include "voice_dialog/IVoiceDialogSessionFactory.hpp"
 #include "boost/json/serialize.hpp"
+#include "voice_dialog/IVoiceDialogSessionFactory.hpp"
 #include <cstdint>
+#include <cstring>
 #include <fstream>
 #include <iostream>
 #include <memory>
@@ -14,23 +15,26 @@
 #include <utility>
 #include <vector>
 
-namespace konodoki
+namespace konodoki::voice_dialog
 {
 
 #define SampleRate 16000
 #define FrameSize 320
 
-Doubao::Doubao(std::string config_file, std::string session_file,
-               bool save_result, DoubaoCustomReply custom_reply,
-               DoubaoSessionResponseCb response_cb, std::string hello)
-    : Doubao(std::move(config_file), std::move(session_file),
-             DoubaoOptions(save_result, std::move(custom_reply),
-                           std::move(response_cb), std::move(hello)))
+VoiceDialog::VoiceDialog(std::string config_file, std::string session_file,
+                         bool save_result,
+                         VoiceDialogCustomReply custom_reply,
+                         VoiceDialogResponseCallback response_cb,
+                         std::string hello)
+    : VoiceDialog(std::move(config_file), std::move(session_file),
+                  VoiceDialogOptions(save_result, std::move(custom_reply),
+                                     std::move(response_cb),
+                                     std::move(hello)))
 {
 }
 
-Doubao::Doubao(std::string config_file, std::string session_file,
-               DoubaoOptions options)
+VoiceDialog::VoiceDialog(std::string config_file, std::string session_file,
+                         VoiceDialogOptions options)
     : config_file_path(std::move(config_file))
     , session_file_path(std::move(session_file))
     , audio_device_(SampleRate, FrameSize, -1, true,
@@ -58,8 +62,7 @@ Doubao::Doubao(std::string config_file, std::string session_file,
         }
     }
 
-    auto *factory =
-        VoiceDialogBackendRegistry::instance().find(backend_id);
+    auto *factory = VoiceDialogBackendRegistry::instance().find(backend_id);
     if (!factory) {
         LOG(ERROR) << "未注册的 voice_provider: " << backend_id
                    << "（请在 VoiceDialogBackendRegistry 注册对应工厂）";
@@ -94,9 +97,9 @@ Doubao::Doubao(std::string config_file, std::string session_file,
             const std::string &user_query) {
             bool has_custom_reply = Custom_Reply(user_query);
             if (cr)
-                has_custom_reply |= cr(user_query, sesson);
+                has_custom_reply |= cr(user_query, session);
             if (has_custom_reply) {
-                sesson->notify_drop_current_tts_sentence();
+                session->notify_drop_current_tts_sentence();
                 ClearSpeakerBuf();
             }
         };
@@ -109,10 +112,10 @@ Doubao::Doubao(std::string config_file, std::string session_file,
         };
     vopts.hello_text = std::move(options.hello);
 
-    sesson = factory->create(config_json, std::move(vopts));
-    sesson->begin_backend_connection();
-    sesson->begin_conversation(session_json,
-                               [this]() { ClearSpeakerBuf(); });
+    session = factory->create(config_json, std::move(vopts));
+    session->begin_backend_connection();
+    session->begin_conversation(session_json,
+                                [this]() { ClearSpeakerBuf(); });
     std::thread([this]() {
         while (true) {
             std::vector<AudioDeviceFrameType> buffer;
@@ -128,17 +131,18 @@ Doubao::Doubao(std::string config_file, std::string session_file,
     }).detach();
 }
 
-bool Doubao::Custom_Reply(const std::string &userquery)
+bool VoiceDialog::Custom_Reply(const std::string &userquery)
 {
+    (void)userquery;
     return false;
 }
 
-void Doubao::ResponseCb(const std::string &modelresponse)
+void VoiceDialog::ResponseCb(const std::string &modelresponse)
 {
     (void)modelresponse;
 }
 
-void Doubao::Tts_Callback(std::vector<uint8_t> &ttsdata)
+void VoiceDialog::Tts_Callback(std::vector<uint8_t> &ttsdata)
 {
     std::vector<uint8_t> tts_16k = downsample(sample_conver_rate, ttsdata);
     std::vector<AudioDeviceFrameType> buffer;
@@ -151,12 +155,12 @@ void Doubao::Tts_Callback(std::vector<uint8_t> &ttsdata)
     queue_cv_.notify_one();
 }
 
-void Doubao::Micro_upload(bool isSpeech, AudioDeviceFrameType *micro,
-                          size_t frameSize)
+void VoiceDialog::Micro_upload(bool isSpeech, AudioDeviceFrameType *micro,
+                               size_t frameSize)
 {
     static const int delayframes = 50;
     static int not_speech_cnt = 0;
-    if (sesson == nullptr)
+    if (session == nullptr)
         return;
     if (isSpeech) {
         if (not_speech_cnt > 0)
@@ -169,11 +173,11 @@ void Doubao::Micro_upload(bool isSpeech, AudioDeviceFrameType *micro,
         if (save_result) {
             sf_write_short(output_sndfile, micro, frameSize);
         }
-        sesson->send_microphone_frame(micro, frameSize);
+        session->send_microphone_frame(micro, frameSize);
     }
 }
 
-void Doubao::ClearSpeakerBuf()
+void VoiceDialog::ClearSpeakerBuf()
 {
     {
         std::lock_guard<std::mutex> lock(queue_mtx_);
@@ -182,24 +186,24 @@ void Doubao::ClearSpeakerBuf()
     }
 }
 
-void Doubao::Run()
+void VoiceDialog::Run()
 {
-    sesson->run();
+    session->run();
 }
 
-void Doubao::Stop()
+void VoiceDialog::Stop()
 {
-    sesson->end_conversation();
-    sesson->end_backend_connection();
-    sesson->stop();
+    session->end_conversation();
+    session->end_backend_connection();
+    session->stop();
 }
 
-Doubao::~Doubao()
+VoiceDialog::~VoiceDialog()
 {
-    if (!sesson)
+    if (!session)
         return;
-    sesson->end_conversation();
-    sesson->end_backend_connection();
+    session->end_conversation();
+    session->end_backend_connection();
 }
 
-} // namespace konodoki
+} // namespace konodoki::voice_dialog

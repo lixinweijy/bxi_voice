@@ -1,6 +1,6 @@
-#include "voice_dialog/backends/doubao_voice_backend.hpp"
+#include "voice_dialog/backends/doubao/doubao_voice_backend.hpp"
 
-#include "DoubaoSession.hpp"
+#include "voice_dialog/backends/doubao/DoubaoSession.hpp"
 
 namespace konodoki::voice_dialog
 {
@@ -28,16 +28,5 @@ void register_doubao_voice_backend()
     VoiceDialogBackendRegistry::instance().register_backend(
         std::make_unique<DoubaoVoiceDialogFactory>());
 }
-
-namespace
-{
-struct DoubaoBackendAutoRegister {
-    DoubaoBackendAutoRegister()
-    {
-        register_doubao_voice_backend();
-    }
-};
-DoubaoBackendAutoRegister g_register_doubao;
-} // namespace
 
 } // namespace konodoki::voice_dialog

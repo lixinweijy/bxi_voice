@@ -1,4 +1,4 @@
-#include "doubao_protocol.hpp"
+#include "voice_dialog/backends/doubao/doubao_protocol.hpp"
 
 #include <boost/asio/buffer.hpp>
 

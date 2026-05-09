@@ -1,4 +1,4 @@
-#include "doubao_event_processor.hpp"
+#include "voice_dialog/backends/doubao/doubao_event_processor.hpp"
 
 #include "boost/json/serialize.hpp"
 #include <boost/uuid/uuid_generators.hpp>

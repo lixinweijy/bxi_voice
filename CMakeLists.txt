@@ -8,10 +8,45 @@ set(CMAKE_CXX_EXTENSIONS OFF)
 set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 set(CMAKE_POSITION_INDEPENDENT_CODE ON)
 
-# 核心：部署相关的 RPATH 设置
+# 默认把随源码带进来的第三方库编成静态库，减少安装包里的运行时依赖。
+set(BUILD_SHARED_LIBS OFF CACHE BOOL "Build third-party libraries as static libraries" FORCE)
+set(PA_BUILD_SHARED_LIBS OFF CACHE BOOL "Build PortAudio as a static library" FORCE)
+set(PA_BUILD_TESTS OFF CACHE BOOL "Disable PortAudio tests" FORCE)
+set(PA_BUILD_EXAMPLES OFF CACHE BOOL "Disable PortAudio examples" FORCE)
+set(PA_USE_JACK OFF CACHE BOOL "Disable optional PortAudio JACK backend" FORCE)
+set(PA_USE_PULSEAUDIO OFF CACHE BOOL "Disable optional PortAudio PulseAudio backend" FORCE)
+set(PA_USE_SNDIO OFF CACHE BOOL "Disable optional PortAudio sndio backend" FORCE)
+set(PA_USE_OSS OFF CACHE BOOL "Disable optional PortAudio OSS backend" FORCE)
+set(BUILD_EXAMPLES OFF CACHE BOOL "Disable bundled third-party examples" FORCE)
+set(WITH_GFLAGS OFF CACHE BOOL "Disable optional ng-log gflags dependency" FORCE)
+set(WITH_GTEST OFF CACHE BOOL "Disable ng-log tests" FORCE)
+set(WITH_GMOCK OFF CACHE BOOL "Disable ng-log mock tests" FORCE)
+set(WITH_UNWIND none CACHE STRING "Disable optional ng-log unwind dependency" FORCE)
+set(BUILD_TESTING OFF CACHE BOOL "Disable bundled third-party tests" FORCE)
+set(BOOST_INCLUDE_LIBRARIES
+    json
+    system
+    beast
+    uuid
+    circular_buffer
+    program_options
+    CACHE STRING "Only build Boost libraries used by this project" FORCE)
+set(BOOST_SKIP_INSTALL_RULES ON CACHE BOOL "Do not install Boost development files" FORCE)
+
+# 核心：部署相关的 RPATH 设置。安装目录可整体移动，程序只从自身旁边的 lib 找库。
 set(CMAKE_SKIP_BUILD_RPATH FALSE)
 set(CMAKE_BUILD_WITH_INSTALL_RPATH FALSE) 
-set(CMAKE_INSTALL_RPATH_USE_LINK_PATH TRUE)
+set(CMAKE_INSTALL_RPATH_USE_LINK_PATH FALSE)
+if(APPLE)
+    set(AWSOME_EXE_INSTALL_RPATH "@loader_path/../lib")
+    set(AWSOME_LIB_INSTALL_RPATH "@loader_path")
+elseif(UNIX)
+    set(AWSOME_EXE_INSTALL_RPATH "$ORIGIN/../lib")
+    set(AWSOME_LIB_INSTALL_RPATH "$ORIGIN")
+else()
+    set(AWSOME_EXE_INSTALL_RPATH "")
+    set(AWSOME_LIB_INSTALL_RPATH "")
+endif()
 
 add_definitions(-DRTC_DISABLE_LOGGING)
 
@@ -37,7 +72,7 @@ include_directories(
 file(GLOB_RECURSE CORE_SOURCES CONFIGURE_DEPENDS "src/*.cpp")
 list(REMOVE_ITEM CORE_SOURCES "${CMAKE_CURRENT_SOURCE_DIR}/src/main.cpp")
 
-add_library(core_lib SHARED ${CORE_SOURCES})
+add_library(core_lib STATIC ${CORE_SOURCES})
 target_include_directories(core_lib PUBLIC "include")
 target_link_libraries(core_lib PUBLIC 
     ng-log::ng-log 
@@ -56,68 +91,113 @@ target_link_libraries(core_lib PUBLIC
 )
 
 # 设置 core_lib 的 RPATH 为当前目录，方便它找旁边的 webrtc 等库
-set_target_properties(core_lib PROPERTIES INSTALL_RPATH "$ORIGIN")
+set_target_properties(core_lib PROPERTIES INSTALL_RPATH "${AWSOME_LIB_INSTALL_RPATH}")
 target_compile_options(core_lib PRIVATE -O3 -msse4.1)
+
 # ================= 编译主程序 =================
 add_executable(awsome_doubao2 src/main.cpp)
 target_link_libraries(awsome_doubao2 PRIVATE core_lib)
 # 设置主程序的 RPATH 去上一级 lib 找库
-set_target_properties(awsome_doubao2 PROPERTIES INSTALL_RPATH "$ORIGIN/../lib")
+set_target_properties(awsome_doubao2 PROPERTIES INSTALL_RPATH "${AWSOME_EXE_INSTALL_RPATH}")
 
-# ================= 递归安装依赖 (关键步骤) =================
-
-# 1. 定义需要打入包内的所有第三方库 Target
-set(DEPLOY_TARGETS 
-    awsome_doubao2 
-    core_lib 
-    webrtc_aec3 
-    webrtc_audio_processing 
-    webrtc_common_audio 
-    webrtc_api 
-    webrtc_base 
-    webrtc_sw 
-    pffft 
-    rnnoise
-    portaudio
-    boost_json
-    boost_system
-    boost_beast 
-    boost_uuid 
-    boost_circular_buffer 
-    boost_program_options 
-)
-
-# 2. 批量设置这些库的 RPATH 并执行安装
-foreach(tgt ${DEPLOY_TARGETS})
-    if(TARGET ${tgt})
-        # 统一设置 INSTALL_RPATH，如果是 exe 则特殊处理
-        if(${tgt} STREQUAL "awsome_doubao2")
-            set_target_properties(${tgt} PROPERTIES INSTALL_RPATH "$ORIGIN/../lib")
-            install(TARGETS ${tgt} RUNTIME DESTINATION bin)
-        else()
-            set_target_properties(${tgt} PROPERTIES INSTALL_RPATH "$ORIGIN")
-            install(TARGETS ${tgt} LIBRARY DESTINATION lib ARCHIVE DESTINATION lib)
-        endif()
-    endif()
-endforeach()
-
-# 这样别人机器上没装这些开发库也能跑
-# find_library(SNDFILE_ABS_PATH NAMES ${SNDFILE_LIBRARIES} HINTS ${SNDFILE_LIBRARY_DIRS})
-# if(SNDFILE_ABS_PATH)
-#     install(FILES ${SNDFILE_ABS_PATH} DESTINATION lib)
-#     message(STATUS "Found sndfile at: ${SNDFILE_ABS_PATH}")
-# else()
-#     message(WARNING "Could not find absolute path for sndfile, installation might fail")
-# endif()
-# install(FILES ${OPENSSL_SSL_LIBRARY} ${OPENSSL_CRYPTO_LIBRARY} DESTINATION lib)
-
-if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/config")
-    install(DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/config/" DESTINATION config)
-endif()
-install(CODE "execute_process(COMMAND ${CMAKE_COMMAND} -E make_directory \"\${CMAKE_INSTALL_PREFIX}/logs\")")
-install(CODE "execute_process(COMMAND ${CMAKE_COMMAND} -E make_directory \"\${CMAKE_INSTALL_PREFIX}/wavs\")")
 # # ================= 测试程序 =================
 add_subdirectory(tests/test_record)
 add_subdirectory(tests/test_aec)
 add_subdirectory(tests/test_doubao)
 add_subdirectory(tests/test_downsample)
+
+# ================= 递归安装依赖 (关键步骤) =================
+
+set(AWSOME_RUNTIME_TARGETS
+    awsome_doubao2
+    test_record
+    test_aec
+    test_doubao
+    test_downsample
+)
+
+# 安装可执行程序。依赖库由下面的 GET_RUNTIME_DEPENDENCIES 在安装期自动收集。
+foreach(tgt ${AWSOME_RUNTIME_TARGETS})
+    if(TARGET ${tgt})
+        set_target_properties(${tgt} PROPERTIES INSTALL_RPATH "${AWSOME_EXE_INSTALL_RPATH}")
+        if(UNIX AND NOT APPLE)
+            target_link_options(${tgt} PRIVATE "LINKER:--disable-new-dtags")
+        endif()
+        install(TARGETS ${tgt} RUNTIME DESTINATION bin)
+    endif()
+endforeach()
+
+install(CODE [[
+    set(_awsome_runtime_executables
+        "$<TARGET_FILE:awsome_doubao2>"
+        "$<TARGET_FILE:test_record>"
+        "$<TARGET_FILE:test_aec>"
+        "$<TARGET_FILE:test_doubao>"
+        "$<TARGET_FILE:test_downsample>")
+
+    if(WIN32)
+        set(_awsome_pre_exclude
+            "api-ms-.*"
+            "ext-ms-.*")
+        set(_awsome_post_exclude
+            ".*[Ww][Ii][Nn][Dd][Oo][Ww][Ss][/\\\\][Ss][Yy][Ss][Tt][Ee][Mm]32[/\\\\].*")
+    elseif(APPLE)
+        set(_awsome_pre_exclude)
+        set(_awsome_post_exclude
+            "^/System/Library/.*"
+            "^/usr/lib/.*")
+    else()
+        set(_awsome_pre_exclude
+            "linux-vdso\\.so.*"
+            "ld-linux.*")
+        set(_awsome_post_exclude
+            "^/lib.*/ld-linux.*"
+            "^/lib.*/libc\\.so.*"
+            "^/lib.*/libm\\.so.*"
+            "^/lib.*/libdl\\.so.*"
+            "^/lib.*/libpthread\\.so.*"
+            "^/lib.*/librt\\.so.*"
+            "^/lib.*/libresolv\\.so.*"
+            "^/usr/lib.*/ld-linux.*"
+            "^/usr/lib.*/libc\\.so.*"
+            "^/usr/lib.*/libm\\.so.*"
+            "^/usr/lib.*/libdl\\.so.*"
+            "^/usr/lib.*/libpthread\\.so.*"
+            "^/usr/lib.*/librt\\.so.*"
+            "^/usr/lib.*/libresolv\\.so.*")
+    endif()
+
+    file(GET_RUNTIME_DEPENDENCIES
+        EXECUTABLES ${_awsome_runtime_executables}
+        RESOLVED_DEPENDENCIES_VAR _awsome_resolved_deps
+        UNRESOLVED_DEPENDENCIES_VAR _awsome_unresolved_deps
+        PRE_EXCLUDE_REGEXES ${_awsome_pre_exclude}
+        POST_EXCLUDE_REGEXES ${_awsome_post_exclude})
+
+    file(MAKE_DIRECTORY "${CMAKE_INSTALL_PREFIX}/lib")
+    foreach(_awsome_dep IN LISTS _awsome_resolved_deps)
+        get_filename_component(_awsome_dep_name "${_awsome_dep}" NAME)
+        if(NOT EXISTS "${CMAKE_INSTALL_PREFIX}/lib/${_awsome_dep_name}")
+            file(INSTALL
+                DESTINATION "${CMAKE_INSTALL_PREFIX}/lib"
+                TYPE SHARED_LIBRARY
+                FOLLOW_SYMLINK_CHAIN
+                FILES "${_awsome_dep}")
+        endif()
+    endforeach()
+
+    if(_awsome_unresolved_deps)
+        list(JOIN _awsome_unresolved_deps ", " _awsome_unresolved_text)
+        message(WARNING "Unresolved runtime dependencies: ${_awsome_unresolved_text}")
+    endif()
+]])
+
+if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/config")
+    install(DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/config/" DESTINATION config)
+endif()
+if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/wavs")
+    install(DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/wavs/" DESTINATION wavs)
+else()
+    install(CODE "file(MAKE_DIRECTORY \"\${CMAKE_INSTALL_PREFIX}/wavs\")")
+endif()
+install(CODE "file(MAKE_DIRECTORY \"\${CMAKE_INSTALL_PREFIX}/logs\")")

@@ -39,6 +39,7 @@
 #include <condition_variable>
 #include <cstddef>
 #include <cstdint>
+#include <cstdlib>
 #include <functional>
 #include <memory>
 #include <mutex>
@@ -58,7 +59,92 @@ public:
     {
         std::lock_guard<std::mutex> lock(mutex_);
         if (count_ == 0) {
-            Pa_Initialize();
+            PaError err = Pa_Initialize();
+            if (err != paNoError) {
+                fprintf(stderr, "PortAudio 初始化失败: %s\n",
+                        Pa_GetErrorText(err));
+                exit(-1);
+            }
+            int numDevices = Pa_GetDeviceCount();
+            if (numDevices < 0) {
+                fprintf(stderr, "获取设备数量错误: %s\n",
+                        Pa_GetErrorText(numDevices));
+                Pa_Terminate();
+                exit(-1);
+            }
+
+            if (numDevices == 0) {
+                printf("未找到任何音频设备。\n");
+            } else {
+                printf("找到 %d 个音频设备:\n\n", numDevices);
+            }
+
+            // 2. 循环遍历所有设备，获取并打印其信息
+            for (int i = 0; i < numDevices; ++i) {
+                const PaDeviceInfo *deviceInfo = Pa_GetDeviceInfo(i);
+                if (deviceInfo == NULL) {
+                    continue; // 跳过无效的设备信息
+                }
+
+                // 根据最大输入/输出通道数来判断设备类型
+                const char *type = "未知";
+                if (deviceInfo->maxInputChannels > 0 &&
+                    deviceInfo->maxOutputChannels > 0) {
+                    type = "麦克风 + 扬声器 (全双工)";
+                } else if (deviceInfo->maxInputChannels > 0) {
+                    type = "麦克风 (仅输入)";
+                } else if (deviceInfo->maxOutputChannels > 0) {
+                    type = "扬声器/耳机 (仅输出)";
+                }
+
+                // 打印设备的详细信息
+                printf("设备 #%d: [%s]\n", i, type);
+                printf("  名称: %s\n", deviceInfo->name);
+                printf("  最大输入通道数: %d\n", deviceInfo->maxInputChannels);
+                printf("  最大输出通道数: %d\n", deviceInfo->maxOutputChannels);
+                printf("  默认采样率: %.0f Hz\n\n",
+                       deviceInfo->defaultSampleRate);
+            }
+
+            // 1. 获取默认输入设备（麦克风）的ID
+            PaDeviceIndex defaultInputDeviceId = Pa_GetDefaultInputDevice();
+            // 2. 获取默认输出设备（扬声器）的ID
+            PaDeviceIndex defaultOutputDeviceId = Pa_GetDefaultOutputDevice();
+
+            // 3. 根据ID获取并打印详细信息
+            printf("=== 默认麦克风 (输入设备) ===\n");
+            if (defaultInputDeviceId == paNoDevice) {
+                printf("错误：系统未找到可用的默认输入设备。\n");
+            } else {
+                const PaDeviceInfo *inputDeviceInfo =
+                    Pa_GetDeviceInfo(defaultInputDeviceId);
+                printf("设备 ID: %d\n", defaultInputDeviceId);
+                printf("设备名称: %s\n", inputDeviceInfo->name);
+                printf("最大输入通道数: %d\n",
+                       inputDeviceInfo->maxInputChannels);
+                printf("默认采样率: %.0f Hz\n",
+                       inputDeviceInfo->defaultSampleRate);
+                // 对于输入设备，我们关心的是默认的低延迟输入延迟
+                printf("默认低输入延迟: %.3f 秒\n",
+                       inputDeviceInfo->defaultLowInputLatency);
+            }
+
+            printf("\n=== 默认扬声器 (输出设备) ===\n");
+            if (defaultOutputDeviceId == paNoDevice) {
+                printf("错误：系统未找到可用的默认输出设备。\n");
+            } else {
+                const PaDeviceInfo *outputDeviceInfo =
+                    Pa_GetDeviceInfo(defaultOutputDeviceId);
+                printf("设备 ID: %d\n", defaultOutputDeviceId);
+                printf("设备名称: %s\n", outputDeviceInfo->name);
+                printf("最大输出通道数: %d\n",
+                       outputDeviceInfo->maxOutputChannels);
+                printf("默认采样率: %.0f Hz\n",
+                       outputDeviceInfo->defaultSampleRate);
+                // 对于输出设备，我们关心的是默认的低延迟输出延迟
+                printf("默认低输出延迟: %.3f 秒\n",
+                       outputDeviceInfo->defaultLowOutputLatency);
+            }
         }
         ++count_;
     }
@@ -114,8 +200,10 @@ private:
     std::shared_ptr<AudioDeviceFrameType[]>
         _speaker_ref_buf; //这个缓冲区用于存储一秒内播放的所有声音，供回声消除参考
     //回声消除线程池
-    boost::asio::thread_pool thread_pool_{4};
-    boost::asio::strand<boost::asio::thread_pool::executor_type> strand_{boost::asio::make_strand(thread_pool_)};
+    boost::asio::thread_pool thread_pool_{ 4 };
+    boost::asio::strand<boost::asio::thread_pool::executor_type> strand_{
+        boost::asio::make_strand(thread_pool_)
+    };
     // aec处理过后的音频流
     bool _aec_enable;
     void *aec3_config;

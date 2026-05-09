@@ -27,7 +27,7 @@ public:
            VoiceDialogSessionOptions options) = 0;
 };
 
-/** 全局后端注册表（进程级）。启动前注册自定义后端，或通过静态初始化注册默认后端。 */
+/** 全局后端注册表（进程级）。默认后端会在首次查询时自动注册。 */
 class VoiceDialogBackendRegistry {
 public:
     static VoiceDialogBackendRegistry &instance();

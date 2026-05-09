@@ -1,4 +1,4 @@
-#include "doubao_ws_transport.hpp"
+#include "voice_dialog/backends/doubao/doubao_ws_transport.hpp"
 
 #include <ng-log/logging.h>
 #include <cstdio>
