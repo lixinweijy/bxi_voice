@@ -5,6 +5,11 @@
         "client_id": "web_test_client",
         "protocol_version": "1"
     },
+    "mcp": {
+        "plugins": [
+            "mcp_plugins/example_device_tools.so"
+        ]
+    },
     "session": {
         "tts": {
             "audio_config": {

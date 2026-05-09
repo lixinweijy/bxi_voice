@@ -15,3 +15,6 @@ https://console.volcengine.com/ark/region:ark+cn-beijing/tts/realTimeRecognition
 ```
 # 百度后端
 https://console.bce.baidu.com/iam/#/iam/apikey/list
+
+# 小智后端
+https://github.com/xinnan-tech/xiaozhi-esp32-server

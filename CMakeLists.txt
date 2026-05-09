@@ -91,6 +91,7 @@ target_link_libraries(core_lib PUBLIC
     OpenMP::OpenMP_CXX 
     ${SNDFILE_LIBRARIES}
     ${OPUS_LIBRARIES}
+    ${CMAKE_DL_LIBS}
 )
 
 # 设置 core_lib 的 RPATH 为当前目录，方便它找旁边的 webrtc 等库
@@ -102,6 +103,15 @@ add_executable(awsome_doubao2 src/main.cpp)
 target_link_libraries(awsome_doubao2 PRIVATE core_lib)
 # 设置主程序的 RPATH 去上一级 lib 找库
 set_target_properties(awsome_doubao2 PROPERTIES INSTALL_RPATH "${AWSOME_EXE_INSTALL_RPATH}")
+
+if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/mcp_plugins/example_device_tools.cpp")
+    add_library(example_device_tools MODULE mcp_plugins/example_device_tools.cpp)
+    target_include_directories(example_device_tools PRIVATE "include")
+    set_target_properties(example_device_tools PROPERTIES
+        PREFIX ""
+        LIBRARY_OUTPUT_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/mcp_plugins")
+    install(TARGETS example_device_tools LIBRARY DESTINATION mcp_plugins)
+endif()
 
 # # ================= 测试程序 =================
 add_subdirectory(tests/test_record)

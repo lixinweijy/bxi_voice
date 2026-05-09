@@ -3,6 +3,7 @@
 #include "audio_resample.hpp"
 #include "boost/json/serialize.hpp"
 #include "voice_dialog/IVoiceDialogSessionFactory.hpp"
+#include "voice_dialog/mcp/McpPluginLoader.hpp"
 #include <cstdint>
 #include <cstring>
 #include <fstream>
@@ -154,7 +155,10 @@ VoiceDialog::VoiceDialog(std::string config_file, VoiceDialogOptions options)
                 rc(modelresponse);
         };
     vopts.hello_text = std::move(options.hello);
-    vopts.mcp_tools = std::move(options.mcp_tools);
+    vopts.mcp_tools = load_mcp_tools_from_config(config_json);
+    vopts.mcp_tools.insert(vopts.mcp_tools.end(),
+                           std::make_move_iterator(options.mcp_tools.begin()),
+                           std::make_move_iterator(options.mcp_tools.end()));
 
     session = factory->create(config_json, std::move(vopts));
     session->begin_backend_connection();
@@ -243,7 +247,10 @@ VoiceDialog::VoiceDialog(std::string config_file, std::string session_file,
                 rc(modelresponse);
         };
     vopts.hello_text = std::move(options.hello);
-    vopts.mcp_tools = std::move(options.mcp_tools);
+    vopts.mcp_tools = load_mcp_tools_from_config(config_json);
+    vopts.mcp_tools.insert(vopts.mcp_tools.end(),
+                           std::make_move_iterator(options.mcp_tools.begin()),
+                           std::make_move_iterator(options.mcp_tools.end()));
 
     session = factory->create(config_json, std::move(vopts));
     session->begin_backend_connection();
