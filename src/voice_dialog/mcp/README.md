@@ -88,6 +88,65 @@ handler 必须返回标准 MCP `CallToolResult`：
 
 如果 `plugin_dirs` 里传入的是 `.so` 文件路径，程序也会直接加载该文件。
 
+## Python stdio MCP Server
+
+除了 `.so` 插件，也支持启动 Python MCP server 子进程。C++ 主程序会通过 stdin/stdout 和 Python 进程交换标准 MCP JSON-RPC 消息：
+
+- 启动子进程。
+- 发送 `initialize`。
+- 发送 `notifications/initialized`。
+- 调用 `tools/list` 获取工具列表。
+- 小智后端收到 `tools/call` 后，C++ 会转发给 Python server 的 `tools/call`。
+- Python 返回标准 MCP `CallToolResult`，再由小智后端包成私有协议发回服务端。
+
+配置示例：
+
+```json
+{
+  "mcp": {
+    "stdio_servers": [
+      {
+        "name": "python_example",
+        "command": "python3",
+        "args": ["mcp_plugins_py/example_stdio_server.py"]
+      }
+    ]
+  }
+}
+```
+
+也支持别名 `python_servers`：
+
+```json
+{
+  "mcp": {
+    "python_servers": [
+      {
+        "name": "camera_tools",
+        "command": "python3",
+        "args": ["mcp_plugins_py/camera_server.py"]
+      }
+    ]
+  }
+}
+```
+
+当前 stdio 传输实现遵循 MCP stdio 约定：每条 JSON-RPC 消息以换行分隔，消息内部不能包含裸换行。Python server 可以把日志写到 stderr，不要写到 stdout；stdout 必须只输出 JSON-RPC 消息。
+
+仓库里有一个不依赖第三方 SDK 的最小示例：
+
+```text
+mcp_plugins_py/example_stdio_server.py
+```
+
+它暴露一个工具：
+
+```text
+python.echo
+```
+
+生产环境也可以用官方 Python MCP SDK 写 server，只要它使用 stdio transport 并提供 `tools/list`、`tools/call` 即可。
+
 ## 主程序手动注册
 
 除了动态库插件，也可以在主程序里直接向 `VoiceDialogOptions` 注册 MCP 工具。这个方式适合工具逻辑本来就在主程序里，或者需要直接访问主程序对象、设备对象、状态缓存的场景。

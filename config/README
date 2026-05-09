@@ -2,7 +2,7 @@
  * @Author: konodoki 1326898804@qq.com
  * @Date: 2026-05-09 14:53:29
  * @LastEditors: konodoki 1326898804@qq.com
- * @LastEditTime: 2026-05-09 14:54:59
+ * @LastEditTime: 2026-05-09 20:00:45
  * @FilePath: /awsome_doubao2/config/README
  * @Description: 
  * 
@@ -18,3 +18,7 @@ https://console.bce.baidu.com/iam/#/iam/apikey/list
 
 # 小智后端
 https://github.com/xinnan-tech/xiaozhi-esp32-server
+
+小智支持.so加载mcp工具。或者python文件加载mcp工具。或者mcp接入点
+
+https://github.com/xinnan-tech/mcp-endpoint-server
