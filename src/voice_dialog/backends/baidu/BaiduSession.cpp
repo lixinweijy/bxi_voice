@@ -3,6 +3,7 @@
 #include <boost/json/parse.hpp>
 #include <boost/json/serialize.hpp>
 #include <cstring>
+#include <iostream>
 #include <ng-log/logging.h>
 #include <stdexcept>
 #include <utility>
@@ -85,6 +86,16 @@ boost::json::object object_field(boost::json::object const &obj,
         return {};
     return value->as_object();
 }
+
+void log_unsupported_client_operation(char const *operation,
+                                      std::string const &payload)
+{
+    LOG(WARNING) << "[百度] 当前实时语音文档未定义客户端 " << operation
+                 << " 事件，已忽略"
+                 << (payload.empty() ? "" : ": ") << payload;
+    std::cout << "[百度] 当前实时语音文档未定义客户端 " << operation
+              << " 事件，已忽略" << std::endl;
+}
 } // namespace
 
 BaiduSession::BaiduSession(boost::json::value &connection_config,
@@ -113,10 +124,14 @@ std::string BaiduSession::usage_report() const
 
 void BaiduSession::begin_backend_connection()
 {
+    LOG(INFO) << "[百度] 后端连接已建立";
+    std::cout << "[百度] 后端连接已建立" << std::endl;
 }
 
 void BaiduSession::end_backend_connection()
 {
+    LOG(INFO) << "[百度] 后端连接结束";
+    std::cout << "[百度] 后端连接结束" << std::endl;
 }
 
 void BaiduSession::begin_conversation(
@@ -124,7 +139,15 @@ void BaiduSession::begin_conversation(
     std::function<void()> on_user_barge_in)
 {
     on_user_barge_in_ = std::move(on_user_barge_in);
-    transport_.write_json(make_default_session_update(session_config));
+    response_text_buffer_.clear();
+    last_response_text_.clear();
+    response_text_delivered_ = false;
+
+    auto event = make_default_session_update(session_config);
+    LOG(INFO) << "[百度] 发送 session.update" << std::endl
+              << boost::json::serialize(event);
+    std::cout << "[百度] 会话配置已发送" << std::endl;
+    transport_.write_json(event);
     if (!options_.hello_text.empty()) {
         send_greeting(options_.hello_text);
     }
@@ -132,14 +155,12 @@ void BaiduSession::begin_conversation(
 
 void BaiduSession::end_conversation()
 {
-    boost::json::object event;
-    event["type"] = "response.cancel";
-    transport_.write_json(event);
+    log_unsupported_client_operation("end_conversation/response.cancel", {});
 }
 
 void BaiduSession::send_greeting(std::string text)
 {
-    push_text_query(std::move(text));
+    log_unsupported_client_operation("send_greeting", text);
 }
 
 void BaiduSession::send_microphone_frame(int16_t *pcm, size_t sample_count)
@@ -150,6 +171,10 @@ void BaiduSession::send_microphone_frame(int16_t *pcm, size_t sample_count)
     boost::json::object event;
     event["type"] = "input_audio_buffer.append";
     event["audio"] = std::move(audio);
+    uploaded_audio_frames_++;
+    if (uploaded_audio_frames_ % 50 == 0) {
+        LOG(INFO) << "[百度] 已上传麦克风音频帧: " << uploaded_audio_frames_;
+    }
     transport_.write_json(event);
 }
 
@@ -158,40 +183,24 @@ void BaiduSession::push_tts_text(bool first_chunk, bool last_chunk,
 {
     (void)first_chunk;
     (void)last_chunk;
-    push_text_query(std::move(text));
+    log_unsupported_client_operation("push_tts_text", text);
 }
 
 void BaiduSession::push_text_query(std::string text)
 {
-    boost::json::object content;
-    content["type"] = "input_text";
-    content["text"] = std::move(text);
-
-    boost::json::array content_array;
-    content_array.emplace_back(std::move(content));
-
-    boost::json::object item;
-    item["type"] = "message";
-    item["role"] = "user";
-    item["content"] = std::move(content_array);
-
-    boost::json::object event;
-    event["type"] = "conversation.item.create";
-    event["item"] = std::move(item);
-    transport_.write_json(event);
-    send_response_create();
+    log_unsupported_client_operation("push_text_query", text);
 }
 
 void BaiduSession::push_external_context(std::string context_text)
 {
-    push_text_query(std::move(context_text));
+    log_unsupported_client_operation("push_external_context", context_text);
 }
 
 void BaiduSession::notify_drop_current_tts_sentence()
 {
-    boost::json::object event;
-    event["type"] = "response.cancel";
-    transport_.write_json(event);
+    log_unsupported_client_operation("notify_drop_current_tts_sentence/"
+                                     "response.cancel",
+                                     {});
 }
 
 boost::json::object BaiduSession::make_default_session_update(
@@ -230,20 +239,6 @@ boost::json::object BaiduSession::make_default_session_update(
     return event;
 }
 
-void BaiduSession::send_response_create()
-{
-    boost::json::object response;
-    boost::json::array modalities;
-    modalities.emplace_back("text");
-    modalities.emplace_back("audio");
-    response["modalities"] = std::move(modalities);
-
-    boost::json::object event;
-    event["type"] = "response.create";
-    event["response"] = std::move(response);
-    transport_.write_json(event);
-}
-
 void BaiduSession::handle_message(std::string message)
 {
     try {
@@ -252,14 +247,32 @@ void BaiduSession::handle_message(std::string message)
             return;
         auto const &obj = value.as_object();
         std::string type = string_field(obj, "type");
+        LOG(INFO) << std::endl
+                  << "[百度收到事件] 类型: " << (type.empty() ? "未知" : type);
+        LOG(INFO) << std::endl << message;
+
         if (type == "input_audio_buffer.speech_started") {
+            std::cout << "[用户开始说话]" << std::endl;
             if (on_user_barge_in_)
                 on_user_barge_in_();
             return;
         }
 
+        if (type == "input_audio_buffer.speech_stopped") {
+            LOG(INFO) << "[百度] 用户停止说话";
+            std::cout << "[用户停止说话]" << std::endl;
+            return;
+        }
+
         if (type == "conversation.item.input_audio_transcription.completed") {
             std::string transcript = string_field(obj, "transcript");
+            if (!transcript.empty()) {
+                LOG(INFO) << std::endl
+                          << "[用户问题]" << std::endl
+                          << transcript << std::endl;
+                std::cout << "\n[用户问题]" << std::endl
+                          << transcript << std::endl;
+            }
             if (!transcript.empty() && options_.on_user_speech_end)
                 options_.on_user_speech_end(transcript);
             return;
@@ -267,14 +280,25 @@ void BaiduSession::handle_message(std::string message)
 
         if (type == "response.audio.delta") {
             std::string delta = string_field(obj, "delta");
-            if (!delta.empty() && options_.on_tts_audio)
-                options_.on_tts_audio(base64_decode(delta));
+            if (!delta.empty() && options_.on_tts_audio) {
+                auto audio = base64_decode(delta);
+                LOG(INFO) << "[百度] 收到 TTS 音频分片，字节数: "
+                          << audio.size();
+                options_.on_tts_audio(std::move(audio));
+            }
+            return;
+        }
+
+        if (type == "response.audio.done") {
+            LOG(INFO) << "[百度] 合成音频结束";
+            std::cout << "[合成音频分句结束]" << std::endl;
             return;
         }
 
         if (type == "response.audio_transcript.delta" ||
             type == "response.text.delta") {
-            response_text_buffer_ += string_field(obj, "delta");
+            std::string delta = string_field(obj, "delta");
+            response_text_buffer_ += delta;
             return;
         }
 
@@ -286,24 +310,49 @@ void BaiduSession::handle_message(std::string message)
             if (text.empty())
                 text = response_text_buffer_;
             response_text_buffer_.clear();
+            if (!text.empty()) {
+                last_response_text_ = text;
+                response_text_delivered_ = true;
+                LOG(INFO) << std::endl
+                          << "[模型回复]" << std::endl
+                          << text << std::endl;
+                std::cout << "\n[模型回复]" << std::endl
+                          << text << std::endl;
+            }
             if (!text.empty() && options_.on_model_response)
                 options_.on_model_response(text);
             return;
         }
 
         if (type == "response.done") {
-            if (!response_text_buffer_.empty() && options_.on_model_response) {
-                options_.on_model_response(response_text_buffer_);
-                response_text_buffer_.clear();
+            if (!response_text_buffer_.empty() && !response_text_delivered_) {
+                last_response_text_ = response_text_buffer_;
+                LOG(INFO) << std::endl
+                          << "[模型回复]" << std::endl
+                          << response_text_buffer_ << std::endl;
+                std::cout << "\n[模型回复]" << std::endl
+                          << response_text_buffer_ << std::endl;
+                if (options_.on_model_response)
+                    options_.on_model_response(response_text_buffer_);
             }
+            response_text_buffer_.clear();
+            response_text_delivered_ = false;
             auto usage = object_field(obj, "usage");
-            if (!usage.empty())
+            if (!usage.empty()) {
                 usage_report_ = boost::json::serialize(usage);
+                LOG(INFO) << std::endl
+                          << "[消耗统计]" << std::endl
+                          << usage_report_ << std::endl;
+                std::cout << "\n[消耗统计]" << std::endl
+                          << usage_report_ << std::endl;
+            }
             return;
         }
 
         if (type == "error") {
             LOG(ERROR) << "百度实时语音错误: " << message;
+            std::cout << "[百度实时语音错误]" << std::endl
+                      << message << std::endl;
         }
     } catch (std::exception const &e) {
         LOG(ERROR) << "百度实时语音事件解析失败: " << e.what()

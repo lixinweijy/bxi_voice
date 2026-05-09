@@ -34,7 +34,6 @@ public:
 
 private:
     void handle_message(std::string message);
-    void send_response_create();
     boost::json::object make_default_session_update(
         boost::json::value &session_config) const;
 
@@ -43,6 +42,9 @@ private:
     std::function<void()> on_user_barge_in_;
     std::string usage_report_;
     std::string response_text_buffer_;
+    std::string last_response_text_;
+    bool response_text_delivered_{ false };
+    size_t uploaded_audio_frames_{};
 };
 
 } // namespace konodoki

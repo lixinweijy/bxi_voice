@@ -74,6 +74,8 @@ void BaiduRealtimeTransport::connect(boost::json::value &config_jv)
     std::string authorization = json_string(cfg, "authorization");
 
     try {
+        LOG(INFO) << "正在连接百度实时语音对话: " << host << target;
+        std::cout << "正在连接百度实时语音对话" << std::endl;
         tcp::resolver resolver{ ioc_ };
         auto const results = resolver.resolve(host, port);
         beast::get_lowest_layer(ws_).connect(results);
@@ -106,8 +108,10 @@ void BaiduRealtimeTransport::connect(boost::json::value &config_jv)
             HeaderDecorator{ api_key, authorization }));
         ws_.handshake(host, target);
         LOG(INFO) << "成功连接百度实时语音对话: " << host << target;
+        std::cout << "成功连接百度实时语音对话" << std::endl;
     } catch (std::exception const &e) {
         LOG(ERROR) << "百度 WebSocket 握手失败: " << e.what();
+        std::cout << "百度 WebSocket 握手失败: " << e.what() << std::endl;
         throw;
     }
 }
@@ -127,6 +131,8 @@ void BaiduRealtimeTransport::stop()
     ws_.close(websocket::close_code::normal, ec);
     if (ec) {
         LOG(ERROR) << "百度 WebSocket 关闭失败: " << ec.message();
+    } else {
+        LOG(INFO) << "百度 WebSocket 已关闭";
     }
     ws_.next_layer().next_layer().socket().close(ec);
     ioc_.stop();
@@ -146,6 +152,8 @@ void BaiduRealtimeTransport::write_text(std::string message)
         ws_.write(boost::asio::buffer(message), ec);
         if (ec) {
             LOG(ERROR) << "百度 WebSocket 发送失败: " << ec.message();
+        } else {
+            LOG(INFO) << "[百度发送消息]" << std::endl << message;
         }
     });
 }
@@ -155,6 +163,7 @@ void BaiduRealtimeTransport::read_loop()
     ws_.async_read(buffer_, [this](beast::error_code ec,
                                    std::size_t /*bytes_transferred*/) {
         if (ec) {
+            LOG(ERROR) << "百度 WebSocket 连接断开: " << ec.message();
             std::cerr << "百度 WebSocket 连接断开: " << ec.message()
                       << std::endl;
             return;
