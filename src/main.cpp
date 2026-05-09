@@ -77,6 +77,99 @@ tag_invoke(const boost::json::value &jv)
 void response_cb(const std::string &modelresponse)
 {
 }
+
+boost::json::value mcp_text_result(std::string text, bool is_error = false)
+{
+    boost::json::object content_item;
+    content_item["type"] = "text";
+    content_item["text"] = std::move(text);
+
+    boost::json::array content;
+    content.emplace_back(std::move(content_item));
+
+    boost::json::object result;
+    result["content"] = std::move(content);
+    result["isError"] = is_error;
+    return result;
+}
+
+int json_int_or(boost::json::object const &obj, char const *key, int fallback)
+{
+    auto *value = obj.if_contains(key);
+    if (!value || !value->is_int64())
+        return fallback;
+    return static_cast<int>(value->as_int64());
+}
+
+std::vector<konodoki::VoiceDialogMcpTool> make_default_mcp_tools()
+{
+    std::vector<konodoki::VoiceDialogMcpTool> tools;
+
+    konodoki::VoiceDialogMcpTool camera;
+    camera.name = "self_camera_take_photo";
+    camera.description =
+        "Take a photo using the device's camera. This tool captures the "
+        "current camera frame and returns the image data. You MUST call this "
+        "tool when user asks to 'take a photo', 'what do you see', 'describe "
+        "what you see', or similar requests. After getting the photo data, "
+        "describe what you see in the image. Parameter 'question' is optional, "
+        "defaults to 'describe objects seen'.";
+    camera.input_schema = boost::json::parse(
+        R"({"type":"object","properties":{"question":{"type":"string","description":"Question to guide the photo analysis, e.g., 'describe the objects seen'. Can be empty."}}})");
+    camera.handler = [](boost::json::object const &arguments) {
+        (void)arguments;
+        return mcp_text_result("当前程序还没有接入摄像头采集实现。", true);
+    };
+    tools.push_back(std::move(camera));
+
+    konodoki::VoiceDialogMcpTool status;
+    status.name = "self.get_device_status";
+    status.description =
+        "Provides the real-time information of the device, including the "
+        "current status of the audio speaker, screen, battery, network, etc.\n"
+        "Use this tool for: \n"
+        "1. Answering questions about current condition (e.g. what is the "
+        "current volume of the audio speaker?)\n"
+        "2. As the first step to control the device (e.g. turn up / down the "
+        "volume of the audio speaker, etc.)";
+    status.input_schema =
+        boost::json::parse(R"({"type":"object","properties":{}})");
+    status.handler = [](boost::json::object const &arguments) {
+        (void)arguments;
+        return mcp_text_result(
+            R"({"audio_speaker":{"volume":50},"screen":{"brightness":80},"network":{"connected":true},"battery":{"charging":false,"level":100}})");
+    };
+    tools.push_back(std::move(status));
+
+    konodoki::VoiceDialogMcpTool volume;
+    volume.name = "self.audio_speaker.set_volume";
+    volume.description =
+        "Set the volume of the audio speaker. If the current volume is "
+        "unknown, you must call `self.get_device_status` tool first and then "
+        "call this tool.";
+    volume.input_schema = boost::json::parse(
+        R"({"type":"object","properties":{"volume":{"type":"integer","minimum":0,"maximum":100}},"required":["volume"]})");
+    volume.handler = [](boost::json::object const &arguments) {
+        int volume_value = json_int_or(arguments, "volume", 50);
+        return mcp_text_result("音量已设置为 " + std::to_string(volume_value));
+    };
+    tools.push_back(std::move(volume));
+
+    konodoki::VoiceDialogMcpTool brightness;
+    brightness.name = "self.screen.set_brightness";
+    brightness.description = "Set the brightness of the screen.";
+    brightness.input_schema = boost::json::parse(
+        R"({"type":"object","properties":{"brightness":{"type":"integer","minimum":0,"maximum":100}},"required":["brightness"]})");
+    brightness.handler = [](boost::json::object const &arguments) {
+        int brightness_value = json_int_or(arguments, "brightness", 80);
+        return mcp_text_result("屏幕亮度已设置为 " +
+                               std::to_string(brightness_value));
+    };
+    tools.push_back(std::move(brightness));
+
+    return tools;
+}
+
 /***
  * @description: 可以根据用户说的话自定义回复
  * @param session 语音后端抽象接口，与厂商无关
@@ -166,13 +259,15 @@ int main(int argc, char **argv)
     }
     //主程序
     std::signal(SIGINT, signal_handler);
+    konodoki::VoiceDialogOptions options(save_result, custom_reply,
+                                         response_cb, hello);
+    options.mcp_tools = make_default_mcp_tools();
     if (vm.count("session")) {
         voice_dialog = std::make_shared<konodoki::VoiceDialog>(
-            config_file, vm["session"].as<std::string>(), save_result,
-            custom_reply, response_cb, hello);
+            config_file, vm["session"].as<std::string>(), std::move(options));
     } else {
         voice_dialog = std::make_shared<konodoki::VoiceDialog>(
-            config_file, save_result, custom_reply, response_cb, hello);
+            config_file, std::move(options));
     }
     voice_dialog->Run();
     return 0;

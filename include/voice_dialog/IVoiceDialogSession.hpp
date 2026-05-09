@@ -19,6 +19,18 @@ using UserSpeechHandler = std::function<void(std::string const &)>;
 /** 模型本轮文本回复结束。 */
 using ModelResponseHandler = std::function<void(std::string const &)>;
 
+/** MCP 工具调用处理函数。参数是 MCP tools/call 的 arguments 对象。 */
+using McpToolHandler =
+    std::function<boost::json::value(boost::json::object const &)>;
+
+/** 一个可暴露给支持 MCP 的后端的本地工具。 */
+struct VoiceDialogMcpTool {
+    std::string name;
+    std::string description;
+    boost::json::value input_schema;
+    McpToolHandler handler{};
+};
+
 /**
  * 与 IVoiceDialogSession 配套的回调；不同后端可忽略部分回调是否触发。
  */
@@ -28,6 +40,8 @@ struct VoiceDialogSessionOptions {
     ModelResponseHandler on_model_response{};
     /** 会话就绪后自动发送的问候（空则不发送）。 */
     std::string hello_text{};
+    /** 支持 MCP 的后端会向服务端暴露这些本地工具。 */
+    std::vector<VoiceDialogMcpTool> mcp_tools{};
 };
 
 /**
@@ -75,4 +89,6 @@ namespace konodoki
 {
 using IVoiceDialogSession = voice_dialog::IVoiceDialogSession;
 using VoiceDialogSessionOptions = voice_dialog::VoiceDialogSessionOptions;
+using VoiceDialogMcpTool = voice_dialog::VoiceDialogMcpTool;
+using McpToolHandler = voice_dialog::McpToolHandler;
 } // namespace konodoki

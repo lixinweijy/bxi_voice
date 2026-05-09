@@ -39,6 +39,11 @@ private:
     void handle_text_message(std::string message);
     void handle_binary_message(std::vector<uint8_t> payload);
     void send_start_listen_if_ready();
+    void send_mcp_tools_if_ready();
+    void handle_mcp_message(boost::json::object const &payload);
+    void send_mcp_result(boost::json::value id, boost::json::value result);
+    void send_mcp_error(boost::json::value id, int code,
+                        std::string message);
     void init_opus_encoder();
     void init_opus_decoder(int sample_rate, int channels);
     int configured_tts_sample_rate() const;
@@ -55,6 +60,8 @@ private:
     std::string listen_mode_{ "auto" };
     std::string usage_report_;
     bool hello_confirmed_{ false };
+    bool hello_sent_{ false };
+    bool mcp_tools_sent_{ false };
     bool conversation_requested_{ false };
     bool listen_started_{ false };
     OpusEncoder *opus_encoder_{ nullptr };

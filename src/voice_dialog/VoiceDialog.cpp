@@ -154,6 +154,7 @@ VoiceDialog::VoiceDialog(std::string config_file, VoiceDialogOptions options)
                 rc(modelresponse);
         };
     vopts.hello_text = std::move(options.hello);
+    vopts.mcp_tools = std::move(options.mcp_tools);
 
     session = factory->create(config_json, std::move(vopts));
     session->begin_backend_connection();
@@ -242,6 +243,7 @@ VoiceDialog::VoiceDialog(std::string config_file, std::string session_file,
                 rc(modelresponse);
         };
     vopts.hello_text = std::move(options.hello);
+    vopts.mcp_tools = std::move(options.mcp_tools);
 
     session = factory->create(config_json, std::move(vopts));
     session->begin_backend_connection();

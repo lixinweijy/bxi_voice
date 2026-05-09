@@ -397,6 +397,7 @@ void XiaozhiRealtimeTransport::connect(boost::json::value &config_jv)
             "authorization=" + form_url_encode("Bearer " + token) +
             "&device-id=" + form_url_encode(device_id) +
             "&client-id=" + form_url_encode(client_id);
+            "&client-id=" + form_url_encode(client_id);
         std::string target = append_query(ws_url.target, query);
 
         LOG(INFO) << "正在连接小智实时语音对话: " << ws_url.host << target;

@@ -28,6 +28,7 @@ struct VoiceDialogOptions {
     VoiceDialogCustomReply custom_reply{};
     VoiceDialogResponseCallback response_cb{};
     std::string hello{};
+    std::vector<VoiceDialogMcpTool> mcp_tools{};
 
     VoiceDialogOptions() = default;
     VoiceDialogOptions(bool save_res, VoiceDialogCustomReply custom_rep,
@@ -38,6 +39,11 @@ struct VoiceDialogOptions {
         , response_cb(std::move(resp_cb))
         , hello(std::move(hello_text))
     {
+    }
+
+    void add_mcp_tool(VoiceDialogMcpTool tool)
+    {
+        mcp_tools.push_back(std::move(tool));
     }
 };
 
@@ -96,4 +102,5 @@ using VoiceDialog = voice_dialog::VoiceDialog;
 using VoiceDialogOptions = voice_dialog::VoiceDialogOptions;
 using VoiceDialogCustomReply = voice_dialog::VoiceDialogCustomReply;
 using VoiceDialogResponseCallback = voice_dialog::VoiceDialogResponseCallback;
+using VoiceDialogMcpTool = voice_dialog::VoiceDialogMcpTool;
 } // namespace konodoki

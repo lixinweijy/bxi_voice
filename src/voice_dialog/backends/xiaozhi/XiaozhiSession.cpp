@@ -1,5 +1,6 @@
 #include "voice_dialog/backends/xiaozhi/XiaozhiSession.hpp"
 
+#include <algorithm>
 #include <boost/json/parse.hpp>
 #include <boost/json/serialize.hpp>
 #include <cstring>
@@ -138,11 +139,18 @@ std::string XiaozhiSession::usage_report() const
 
 void XiaozhiSession::begin_backend_connection()
 {
+    if (hello_sent_) {
+        LOG(INFO) << "[小智] hello 已发送，忽略重复发送";
+        return;
+    }
+
     auto event = make_hello_event();
-    LOG(INFO) << "[小智] 发送 hello" << std::endl
-              << boost::json::serialize(event);
-    std::cout << "[小智] 发送 hello" << std::endl;
+    std::string message = boost::json::serialize(event);
+    LOG(INFO) << "[小智] 发送 hello" << std::endl << message;
+    std::cout << "[小智] 发送 hello" << std::endl
+              << message << std::endl;
     transport_.write_json(event);
+    hello_sent_ = true;
 }
 
 void XiaozhiSession::end_backend_connection()
@@ -391,6 +399,55 @@ void XiaozhiSession::send_start_listen_if_ready()
     pcm_encode_buffer_.clear();
 }
 
+void XiaozhiSession::send_mcp_tools_if_ready()
+{
+    if (mcp_tools_sent_ || options_.mcp_tools.empty())
+        return;
+
+    boost::json::array tools;
+    for (auto const &tool : options_.mcp_tools) {
+        if (tool.name.empty())
+            continue;
+
+        boost::json::object item;
+        item["name"] = tool.name;
+        item["description"] = tool.description;
+        if (tool.input_schema.is_null()) {
+            boost::json::object schema;
+            schema["type"] = "object";
+            boost::json::object properties;
+            schema["properties"] = std::move(properties);
+            item["inputSchema"] = std::move(schema);
+        } else {
+            item["inputSchema"] = tool.input_schema;
+        }
+        tools.emplace_back(std::move(item));
+    }
+
+    if (tools.empty())
+        return;
+
+    boost::json::object result;
+    result["tools"] = std::move(tools);
+
+    boost::json::object payload;
+    payload["jsonrpc"] = "2.0";
+    payload["id"] = 2;
+    payload["result"] = std::move(result);
+
+    boost::json::object event;
+    event["session_id"] = session_id_;
+    event["type"] = "mcp";
+    event["payload"] = std::move(payload);
+
+    LOG(INFO) << "[小智] 发送 MCP tools 列表" << std::endl
+              << boost::json::serialize(event);
+    std::cout << "[小智] 发送 MCP tools 列表，数量: "
+              << options_.mcp_tools.size() << std::endl;
+    transport_.write_json(event);
+    mcp_tools_sent_ = true;
+}
+
 boost::json::object XiaozhiSession::make_listen_event(std::string state,
                                                       std::string mode) const
 {
@@ -452,6 +509,7 @@ void XiaozhiSession::handle_text_message(std::string message)
                 }
             }
             std::cout << "[小智] hello 已确认" << std::endl;
+            send_mcp_tools_if_ready();
             send_start_listen_if_ready();
             return;
         }
@@ -483,7 +541,9 @@ void XiaozhiSession::handle_text_message(std::string message)
         }
 
         if (type == "mcp") {
-            LOG(INFO) << "[小智] 收到 MCP 消息";
+            auto payload = object_field(obj, "payload");
+            if (!payload.empty())
+                handle_mcp_message(payload);
             return;
         }
 
@@ -496,6 +556,89 @@ void XiaozhiSession::handle_text_message(std::string message)
         LOG(ERROR) << "小智实时语音文本消息解析失败: " << e.what()
                    << " raw=" << message;
     }
+}
+
+void XiaozhiSession::handle_mcp_message(boost::json::object const &payload)
+{
+    std::string method = string_field(payload, "method");
+    boost::json::value id;
+    if (auto *id_value = payload.if_contains("id"))
+        id = *id_value;
+
+    if (method != "tools/call") {
+        LOG(INFO) << "[小智] 忽略非 tools/call MCP 消息: " << method;
+        return;
+    }
+
+    auto params = object_field(payload, "params");
+    std::string name = string_field(params, "name");
+    auto arguments = object_field(params, "arguments");
+
+    if (name.empty()) {
+        send_mcp_error(std::move(id), -32602,
+                       "MCP tools/call missing params.name");
+        return;
+    }
+
+    auto it = std::find_if(
+        options_.mcp_tools.begin(), options_.mcp_tools.end(),
+        [&name](voice_dialog::VoiceDialogMcpTool const &tool) {
+            return tool.name == name;
+        });
+    if (it == options_.mcp_tools.end() || !it->handler) {
+        send_mcp_error(std::move(id), -32601,
+                       "MCP tool not found: " + name);
+        return;
+    }
+
+    try {
+        LOG(INFO) << "[小智] 调用 MCP tool: " << name;
+        auto result = it->handler(arguments);
+        send_mcp_result(std::move(id), std::move(result));
+    } catch (std::exception const &e) {
+        send_mcp_error(std::move(id), -32000,
+                       "MCP tool failed: " + std::string(e.what()));
+    }
+}
+
+void XiaozhiSession::send_mcp_result(boost::json::value id,
+                                     boost::json::value result)
+{
+    boost::json::object payload;
+    payload["jsonrpc"] = "2.0";
+    payload["id"] = std::move(id);
+    payload["result"] = std::move(result);
+
+    boost::json::object event;
+    event["session_id"] = session_id_;
+    event["type"] = "mcp";
+    event["payload"] = std::move(payload);
+
+    LOG(INFO) << "[小智] MCP tool 调用成功" << std::endl
+              << boost::json::serialize(event);
+    transport_.write_json(event);
+}
+
+void XiaozhiSession::send_mcp_error(boost::json::value id, int code,
+                                    std::string message)
+{
+    boost::json::object error;
+    error["code"] = code;
+    error["message"] = std::move(message);
+
+    boost::json::object payload;
+    payload["jsonrpc"] = "2.0";
+    payload["id"] = std::move(id);
+    payload["error"] = std::move(error);
+
+    boost::json::object event;
+    event["session_id"] = session_id_;
+    event["type"] = "mcp";
+    event["payload"] = std::move(payload);
+
+    LOG(WARNING) << "[小智] MCP tool 调用失败" << std::endl
+                 << boost::json::serialize(event);
+    transport_.write_json(event);
 }
 
 void XiaozhiSession::handle_binary_message(std::vector<uint8_t> payload)
