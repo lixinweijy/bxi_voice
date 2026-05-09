@@ -390,6 +390,11 @@ void XiaozhiSession::send_start_listen_if_ready()
         return;
     }
 
+    if (should_wait_for_mcp_initialize()) {
+        LOG(INFO) << "[小智] 等待 MCP initialize 后再发送 listen start";
+        return;
+    }
+
     auto event = make_listen_event("start", listen_mode_);
     LOG(INFO) << "[小智] 发送 listen start" << std::endl
               << boost::json::serialize(event);
@@ -399,9 +404,9 @@ void XiaozhiSession::send_start_listen_if_ready()
     pcm_encode_buffer_.clear();
 }
 
-void XiaozhiSession::send_mcp_tools_if_ready()
+void XiaozhiSession::send_mcp_tools_if_ready(boost::json::value id, bool force)
 {
-    if (mcp_tools_sent_ || options_.mcp_tools.empty())
+    if (!force && mcp_tools_sent_)
         return;
 
     boost::json::array tools;
@@ -424,7 +429,7 @@ void XiaozhiSession::send_mcp_tools_if_ready()
         tools.emplace_back(std::move(item));
     }
 
-    if (tools.empty())
+    if (tools.empty() && !force)
         return;
 
     boost::json::object result;
@@ -432,7 +437,7 @@ void XiaozhiSession::send_mcp_tools_if_ready()
 
     boost::json::object payload;
     payload["jsonrpc"] = "2.0";
-    payload["id"] = 2;
+    payload["id"] = std::move(id);
     payload["result"] = std::move(result);
 
     boost::json::object event;
@@ -446,6 +451,16 @@ void XiaozhiSession::send_mcp_tools_if_ready()
               << options_.mcp_tools.size() << std::endl;
     transport_.write_json(event);
     mcp_tools_sent_ = true;
+}
+
+bool XiaozhiSession::should_wait_for_mcp_initialize() const
+{
+    if (mcp_initialized_ || options_.mcp_tools.empty())
+        return false;
+
+    auto cfg = xiaozhi_session_config(config_);
+    auto features_cfg = object_field(cfg, "features");
+    return bool_field(features_cfg, "mcp", true);
 }
 
 boost::json::object XiaozhiSession::make_listen_event(std::string state,
@@ -509,7 +524,6 @@ void XiaozhiSession::handle_text_message(std::string message)
                 }
             }
             std::cout << "[小智] hello 已确认" << std::endl;
-            send_mcp_tools_if_ready();
             send_start_listen_if_ready();
             return;
         }
@@ -564,6 +578,15 @@ void XiaozhiSession::handle_mcp_message(boost::json::object const &payload)
     boost::json::value id;
     if (auto *id_value = payload.if_contains("id"))
         id = *id_value;
+    if (method == "initialize") {
+        handle_mcp_initialize(std::move(id), object_field(payload, "params"));
+        return;
+    }
+
+    if (method == "tools/list") {
+        send_mcp_tools_if_ready(std::move(id), true);
+        return;
+    }
 
     if (method != "tools/call") {
         LOG(INFO) << "[小智] 忽略非 tools/call MCP 消息: " << method;
@@ -593,12 +616,64 @@ void XiaozhiSession::handle_mcp_message(boost::json::object const &payload)
 
     try {
         LOG(INFO) << "[小智] 调用 MCP tool: " << name;
-        auto result = it->handler(arguments);
+        auto result = it->handler(make_tool_arguments(arguments));
         send_mcp_result(std::move(id), std::move(result));
     } catch (std::exception const &e) {
         send_mcp_error(std::move(id), -32000,
                        "MCP tool failed: " + std::string(e.what()));
     }
+}
+
+void XiaozhiSession::handle_mcp_initialize(
+    boost::json::value id, boost::json::object const &params)
+{
+    runtime_capabilities_.clear();
+    auto capabilities = object_field(params, "capabilities");
+    if (!capabilities.empty()) {
+        runtime_capabilities_ = capabilities;
+        if (auto *vision = runtime_capabilities_.if_contains("vision");
+            vision && vision->is_object()) {
+            auto const &vision_obj = vision->as_object();
+            LOG(INFO) << "[小智] 收到 vision capability: "
+                      << boost::json::serialize(*vision);
+            std::cout << "[小智] 收到 vision capability: "
+                      << string_field(vision_obj, "url") << std::endl;
+        }
+    }
+    if (!transport_.device_id().empty())
+        runtime_capabilities_["device_id"] = transport_.device_id();
+    if (!transport_.client_id().empty())
+        runtime_capabilities_["client_id"] = transport_.client_id();
+
+    boost::json::object server_info;
+    server_info["name"] = "awsome_doubao2";
+    server_info["version"] = "1.0.0";
+
+    boost::json::object capabilities_result;
+    boost::json::object tools;
+    capabilities_result["tools"] = std::move(tools);
+
+    boost::json::object result;
+    result["protocolVersion"] = "2024-11-05";
+    result["capabilities"] = std::move(capabilities_result);
+    result["serverInfo"] = std::move(server_info);
+
+    send_mcp_result(std::move(id), std::move(result));
+    mcp_initialized_ = true;
+    send_mcp_tools_if_ready(boost::json::value(2));
+    send_start_listen_if_ready();
+}
+
+boost::json::object XiaozhiSession::make_tool_arguments(
+    boost::json::object const &arguments) const
+{
+    boost::json::object merged = arguments;
+    if (!runtime_capabilities_.empty()) {
+        boost::json::object runtime;
+        runtime["capabilities"] = runtime_capabilities_;
+        merged["_runtime"] = std::move(runtime);
+    }
+    return merged;
 }
 
 void XiaozhiSession::send_mcp_result(boost::json::value id,

@@ -361,6 +361,16 @@ void XiaozhiRealtimeTransport::set_binary_message_handler(
     binary_message_handler_ = std::move(on_message);
 }
 
+std::string const &XiaozhiRealtimeTransport::device_id() const noexcept
+{
+    return device_id_;
+}
+
+std::string const &XiaozhiRealtimeTransport::client_id() const noexcept
+{
+    return client_id_;
+}
+
 void XiaozhiRealtimeTransport::connect(boost::json::value &config_jv)
 {
     auto const &cfg = xiaozhi_config(config_jv);
@@ -378,6 +388,9 @@ void XiaozhiRealtimeTransport::connect(boost::json::value &config_jv)
         throw std::runtime_error("xiaozhi.ota_host is required");
     if (device_id.empty())
         throw std::runtime_error("failed to detect device MAC address");
+
+    device_id_ = device_id;
+    client_id_ = client_id;
 
     try {
         auto ota_url = parse_url(ota_host, "80");

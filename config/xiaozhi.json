@@ -6,15 +6,12 @@
         "protocol_version": "1"
     },
     "mcp": {
-        "plugins": [
-            "mcp_plugins/example_device_tools.so"
-        ],
         "python_servers": [
             {
-                "name": "python_example",
+                "name": "camera_take_photo",
                 "command": "python3",
                 "args": [
-                    "mcp_plugins_py/example_stdio_server.py"
+                    "mcp_plugins_py/camera_take_photo.py"
                 ]
             }
         ]

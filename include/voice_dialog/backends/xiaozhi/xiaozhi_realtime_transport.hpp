@@ -38,6 +38,9 @@ public:
     void write_text(std::string message);
     void write_binary(std::vector<uint8_t> payload);
 
+    std::string const &device_id() const noexcept;
+    std::string const &client_id() const noexcept;
+
 private:
     void connect(boost::json::value &config_jv);
     void read_loop();
@@ -54,6 +57,8 @@ private:
     net::strand<net::thread_pool::executor_type> strand_{ net::make_strand(
         thread_pool_) };
 
+    std::string device_id_;
+    std::string client_id_;
     std::function<void(std::string)> text_message_handler_;
     std::function<void(std::vector<uint8_t>)> binary_message_handler_;
 };

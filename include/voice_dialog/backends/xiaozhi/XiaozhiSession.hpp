@@ -39,8 +39,13 @@ private:
     void handle_text_message(std::string message);
     void handle_binary_message(std::vector<uint8_t> payload);
     void send_start_listen_if_ready();
-    void send_mcp_tools_if_ready();
+    void send_mcp_tools_if_ready(boost::json::value id, bool force = false);
+    bool should_wait_for_mcp_initialize() const;
     void handle_mcp_message(boost::json::object const &payload);
+    void handle_mcp_initialize(boost::json::value id,
+                               boost::json::object const &params);
+    boost::json::object make_tool_arguments(
+        boost::json::object const &arguments) const;
     void send_mcp_result(boost::json::value id, boost::json::value result);
     void send_mcp_error(boost::json::value id, int code,
                         std::string message);
@@ -59,8 +64,10 @@ private:
     std::string session_id_;
     std::string listen_mode_{ "auto" };
     std::string usage_report_;
+    boost::json::object runtime_capabilities_;
     bool hello_confirmed_{ false };
     bool hello_sent_{ false };
+    bool mcp_initialized_{ false };
     bool mcp_tools_sent_{ false };
     bool conversation_requested_{ false };
     bool listen_started_{ false };
