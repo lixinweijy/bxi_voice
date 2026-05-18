@@ -9,3 +9,5 @@ PerformanceTesting/*
 !PerformanceTesting/generate.sh
 *.tar.gz
 .*/
+models/kws/*.onnx
+models/kws/tokens.txt

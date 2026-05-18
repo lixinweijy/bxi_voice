@@ -63,6 +63,65 @@ add_subdirectory(thirdpart/boost)
 add_subdirectory(thirdpart/portaudio)
 add_subdirectory(thirdpart/ng-log)
 
+set(AWSOME_SHERPA_ONNX_ROOT
+    "${CMAKE_CURRENT_SOURCE_DIR}/thirdpart/sherpa-onnx"
+    CACHE PATH "Path to sherpa-onnx source tree or prebuilt package")
+set(AWSOME_SHERPA_ONNX_TARGET "")
+set(AWSOME_SHERPA_ONNX_INCLUDE_DIR "")
+
+if(EXISTS "${AWSOME_SHERPA_ONNX_ROOT}/CMakeLists.txt")
+    set(SHERPA_ONNX_ENABLE_PYTHON OFF CACHE BOOL "Disable sherpa-onnx Python" FORCE)
+    set(SHERPA_ONNX_ENABLE_TESTS OFF CACHE BOOL "Disable sherpa-onnx tests" FORCE)
+    set(SHERPA_ONNX_ENABLE_CHECK OFF CACHE BOOL "Disable sherpa-onnx checks" FORCE)
+    set(SHERPA_ONNX_ENABLE_PORTAUDIO OFF CACHE BOOL "Disable sherpa-onnx PortAudio examples" FORCE)
+    set(SHERPA_ONNX_ENABLE_BINARY OFF CACHE BOOL "Disable sherpa-onnx binaries" FORCE)
+    set(SHERPA_ONNX_ENABLE_WEBSOCKET OFF CACHE BOOL "Disable sherpa-onnx websocket" FORCE)
+    set(SHERPA_ONNX_ENABLE_TTS OFF CACHE BOOL "Disable sherpa-onnx TTS" FORCE)
+    set(SHERPA_ONNX_ENABLE_SPEAKER_DIARIZATION OFF CACHE BOOL "Disable sherpa-onnx speaker diarization" FORCE)
+    set(SHERPA_ONNX_BUILD_C_API_EXAMPLES OFF CACHE BOOL "Disable sherpa-onnx C API examples" FORCE)
+    set(SHERPA_ONNX_LINK_LIBSTDCPP_STATICALLY OFF CACHE BOOL "Do not link libstdc++ statically into sherpa-onnx" FORCE)
+    set(SHERPA_ONNX_USE_PRE_INSTALLED_ONNXRUNTIME_IF_AVAILABLE OFF CACHE BOOL "Use sherpa-onnx bundled ONNX Runtime" FORCE)
+    set(_awsome_build_shared_libs_before_sherpa "${BUILD_SHARED_LIBS}")
+    set(BUILD_SHARED_LIBS ON CACHE BOOL "Build sherpa-onnx as shared libraries" FORCE)
+    add_subdirectory("${AWSOME_SHERPA_ONNX_ROOT}" EXCLUDE_FROM_ALL)
+    set(BUILD_SHARED_LIBS "${_awsome_build_shared_libs_before_sherpa}" CACHE BOOL "Build third-party libraries as static libraries" FORCE)
+    foreach(_awsome_sherpa_target sherpa-onnx-c-api sherpa-onnx-c-api-static)
+        if(TARGET ${_awsome_sherpa_target})
+            set(AWSOME_SHERPA_ONNX_TARGET ${_awsome_sherpa_target})
+            set(AWSOME_SHERPA_ONNX_INCLUDE_DIR "${AWSOME_SHERPA_ONNX_ROOT}")
+            break()
+        endif()
+    endforeach()
+elseif(EXISTS "${AWSOME_SHERPA_ONNX_ROOT}")
+    find_path(AWSOME_SHERPA_ONNX_INCLUDE_DIR
+        NAMES sherpa-onnx/c-api/c-api.h
+        PATHS
+            "${AWSOME_SHERPA_ONNX_ROOT}/include"
+            "${AWSOME_SHERPA_ONNX_ROOT}"
+        NO_DEFAULT_PATH)
+    find_library(AWSOME_SHERPA_ONNX_LIBRARY
+        NAMES sherpa-onnx-c-api
+        PATHS
+            "${AWSOME_SHERPA_ONNX_ROOT}/lib"
+            "${AWSOME_SHERPA_ONNX_ROOT}/lib64"
+            "${AWSOME_SHERPA_ONNX_ROOT}/build/lib"
+            "${AWSOME_SHERPA_ONNX_ROOT}/build/lib64"
+        NO_DEFAULT_PATH)
+    if(AWSOME_SHERPA_ONNX_INCLUDE_DIR AND AWSOME_SHERPA_ONNX_LIBRARY)
+        add_library(awsome_sherpa_onnx_c_api UNKNOWN IMPORTED)
+        set_target_properties(awsome_sherpa_onnx_c_api PROPERTIES
+            IMPORTED_LOCATION "${AWSOME_SHERPA_ONNX_LIBRARY}"
+            INTERFACE_INCLUDE_DIRECTORIES "${AWSOME_SHERPA_ONNX_INCLUDE_DIR}")
+        set(AWSOME_SHERPA_ONNX_TARGET awsome_sherpa_onnx_c_api)
+    endif()
+endif()
+
+if(AWSOME_SHERPA_ONNX_TARGET)
+    message(STATUS "sherpa-onnx wake word support enabled: ${AWSOME_SHERPA_ONNX_TARGET}")
+else()
+    message(STATUS "sherpa-onnx wake word support disabled; put sherpa-onnx under thirdpart/sherpa-onnx to enable it")
+endif()
+
 include_directories(
     thirdpart/webrtc_vad/include
     thirdpart/webrtc_aec3
@@ -93,6 +152,13 @@ target_link_libraries(core_lib PUBLIC
     ${OPUS_LIBRARIES}
     ${CMAKE_DL_LIBS}
 )
+if(AWSOME_SHERPA_ONNX_TARGET)
+    target_link_libraries(core_lib PUBLIC ${AWSOME_SHERPA_ONNX_TARGET})
+    target_compile_definitions(core_lib PUBLIC AWSOME_WITH_SHERPA_ONNX=1)
+    if(AWSOME_SHERPA_ONNX_INCLUDE_DIR)
+        target_include_directories(core_lib PUBLIC "${AWSOME_SHERPA_ONNX_INCLUDE_DIR}")
+    endif()
+endif()
 
 # 设置 core_lib 的 RPATH 为当前目录，方便它找旁边的 webrtc 等库
 set_target_properties(core_lib PROPERTIES INSTALL_RPATH "${AWSOME_LIB_INSTALL_RPATH}")
@@ -215,5 +281,8 @@ if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/wavs")
     install(DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/wavs/" DESTINATION wavs)
 else()
     install(CODE "file(MAKE_DIRECTORY \"\${CMAKE_INSTALL_PREFIX}/wavs\")")
+endif()
+if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/models")
+    install(DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/models/" DESTINATION models)
 endif()
 install(CODE "file(MAKE_DIRECTORY \"\${CMAKE_INSTALL_PREFIX}/logs\")")

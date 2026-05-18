@@ -22,3 +22,57 @@ https://github.com/xinnan-tech/xiaozhi-esp32-server
 小智支持.so加载mcp工具。或者python文件加载mcp工具。或者mcp接入点
 
 https://github.com/xinnan-tech/mcp-endpoint-server
+
+# 本地唤醒词
+
+唤醒词检测使用 sherpa-onnx keyword spotting。第三方库统一放在：
+
+```
+thirdpart/sherpa-onnx
+```
+
+可以放 sherpa-onnx 源码目录，也可以放预编译包，预编译包需要包含：
+
+```
+thirdpart/sherpa-onnx/include/sherpa-onnx/c-api/c-api.h
+thirdpart/sherpa-onnx/lib/libsherpa-onnx-c-api.so
+```
+
+配置示例：
+
+```json
+{
+  "wake_word": {
+    "enabled": true,
+    "debug": true,
+    "engine": "sherpa_onnx",
+    "gate_callback": true,
+    "onnx_provider": "cpu",
+    "sample_rate": 16000,
+    "feature_dim": 80,
+    "num_threads": 1,
+    "max_active_paths": 4,
+    "num_trailing_blanks": 1,
+    "keywords_score": 1.0,
+    "keywords_threshold": 0.25,
+    "preroll_ms": 600,
+    "speaker_idle_timeout_ms": 10000,
+    "model": {
+      "encoder": "models/kws/encoder.onnx",
+      "decoder": "models/kws/decoder.onnx",
+      "joiner": "models/kws/joiner.onnx",
+      "tokens": "models/kws/tokens.txt",
+      "keywords_file": "models/kws/keywords.txt"
+    }
+  }
+}
+```
+
+`enabled` 为 `false` 或未配置 `wake_word` 时，唤醒词功能完全关闭，音频会像
+原来一样直接调用 `_aec_micro_cb`。
+
+启用后，`AudioDevice::aec_process` 会先进行 AEC 和 WebRTC VAD，再用
+sherpa-onnx 检测唤醒词。未唤醒时不会调用上层 `_aec_micro_cb`；检测到唤醒词
+后会补发最近 `preroll_ms` 的音频，随后正常上传。重新进入等待唤醒词的条件是：
+`_speaker_rb` 已经没有待播放音频，并且超过 `speaker_idle_timeout_ms` 没有人再调用
+`AudioDevice::write()`。

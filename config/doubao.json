@@ -12,6 +12,18 @@
             "X-Api-Connect-Id": ""
         }
     },
+    "wake_word": {
+        "enabled": true,
+        "debug": true,
+        "speaker_idle_timeout_ms": 10000,
+        "model": {
+            "encoder": "models/kws/encoder-epoch-13-avg-2-chunk-16-left-64.onnx",
+            "decoder": "models/kws/decoder-epoch-13-avg-2-chunk-16-left-64.onnx",
+            "joiner": "models/kws/joiner-epoch-13-avg-2-chunk-8-left-64.onnx",
+            "tokens": "models/kws/tokens.txt",
+            "keywords_file": "models/kws/keywords.txt"
+        }
+    },
     "session": {
         "tts": {
             "speaker": "ICL_zh_male_cixingnansang_tob",

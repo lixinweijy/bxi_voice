@@ -7,3 +7,6 @@
 [submodule "thirdpart/ng-log"]
 	path = thirdpart/ng-log
 	url = https://github.com/ng-log/ng-log.git
+[submodule "thirdpart/sherpa-onnx"]
+	path = thirdpart/sherpa-onnx
+	url = https://github.com/k2-fsa/sherpa-onnx

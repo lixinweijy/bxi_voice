@@ -6,15 +6,19 @@
         "protocol_version": "1"
     },
     "mcp": {
-        "plugins": [
-            "mcp_plugins/example_device_tools.so"
-        ],
         "python_servers": [
             {
                 "name": "camera_take_photo",
                 "command": "python3",
                 "args": [
                     "mcp_plugins_py/camera_take_photo.py"
+                ]
+            },
+            {
+                "name": "elf3_control",
+                "command": "python3",
+                "args": [
+                    "mcp_plugins_py/elf3_control.py"
                 ]
             }
         ]

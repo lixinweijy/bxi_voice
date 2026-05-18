@@ -36,6 +36,7 @@
  */
 #pragma once
 #include "portaudio.h"
+#include <atomic>
 #include <condition_variable>
 #include <cstddef>
 #include <cstdint>
@@ -43,6 +44,8 @@
 #include <functional>
 #include <memory>
 #include <mutex>
+#include <deque>
+#include <string>
 #include <vector>
 #include <boost/lockfree/spsc_queue.hpp>
 #include <boost/asio.hpp>
@@ -163,6 +166,30 @@ private:
     static inline std::mutex mutex_;
 };
 using AudioDeviceFrameType = int16_t;
+struct WakeWordConfig {
+    bool enabled{ false };
+    bool gate_callback{ true };
+    std::string engine{ "sherpa_onnx" };
+    std::string encoder;
+    std::string decoder;
+    std::string joiner;
+    std::string tokens;
+    std::string keywords_file;
+    std::string keywords;
+    std::string onnx_provider{ "cpu" };
+    std::string model_type;
+    int sample_rate{ 16000 };
+    int feature_dim{ 80 };
+    int num_threads{ 1 };
+    int max_active_paths{ 4 };
+    int num_trailing_blanks{ 1 };
+    int preroll_ms{ 600 };
+    int speaker_idle_timeout_ms{ 10000 };
+    float keywords_score{ 1.0f };
+    float keywords_threshold{ 0.25f };
+    bool debug{ false };
+};
+
 struct AEC_Item {
     std::vector<AudioDeviceFrameType> micro;
     std::vector<AudioDeviceFrameType> ref;
@@ -175,8 +202,14 @@ struct AEC_Item {
 };
 using AecMicroCb = std::function<void(
     bool isSpeech, AudioDeviceFrameType *micro, size_t frameSize)>;
+class WakeWordDetector;
 class AudioDevice {
 private:
+    struct WakePrerollFrame {
+        bool is_speech{};
+        std::vector<AudioDeviceFrameType> samples;
+    };
+
     //用于自动初始化portaudio
     PortAudioGuard audio_guard_;
     const int _SampleRate;
@@ -209,12 +242,31 @@ private:
     void *aec3_config;
     AecMicroCb _aec_micro_cb;
     void *_vad;
+    WakeWordConfig _wake_word_config;
+    std::unique_ptr<WakeWordDetector> _wake_word_detector;
+    std::deque<WakePrerollFrame> _wake_preroll;
+    std::atomic<size_t> _speaker_buffered_frames{ 0 };
+    std::atomic<size_t> _speaker_write_generation{ 0 };
+    bool _wake_active{ false };
+    int _wake_preroll_max_frames{ 0 };
+    int _wake_speaker_idle_timeout_frames{ 0 };
+    int _wake_no_speaker_write_frames{ 0 };
+    size_t _wake_seen_speaker_write_generation{ 0 };
+    bool _wake_have_vad_state{ false };
+    bool _wake_last_is_speech{ false };
+    size_t _wake_debug_frame_count{ 0 };
+    size_t _wake_debug_kws_frames{ 0 };
+    size_t _wake_uploaded_frames{ 0 };
     void aec_process(AEC_Item item);
+    bool wake_word_gate(bool isSpeech, std::vector<AudioDeviceFrameType> &micro);
+    void flush_wake_preroll();
+    void reset_wake_gate();
 
 public:
     //使用此类前确保使用了Pa_Initialize
     AudioDevice(int SampleRate = 16000, int FrameSize = 1024, int DelayMs = 200,
-                bool AecEnable = true, AecMicroCb aec_cb = nullptr);
+                bool AecEnable = true, AecMicroCb aec_cb = nullptr,
+                WakeWordConfig wake_word_config = {});
     ~AudioDevice();
     void write(AudioDeviceFrameType *data, size_t size);
     void waitPlayingConsumption();
