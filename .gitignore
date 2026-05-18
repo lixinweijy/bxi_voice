@@ -9,5 +9,7 @@ PerformanceTesting/*
 !PerformanceTesting/generate.sh
 *.tar.gz
 .*/
-models/kws/*.onnx
-models/kws/tokens.txt
+models/kws/*
+!models/kws/keywords.txt
+!models/kws/keywords_raw.txt
+!models/kws/pinyin_overrides.txt

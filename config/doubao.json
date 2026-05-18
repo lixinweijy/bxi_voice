@@ -14,8 +14,8 @@
     },
     "wake_word": {
         "enabled": true,
-        "debug": true,
-        "speaker_idle_timeout_ms": 10000,
+        "debug": false,
+        "speaker_idle_timeout_ms": 6000,
         "model": {
             "encoder": "models/kws/encoder-epoch-13-avg-2-chunk-16-left-64.onnx",
             "decoder": "models/kws/decoder-epoch-13-avg-2-chunk-16-left-64.onnx",
