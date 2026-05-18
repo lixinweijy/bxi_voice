@@ -249,7 +249,12 @@ VoiceDialog::VoiceDialog(std::string config_file, VoiceDialogOptions options)
                            size_t frameSize) {
                         Micro_upload(isSpeech, micro, frameSize);
                     },
-                    read_wake_word_config(config_json))
+                    read_wake_word_config(config_json),
+                    [this](std::string keyword) {
+                        if (session)
+                            session->notify_wake_word_detected(
+                                std::move(keyword));
+                    })
     , save_result(options.save_result)
 {
     std::string backend_id = "doubao";
@@ -350,7 +355,12 @@ VoiceDialog::VoiceDialog(std::string config_file, std::string session_file,
                            size_t frameSize) {
                         Micro_upload(isSpeech, micro, frameSize);
                     },
-                    read_wake_word_config(config_json))
+                    read_wake_word_config(config_json),
+                    [this](std::string keyword) {
+                        if (session)
+                            session->notify_wake_word_detected(
+                                std::move(keyword));
+                    })
     , save_result(options.save_result)
 {
     std::string backend_id = "doubao";

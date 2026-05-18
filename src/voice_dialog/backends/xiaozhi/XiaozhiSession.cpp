@@ -267,10 +267,20 @@ void XiaozhiSession::push_external_context(std::string context_text)
 
 void XiaozhiSession::notify_drop_current_tts_sentence()
 {
-    auto event = make_abort_event("wake_word_detected");
+    auto event = make_abort_event("user_interrupted");
     LOG(INFO) << "[小智] 发送 abort" << std::endl
               << boost::json::serialize(event);
     std::cout << "[小智] 中止当前回复" << std::endl;
+    transport_.write_json(event);
+}
+
+void XiaozhiSession::notify_wake_word_detected(std::string keyword)
+{
+    auto event = make_abort_event("wake_word_detected");
+    LOG(INFO) << "[小智] 发送 abort" << std::endl
+              << boost::json::serialize(event);
+    std::cout << "[小智] 唤醒词触发"
+              << (keyword.empty() ? "" : ": ") << keyword << std::endl;
     transport_.write_json(event);
 }
 

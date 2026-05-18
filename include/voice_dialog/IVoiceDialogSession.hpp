@@ -81,6 +81,9 @@ public:
 
     /** 丢弃当前 TTS 句子（后端特有语义，其它实现可为空操作）。 */
     virtual void notify_drop_current_tts_sentence() = 0;
+
+    /** 本地唤醒词被检测到；支持唤醒打断的后端可发送自己的私有事件。 */
+    virtual void notify_wake_word_detected(std::string keyword) = 0;
 };
 
 } // namespace konodoki::voice_dialog

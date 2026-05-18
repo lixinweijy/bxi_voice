@@ -91,6 +91,12 @@ void DoubaoSession::notify_drop_current_tts_sentence()
     LostOneSentence();
 }
 
+void DoubaoSession::notify_wake_word_detected(std::string keyword)
+{
+    (void)keyword;
+    ChatTextQuery(std::move(keyword));
+}
+
 void DoubaoSession::StartConnection()
 {
     processor_.StartConnection();

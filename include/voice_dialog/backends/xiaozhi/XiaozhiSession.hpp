@@ -34,6 +34,7 @@ public:
     void push_text_query(std::string text) override;
     void push_external_context(std::string context_text) override;
     void notify_drop_current_tts_sentence() override;
+    void notify_wake_word_detected(std::string keyword) override;
 
 private:
     void handle_text_message(std::string message);

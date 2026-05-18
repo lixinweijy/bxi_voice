@@ -203,6 +203,11 @@ void BaiduSession::notify_drop_current_tts_sentence()
                                      {});
 }
 
+void BaiduSession::notify_wake_word_detected(std::string keyword)
+{
+    log_unsupported_client_operation("notify_wake_word_detected", keyword);
+}
+
 boost::json::object BaiduSession::make_default_session_update(
     boost::json::value &session_config) const
 {

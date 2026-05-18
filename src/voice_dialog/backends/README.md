@@ -98,6 +98,7 @@ public:
     void push_external_context(std::string context_text) override;
 
     void notify_drop_current_tts_sentence() override;
+    void notify_wake_word_detected(std::string keyword) override;
 };
 
 } // namespace konodoki
@@ -167,6 +168,12 @@ sample_count 表示采样点数量，不是字节数
 `notify_drop_current_tts_sentence()`
 
 通知后端丢弃或忽略当前 TTS 句子。服务商不支持时可以空实现。
+
+`notify_wake_word_detected(keyword)`
+
+通知后端本地唤醒词已触发。支持“唤醒打断”的服务商应在这里发送自己的私有事件；
+例如小智后端会发送 `abort`，并带上 `wake_word_detected` 原因。服务商没有对应
+客户端事件时可以空实现或只打印日志。
 
 ## 必须处理的回调
 
@@ -383,6 +390,10 @@ public:
     }
 
     void notify_drop_current_tts_sentence() override {}
+    void notify_wake_word_detected(std::string keyword) override
+    {
+        (void)keyword;
+    }
 
 private:
     voice_dialog::VoiceDialogSessionOptions options_;

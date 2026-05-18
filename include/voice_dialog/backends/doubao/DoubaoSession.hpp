@@ -33,6 +33,7 @@ public:
     void push_text_query(std::string text) override;
     void push_external_context(std::string context_text) override;
     void notify_drop_current_tts_sentence() override;
+    void notify_wake_word_detected(std::string keyword) override;
 
     /** @deprecated 请优先使用 IVoiceDialogSession::usage_report */
     std::string getUsage() const;

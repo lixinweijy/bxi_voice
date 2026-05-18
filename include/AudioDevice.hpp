@@ -202,6 +202,7 @@ struct AEC_Item {
 };
 using AecMicroCb = std::function<void(
     bool isSpeech, AudioDeviceFrameType *micro, size_t frameSize)>;
+using WakeWordDetectedCb = std::function<void(std::string keyword)>;
 class WakeWordDetector;
 class AudioDevice {
 private:
@@ -241,6 +242,7 @@ private:
     bool _aec_enable;
     void *aec3_config;
     AecMicroCb _aec_micro_cb;
+    WakeWordDetectedCb _wake_word_detected_cb;
     void *_vad;
     WakeWordConfig _wake_word_config;
     std::unique_ptr<WakeWordDetector> _wake_word_detector;
@@ -266,7 +268,8 @@ public:
     //使用此类前确保使用了Pa_Initialize
     AudioDevice(int SampleRate = 16000, int FrameSize = 320, int DelayMs = 200,
                 bool AecEnable = true, AecMicroCb aec_cb = nullptr,
-                WakeWordConfig wake_word_config = {});
+                WakeWordConfig wake_word_config = {},
+                WakeWordDetectedCb wake_word_detected_cb = nullptr);
     ~AudioDevice();
     void write(AudioDeviceFrameType *data, size_t size);
     void waitPlayingConsumption();

@@ -19,7 +19,7 @@
         "model": {
             "encoder": "models/kws/encoder-epoch-13-avg-2-chunk-16-left-64.onnx",
             "decoder": "models/kws/decoder-epoch-13-avg-2-chunk-16-left-64.onnx",
-            "joiner": "models/kws/joiner-epoch-13-avg-2-chunk-8-left-64.onnx",
+            "joiner": "models/kws/joiner-epoch-13-avg-2-chunk-16-left-64.onnx",
             "tokens": "models/kws/tokens.txt",
             "keywords_file": "models/kws/keywords.txt"
         }

@@ -233,7 +233,8 @@ private:
 
 AudioDevice::AudioDevice(int SampleRate, int FrameSize, int DelayMs,
                          bool AecEnable, AecMicroCb aec_cb,
-                         WakeWordConfig wake_word_config)
+                         WakeWordConfig wake_word_config,
+                         WakeWordDetectedCb wake_word_detected_cb)
     : audio_guard_()
     , _SampleRate(SampleRate)
     , _FrameSize(FrameSize)
@@ -243,6 +244,7 @@ AudioDevice::AudioDevice(int SampleRate, int FrameSize, int DelayMs,
     , _aec_enable(AecEnable)
     , aec3_config(nullptr)
     , _aec_micro_cb(aec_cb)
+    , _wake_word_detected_cb(std::move(wake_word_detected_cb))
     , _vad(nullptr)
     , _wake_word_config(std::move(wake_word_config))
 {
@@ -431,65 +433,68 @@ bool AudioDevice::wake_word_gate(bool isSpeech,
         return true;
     }
 
-    ++_wake_debug_frame_count;
-    if (!_wake_active) {
-        _wake_preroll.push_back(WakePrerollFrame{ isSpeech, micro });
-        while (static_cast<int>(_wake_preroll.size()) > _wake_preroll_max_frames)
-            _wake_preroll.pop_front();
+    if (_wake_active) {
+        ++_wake_uploaded_frames;
 
-        ++_wake_debug_kws_frames;
-        if (_wake_word_config.debug && _wake_debug_frame_count % 50 == 0) {
-            auto level = compute_audio_level(micro);
-            printf("[唤醒词调试] 等待唤醒: kws_frames=%zu vad=%s "
-                   "peak=%d avg_abs=%d preroll=%zu\r\n",
-                   _wake_debug_kws_frames,
-                   isSpeech ? "speech" : "silence", level.peak,
-                   level.avg_abs, _wake_preroll.size());
-        }
-
-        if (_wake_word_detector->accept(micro.data(), micro.size())) {
-            _wake_active = true;
+        size_t current_generation =
+            _speaker_write_generation.load(std::memory_order_relaxed);
+        if (current_generation != _wake_seen_speaker_write_generation) {
+            _wake_seen_speaker_write_generation = current_generation;
             _wake_no_speaker_write_frames = 0;
-            _wake_seen_speaker_write_generation =
-                _speaker_write_generation.load(std::memory_order_relaxed);
-            _wake_uploaded_frames = 0;
-            printf("检测到唤醒词: %s\r\n",
-                   _wake_word_detector->last_keyword().c_str());
-            flush_wake_preroll();
+        } else {
+            ++_wake_no_speaker_write_frames;
         }
-        return false;
+
+        size_t speaker_readable =
+            _speaker_buffered_frames.load(std::memory_order_relaxed);
+        if (_wake_word_config.debug && _wake_uploaded_frames % 50 == 0) {
+            auto level = compute_audio_level(micro);
+            printf("[唤醒词调试] 已唤醒上传中: uploaded_frames=%zu "
+                   "vad=%s speaker_readable=%zu no_write_frames=%d "
+                   "peak=%d avg_abs=%d\r\n",
+                   _wake_uploaded_frames, isSpeech ? "speech" : "silence",
+                   speaker_readable, _wake_no_speaker_write_frames,
+                   level.peak, level.avg_abs);
+        }
+
+        if (speaker_readable == 0 &&
+            _wake_no_speaker_write_frames >= _wake_speaker_idle_timeout_frames) {
+            reset_wake_gate();
+            return false;
+        }
+
+        return true;
     }
 
-    ++_wake_uploaded_frames;
+    _wake_preroll.push_back(WakePrerollFrame{ isSpeech, micro });
+    while (static_cast<int>(_wake_preroll.size()) > _wake_preroll_max_frames)
+        _wake_preroll.pop_front();
 
-    size_t current_generation =
-        _speaker_write_generation.load(std::memory_order_relaxed);
-    if (current_generation != _wake_seen_speaker_write_generation) {
-        _wake_seen_speaker_write_generation = current_generation;
-        _wake_no_speaker_write_frames = 0;
-    } else {
-        ++_wake_no_speaker_write_frames;
-    }
-
-    size_t speaker_readable =
-        _speaker_buffered_frames.load(std::memory_order_relaxed);
-    if (_wake_word_config.debug && _wake_uploaded_frames % 50 == 0) {
+    ++_wake_debug_frame_count;
+    ++_wake_debug_kws_frames;
+    if (_wake_word_config.debug && _wake_debug_frame_count % 50 == 0) {
         auto level = compute_audio_level(micro);
-        printf("[唤醒词调试] 已唤醒上传中: uploaded_frames=%zu "
-               "vad=%s speaker_readable=%zu no_write_frames=%d "
-               "peak=%d avg_abs=%d\r\n",
-               _wake_uploaded_frames, isSpeech ? "speech" : "silence",
-               speaker_readable, _wake_no_speaker_write_frames,
-               level.peak, level.avg_abs);
+        printf("[唤醒词调试] 等待唤醒: kws_frames=%zu vad=%s "
+               "peak=%d avg_abs=%d preroll=%zu\r\n",
+               _wake_debug_kws_frames,
+               isSpeech ? "speech" : "silence", level.peak,
+               level.avg_abs, _wake_preroll.size());
     }
 
-    if (speaker_readable == 0 &&
-        _wake_no_speaker_write_frames >= _wake_speaker_idle_timeout_frames) {
-        reset_wake_gate();
-        return false;
+    if (_wake_word_detector->accept(micro.data(), micro.size())) {
+        std::string keyword = _wake_word_detector->last_keyword();
+        _wake_active = true;
+        _wake_no_speaker_write_frames = 0;
+        _wake_seen_speaker_write_generation =
+            _speaker_write_generation.load(std::memory_order_relaxed);
+        _wake_uploaded_frames = 0;
+        printf("检测到唤醒词: %s\r\n", keyword.c_str());
+        if (_wake_word_detected_cb)
+            _wake_word_detected_cb(keyword);
+        flush_wake_preroll();
     }
 
-    return true;
+    return false;
 }
 
 void AudioDevice::flush_wake_preroll()
