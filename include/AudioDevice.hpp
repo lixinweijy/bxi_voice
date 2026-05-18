@@ -168,6 +168,7 @@ private:
 using AudioDeviceFrameType = int16_t;
 struct WakeWordConfig {
     bool enabled{ false };
+    bool flush_wake_preroll{false};
     bool gate_callback{ true };
     std::string engine{ "sherpa_onnx" };
     std::string encoder;

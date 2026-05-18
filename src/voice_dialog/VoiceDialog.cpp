@@ -136,6 +136,7 @@ WakeWordConfig read_wake_word_config(boost::json::value const &config)
         return cfg;
 
     cfg.enabled = bool_field(wake_obj, "enabled", cfg.enabled);
+    cfg.flush_wake_preroll = bool_field(wake_obj, "flush_wake_preroll", cfg.flush_wake_preroll);
     cfg.gate_callback =
         bool_field(wake_obj, "gate_callback", cfg.gate_callback);
     cfg.engine = string_field(wake_obj, "engine", cfg.engine);

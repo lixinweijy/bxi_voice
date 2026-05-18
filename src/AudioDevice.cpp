@@ -491,7 +491,9 @@ bool AudioDevice::wake_word_gate(bool isSpeech,
         printf("检测到唤醒词: %s\r\n", keyword.c_str());
         if (_wake_word_detected_cb)
             _wake_word_detected_cb(keyword);
-        flush_wake_preroll();
+        if(_wake_word_config.flush_wake_preroll){
+            flush_wake_preroll();
+        }
     }
 
     return false;
