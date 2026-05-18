@@ -1,0 +1,4 @@
+# Used by tools/sherpa_text2token.py when pypinyin is not installed.
+# Format: <text-or-char> <token...>
+小 x iǎo
+半 b àn

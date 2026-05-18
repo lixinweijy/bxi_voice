@@ -68,13 +68,18 @@ set(AWSOME_SHERPA_ONNX_ROOT
     CACHE PATH "Path to sherpa-onnx source tree or prebuilt package")
 set(AWSOME_SHERPA_ONNX_TARGET "")
 set(AWSOME_SHERPA_ONNX_INCLUDE_DIR "")
+set(AWSOME_SHERPA_ONNX_BINARY_TARGETS
+    sherpa-onnx
+    sherpa-onnx-keyword-spotter
+)
+set(AWSOME_AVAILABLE_SHERPA_ONNX_BINARY_TARGETS "")
 
 if(EXISTS "${AWSOME_SHERPA_ONNX_ROOT}/CMakeLists.txt")
     set(SHERPA_ONNX_ENABLE_PYTHON OFF CACHE BOOL "Disable sherpa-onnx Python" FORCE)
     set(SHERPA_ONNX_ENABLE_TESTS OFF CACHE BOOL "Disable sherpa-onnx tests" FORCE)
     set(SHERPA_ONNX_ENABLE_CHECK OFF CACHE BOOL "Disable sherpa-onnx checks" FORCE)
     set(SHERPA_ONNX_ENABLE_PORTAUDIO OFF CACHE BOOL "Disable sherpa-onnx PortAudio examples" FORCE)
-    set(SHERPA_ONNX_ENABLE_BINARY OFF CACHE BOOL "Disable sherpa-onnx binaries" FORCE)
+    set(SHERPA_ONNX_ENABLE_BINARY ON CACHE BOOL "Build sherpa-onnx binaries" FORCE)
     set(SHERPA_ONNX_ENABLE_WEBSOCKET OFF CACHE BOOL "Disable sherpa-onnx websocket" FORCE)
     set(SHERPA_ONNX_ENABLE_TTS OFF CACHE BOOL "Disable sherpa-onnx TTS" FORCE)
     set(SHERPA_ONNX_ENABLE_SPEAKER_DIARIZATION OFF CACHE BOOL "Disable sherpa-onnx speaker diarization" FORCE)
@@ -92,6 +97,16 @@ if(EXISTS "${AWSOME_SHERPA_ONNX_ROOT}/CMakeLists.txt")
             break()
         endif()
     endforeach()
+    foreach(_awsome_sherpa_binary_target IN LISTS AWSOME_SHERPA_ONNX_BINARY_TARGETS)
+        if(TARGET ${_awsome_sherpa_binary_target})
+            list(APPEND AWSOME_AVAILABLE_SHERPA_ONNX_BINARY_TARGETS
+                ${_awsome_sherpa_binary_target})
+        endif()
+    endforeach()
+    if(AWSOME_AVAILABLE_SHERPA_ONNX_BINARY_TARGETS)
+        add_custom_target(awsome_sherpa_onnx_tools ALL
+            DEPENDS ${AWSOME_AVAILABLE_SHERPA_ONNX_BINARY_TARGETS})
+    endif()
 elseif(EXISTS "${AWSOME_SHERPA_ONNX_ROOT}")
     find_path(AWSOME_SHERPA_ONNX_INCLUDE_DIR
         NAMES sherpa-onnx/c-api/c-api.h
@@ -194,6 +209,14 @@ set(AWSOME_RUNTIME_TARGETS
     test_doubao
     test_downsample
 )
+list(APPEND AWSOME_RUNTIME_TARGETS ${AWSOME_AVAILABLE_SHERPA_ONNX_BINARY_TARGETS})
+
+set(AWSOME_RUNTIME_EXECUTABLE_FILES)
+foreach(tgt ${AWSOME_RUNTIME_TARGETS})
+    if(TARGET ${tgt})
+        list(APPEND AWSOME_RUNTIME_EXECUTABLE_FILES "$<TARGET_FILE:${tgt}>")
+    endif()
+endforeach()
 
 # 安装可执行程序。依赖库由下面的 GET_RUNTIME_DEPENDENCIES 在安装期自动收集。
 foreach(tgt ${AWSOME_RUNTIME_TARGETS})
@@ -206,13 +229,9 @@ foreach(tgt ${AWSOME_RUNTIME_TARGETS})
     endif()
 endforeach()
 
+install(CODE "set(_awsome_runtime_executables ${AWSOME_RUNTIME_EXECUTABLE_FILES})")
+
 install(CODE [[
-    set(_awsome_runtime_executables
-        "$<TARGET_FILE:awsome_doubao2>"
-        "$<TARGET_FILE:test_record>"
-        "$<TARGET_FILE:test_aec>"
-        "$<TARGET_FILE:test_doubao>"
-        "$<TARGET_FILE:test_downsample>")
 
     if(WIN32)
         set(_awsome_pre_exclude
