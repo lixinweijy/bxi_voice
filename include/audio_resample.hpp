@@ -6,7 +6,7 @@
 namespace konodoki
 {
 
-/** Linear-interpolation downsampling of int16 PCM packed in uint8_t buffer. */
+/** Linear-interpolation resampling of int16 PCM packed in uint8_t buffer. */
 std::vector<uint8_t> downsample(float ratio,
                                 const std::vector<uint8_t> &ttsdata);
 

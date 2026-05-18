@@ -30,6 +30,15 @@ namespace konodoki
 
 namespace
 {
+constexpr int kAudioDeviceSampleRate = 16000;
+
+bool is_supported_vad_frame_size(int sample_rate, int frame_size)
+{
+    return frame_size == sample_rate / 100 ||
+           frame_size == sample_rate / 50 ||
+           frame_size == sample_rate * 3 / 100;
+}
+
 struct AudioLevel {
     int peak{};
     int avg_abs{};
@@ -237,6 +246,20 @@ AudioDevice::AudioDevice(int SampleRate, int FrameSize, int DelayMs,
     , _vad(nullptr)
     , _wake_word_config(std::move(wake_word_config))
 {
+    if (_SampleRate != kAudioDeviceSampleRate) {
+        throw std::invalid_argument(
+            "AudioDevice 固定支持 16000Hz PCM；后端输入/输出请在后端或公共层重采样");
+    }
+    if (!is_supported_vad_frame_size(_SampleRate, _FrameSize)) {
+        throw std::invalid_argument(
+            "AudioDevice FrameSize 必须是 WebRTC VAD 支持的 10/20/30ms 帧");
+    }
+    if (_wake_word_config.enabled &&
+        _wake_word_config.sample_rate != _SampleRate) {
+        throw std::invalid_argument(
+            "wake_word.sample_rate 必须和 AudioDevice 内部采样率一致");
+    }
+
     //获取默认麦克风
     if (_DelayMs == -1) {
         const PaDeviceInfo *micro =
@@ -255,19 +278,19 @@ AudioDevice::AudioDevice(int SampleRate, int FrameSize, int DelayMs,
     }
     //创建音频流
     int err;
-    err = Pa_OpenDefaultStream(&stream, 1, 1, paInt16, SampleRate, FrameSize,
+    err = Pa_OpenDefaultStream(&stream, 1, 1, paInt16, _SampleRate, _FrameSize,
                                &AudioDevice::paCallback, this);
     if (err != paNoError) {
         fprintf(stderr, "Error! %s", Pa_GetErrorText(err));
     }
     _speaker_buf = std::shared_ptr<AudioDeviceFrameType[]>(
-        new AudioDeviceFrameType[FrameSize]);
+        new AudioDeviceFrameType[_FrameSize]);
     _speaker_ref_buf = std::shared_ptr<AudioDeviceFrameType[]>(
-        new AudioDeviceFrameType[SampleRate]);
+        new AudioDeviceFrameType[_SampleRate]);
     //创建aec
     int echo_option = WEBRTC_AEC_OPTION_USE_NOISE_SUPPRESSOR |
                       WEBRTC_AEC_OPTION_USE_GAIN_CONTROLLER;
-    int ret = webrtc_aec3_create(&aec3_config, SampleRate, 1, FrameSize, 512,
+    int ret = webrtc_aec3_create(&aec3_config, _SampleRate, 1, _FrameSize, 512,
                                  echo_option);
     if (ret != WEBRTC_AEC_ERROR_SUCCESS) {
         fprintf(stderr, "webrtc_aec3_create error!");
@@ -358,7 +381,7 @@ int AudioDevice::audio_cb(const void *inputBuffer, void *outputBuffer,
     memcpy(_speaker_ref_buf.get() + _SampleRate - framesPerBuffer, out,
            framesPerBuffer * sizeof(AudioDeviceFrameType));
     //构建一包回声消除数据包
-    static const int frames_before = std::min(
+    const int frames_before = std::min(
         _SampleRate - _DelayMs * _SampleRate / 1000, _SampleRate - _FrameSize);
     AEC_Item _tmp_aec_item(framesPerBuffer);
     memcpy(_tmp_aec_item.micro.data(), in,
@@ -379,7 +402,7 @@ void AudioDevice::aec_process(AEC_Item item)
     }
     if (_aec_micro_cb != nullptr) {
         int vad = WebRtcVad_Process(
-            reinterpret_cast<webrtc::VadInst *>(_vad), 16000,
+            reinterpret_cast<webrtc::VadInst *>(_vad), _SampleRate,
             reinterpret_cast<int16_t *>(item.micro.data()), _FrameSize);
         if (vad < 0) {
             printf("人声检测错误!\r\n");

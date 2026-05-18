@@ -26,6 +26,8 @@
     "session": {
         "tts": {
             "audio_config": {
+                "channel": 1,
+                "format": "pcm_s16le",
                 "sample_rate": 24000
             }
         },

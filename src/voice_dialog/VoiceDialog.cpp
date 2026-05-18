@@ -4,6 +4,8 @@
 #include "boost/json/serialize.hpp"
 #include "voice_dialog/IVoiceDialogSessionFactory.hpp"
 #include "voice_dialog/mcp/McpPluginLoader.hpp"
+#include <algorithm>
+#include <cctype>
 #include <cstdint>
 #include <cstring>
 #include <fstream>
@@ -19,11 +21,19 @@
 namespace konodoki::voice_dialog
 {
 
-#define SampleRate 16000
-#define FrameSize 320
-
 namespace
 {
+constexpr int kInternalPcmSampleRate = 16000;
+constexpr int kInternalPcmChannels = 1;
+constexpr int kInternalFrameSize = 320;
+constexpr char kInternalPcmFormat[] = "pcm_s16le";
+
+struct TtsAudioConfig {
+    int sample_rate{ kInternalPcmSampleRate };
+    int channels{ kInternalPcmChannels };
+    std::string format{ kInternalPcmFormat };
+};
+
 boost::json::value load_json_file(std::string const &path)
 {
     std::ifstream ifs(path);
@@ -99,6 +109,21 @@ float float_field(boost::json::object const &obj, char const *key,
     return fallback;
 }
 
+std::string lowercase_ascii(std::string value)
+{
+    std::transform(value.begin(), value.end(), value.begin(),
+                   [](unsigned char ch) {
+                       return static_cast<char>(std::tolower(ch));
+                   });
+    return value;
+}
+
+bool is_supported_pcm16_format(std::string const &format)
+{
+    return format == "pcm_s16le" || format == "pcm16" ||
+           format == "s16le";
+}
+
 WakeWordConfig read_wake_word_config(boost::json::value const &config)
 {
     WakeWordConfig cfg;
@@ -151,8 +176,9 @@ WakeWordConfig read_wake_word_config(boost::json::value const &config)
     return cfg;
 }
 
-int read_tts_sample_rate(boost::json::value const &session_config)
+TtsAudioConfig read_tts_audio_config(boost::json::value const &session_config)
 {
+    TtsAudioConfig cfg;
     if (session_config.is_object()) {
         auto const &root = session_config.as_object();
         if (auto *tts = root.if_contains("tts"); tts && tts->is_object()) {
@@ -160,14 +186,34 @@ int read_tts_sample_rate(boost::json::value const &session_config)
             if (auto *audio = tts_obj.if_contains("audio_config");
                 audio && audio->is_object()) {
                 auto const &audio_obj = audio->as_object();
-                if (auto *sample_rate = audio_obj.if_contains("sample_rate");
-                    sample_rate && sample_rate->is_int64()) {
-                    return static_cast<int>(sample_rate->as_int64());
-                }
+                cfg.sample_rate =
+                    int_field(audio_obj, "sample_rate", cfg.sample_rate);
+                cfg.channels =
+                    int_field(audio_obj, "channel",
+                              int_field(audio_obj, "channels",
+                                        cfg.channels));
+                cfg.format = lowercase_ascii(
+                    string_field(audio_obj, "format", cfg.format));
             }
         }
     }
-    return SampleRate;
+
+    if (cfg.sample_rate <= 0) {
+        throw std::runtime_error(
+            "tts.audio_config.sample_rate must be greater than 0");
+    }
+    if (cfg.channels != kInternalPcmChannels) {
+        std::ostringstream oss;
+        oss << "当前 AudioDevice 只支持单声道 TTS PCM，配置为 "
+            << cfg.channels << " 声道";
+        throw std::runtime_error(oss.str());
+    }
+    if (!is_supported_pcm16_format(cfg.format)) {
+        throw std::runtime_error(
+            "当前公共播放层只支持 pcm_s16le/pcm16 TTS 音频格式，配置为: " +
+            cfg.format);
+    }
+    return cfg;
 }
 } // namespace
 
@@ -198,7 +244,7 @@ VoiceDialog::VoiceDialog(std::string config_file, VoiceDialogOptions options)
     : config_file_path(std::move(config_file))
     , config_json(load_json_file(config_file_path))
     , session_json(extract_session_config(config_json))
-    , audio_device_(SampleRate, FrameSize, -1, true,
+    , audio_device_(kInternalPcmSampleRate, kInternalFrameSize, -1, true,
                     [this](bool isSpeech, AudioDeviceFrameType *micro,
                            size_t frameSize) {
                         Micro_upload(isSpeech, micro, frameSize);
@@ -224,8 +270,8 @@ VoiceDialog::VoiceDialog(std::string config_file, VoiceDialogOptions options)
 
     if (save_result) {
         SF_INFO sfinfo;
-        sfinfo.samplerate = SampleRate;
-        sfinfo.channels = 1;
+        sfinfo.samplerate = kInternalPcmSampleRate;
+        sfinfo.channels = kInternalPcmChannels;
         sfinfo.format = SF_FORMAT_WAV | SF_FORMAT_PCM_16;
         sfinfo.frames = 0;
         output_sndfile = sf_open("wavs/result.wav", SFM_WRITE, &sfinfo);
@@ -234,9 +280,18 @@ VoiceDialog::VoiceDialog(std::string config_file, VoiceDialogOptions options)
         }
     }
     tts_frame_buf_ = std::shared_ptr<AudioDeviceFrameType[]>(
-        new AudioDeviceFrameType[FrameSize]);
+        new AudioDeviceFrameType[kInternalFrameSize]);
+    auto tts_audio_config = read_tts_audio_config(session_json);
+    tts_audio_sample_rate_ = tts_audio_config.sample_rate;
+    tts_audio_channels_ = tts_audio_config.channels;
+    tts_audio_format_ = std::move(tts_audio_config.format);
     sample_conver_rate =
-        static_cast<float>(read_tts_sample_rate(session_json)) / SampleRate;
+        static_cast<float>(tts_audio_sample_rate_) / kInternalPcmSampleRate;
+    LOG(INFO) << "内部音频格式固定为 " << kInternalPcmSampleRate
+              << "Hz/" << kInternalPcmChannels
+              << "ch/pcm_s16le，后端 TTS 按配置解释为 "
+              << tts_audio_sample_rate_ << "Hz/" << tts_audio_channels_
+              << "ch/" << tts_audio_format_;
 
     VoiceDialogSessionOptions vopts;
     vopts.on_tts_audio =
@@ -290,7 +345,7 @@ VoiceDialog::VoiceDialog(std::string config_file, std::string session_file,
     , session_file_path(std::move(session_file))
     , config_json(load_json_file(config_file_path))
     , session_json(load_json_file(session_file_path))
-    , audio_device_(SampleRate, FrameSize, -1, true,
+    , audio_device_(kInternalPcmSampleRate, kInternalFrameSize, -1, true,
                     [this](bool isSpeech, AudioDeviceFrameType *micro,
                            size_t frameSize) {
                         Micro_upload(isSpeech, micro, frameSize);
@@ -316,8 +371,8 @@ VoiceDialog::VoiceDialog(std::string config_file, std::string session_file,
 
     if (save_result) {
         SF_INFO sfinfo;
-        sfinfo.samplerate = SampleRate;
-        sfinfo.channels = 1;
+        sfinfo.samplerate = kInternalPcmSampleRate;
+        sfinfo.channels = kInternalPcmChannels;
         sfinfo.format = SF_FORMAT_WAV | SF_FORMAT_PCM_16;
         sfinfo.frames = 0;
         output_sndfile = sf_open("wavs/result.wav", SFM_WRITE, &sfinfo);
@@ -326,9 +381,18 @@ VoiceDialog::VoiceDialog(std::string config_file, std::string session_file,
         }
     }
     tts_frame_buf_ = std::shared_ptr<AudioDeviceFrameType[]>(
-        new AudioDeviceFrameType[FrameSize]);
+        new AudioDeviceFrameType[kInternalFrameSize]);
+    auto tts_audio_config = read_tts_audio_config(session_json);
+    tts_audio_sample_rate_ = tts_audio_config.sample_rate;
+    tts_audio_channels_ = tts_audio_config.channels;
+    tts_audio_format_ = std::move(tts_audio_config.format);
     sample_conver_rate =
-        static_cast<float>(read_tts_sample_rate(session_json)) / SampleRate;
+        static_cast<float>(tts_audio_sample_rate_) / kInternalPcmSampleRate;
+    LOG(INFO) << "内部音频格式固定为 " << kInternalPcmSampleRate
+              << "Hz/" << kInternalPcmChannels
+              << "ch/pcm_s16le，后端 TTS 按配置解释为 "
+              << tts_audio_sample_rate_ << "Hz/" << tts_audio_channels_
+              << "ch/" << tts_audio_format_;
 
     VoiceDialogSessionOptions vopts;
     vopts.on_tts_audio =
@@ -387,11 +451,43 @@ void VoiceDialog::ResponseCb(const std::string &modelresponse)
     (void)modelresponse;
 }
 
-void VoiceDialog::Tts_Callback(std::vector<uint8_t> &ttsdata)
+void VoiceDialog::Tts_Callback(std::vector<uint8_t> const &ttsdata)
 {
-    std::vector<uint8_t> tts_16k = downsample(sample_conver_rate, ttsdata);
+    if (ttsdata.empty())
+        return;
+
+    constexpr size_t sample_bytes = sizeof(AudioDeviceFrameType);
+    size_t frame_bytes = sample_bytes * tts_audio_channels_;
+    size_t aligned_bytes = ttsdata.size() - (ttsdata.size() % frame_bytes);
+    if (aligned_bytes == 0) {
+        LOG(WARNING) << "丢弃长度非法的 TTS 音频包: " << ttsdata.size()
+                     << " bytes";
+        return;
+    }
+
+    std::vector<uint8_t> trimmed;
+    auto const *source = &ttsdata;
+    if (aligned_bytes != ttsdata.size()) {
+        LOG(WARNING) << "TTS 音频包长度不是 PCM16 帧对齐，丢弃尾部 "
+                     << (ttsdata.size() - aligned_bytes) << " bytes";
+        trimmed.assign(ttsdata.begin(), ttsdata.begin() + aligned_bytes);
+        source = &trimmed;
+    }
+
+    std::vector<uint8_t> tts_16k;
+    if (tts_audio_sample_rate_ == kInternalPcmSampleRate) {
+        tts_16k = *source;
+    } else {
+        tts_16k = downsample(sample_conver_rate, *source);
+    }
+
+    if (tts_16k.empty())
+        return;
+    if (tts_16k.size() % sample_bytes != 0)
+        tts_16k.resize(tts_16k.size() - (tts_16k.size() % sample_bytes));
+
     std::vector<AudioDeviceFrameType> buffer;
-    buffer.resize(tts_16k.size() / 2);
+    buffer.resize(tts_16k.size() / sample_bytes);
     memcpy(buffer.data(), tts_16k.data(), tts_16k.size());
     {
         std::lock_guard<std::mutex> lock(queue_mtx_);

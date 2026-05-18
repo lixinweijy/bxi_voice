@@ -264,7 +264,7 @@ private:
 
 public:
     //使用此类前确保使用了Pa_Initialize
-    AudioDevice(int SampleRate = 16000, int FrameSize = 1024, int DelayMs = 200,
+    AudioDevice(int SampleRate = 16000, int FrameSize = 320, int DelayMs = 200,
                 bool AecEnable = true, AecMicroCb aec_cb = nullptr,
                 WakeWordConfig wake_word_config = {});
     ~AudioDevice();

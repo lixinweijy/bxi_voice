@@ -56,12 +56,15 @@ private:
     boost::json::value session_json;
     std::shared_ptr<AudioDeviceFrameType[]> tts_frame_buf_;
     AudioDevice audio_device_;
+    int tts_audio_sample_rate_{ 16000 };
+    int tts_audio_channels_{ 1 };
+    std::string tts_audio_format_{ "pcm_s16le" };
     float sample_conver_rate{};
     std::queue<std::vector<AudioDeviceFrameType>> play_queue_;
     std::mutex queue_mtx_;
     std::condition_variable queue_cv_;
     bool Custom_Reply(const std::string &user_query);
-    void Tts_Callback(std::vector<uint8_t> &ttsdata);
+    void Tts_Callback(std::vector<uint8_t> const &ttsdata);
     void ResponseCb(const std::string &modelResponse);
     void Micro_upload(bool isSpeech, AudioDeviceFrameType *micro,
                       size_t frameSize);

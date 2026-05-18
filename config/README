@@ -23,6 +23,31 @@ https://github.com/xinnan-tech/xiaozhi-esp32-server
 
 https://github.com/xinnan-tech/mcp-endpoint-server
 
+# 音频格式约定
+
+`AudioDevice` 内部固定使用 16000Hz、单声道、PCM S16LE。AEC、WebRTC VAD 和
+唤醒词检测都运行在这个格式上。
+
+后端 JSON 仍然按后端协议原样配置；公共层只读取 `session.tts.audio_config`
+来解释后端返回的 TTS PCM 字节，并在播放前转换成内部 16000Hz：
+
+```json
+{
+  "session": {
+    "tts": {
+      "audio_config": {
+        "channel": 1,
+        "format": "pcm_s16le",
+        "sample_rate": 24000
+      }
+    }
+  }
+}
+```
+
+当前公共播放层支持 `pcm_s16le`/`pcm16` 的单声道 TTS。其他编码格式应由具体后端
+先解码成 PCM16 后再回调给公共层。
+
 # 本地唤醒词
 
 唤醒词检测使用 sherpa-onnx keyword spotting。第三方库统一放在：
