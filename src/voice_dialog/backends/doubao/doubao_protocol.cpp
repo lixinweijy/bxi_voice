@@ -10,6 +10,7 @@ namespace konodoki
 const std::unordered_map<int, std::string> DOUBAO_EVENT_MAP = {
     { 1, "开始连接 (StartConnection)" },
     { 2, "结束连接 (FinishConnection)" },
+    { 15, "请求错误 (Error)" },
     { 100, "开始会话 (StartSession)" },
     { 102, "结束会话 (FinishSession)" },
     { 200, "上传音频 (TaskRequest)" },

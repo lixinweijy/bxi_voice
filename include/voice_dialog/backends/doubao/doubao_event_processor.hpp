@@ -46,6 +46,7 @@ public:
     std::string getUsage() const;
     void LostOneSentence();
 
+    void handle_error(const DoubaoBinaryPacket &p);
     void StartConnection();
     void FinishConnection();
     void StartSession(boost::json::value &session_jv,
@@ -86,6 +87,8 @@ private:
     std::string session_id;
     bool session_started_{};
     std::string dialog_id;
+    boost::json::value session_config_snapshot_;
+    bool has_session_config_snapshot_{ false };
     std::stringstream ASR_stream_;
     std::stringstream ChatResponse_stream_;
     int64_t in_text_token_sum{};
@@ -94,7 +97,9 @@ private:
     int64_t out_audio_token_sum{};
     int64_t cached_text_token_sum{};
     std::function<void(void)> interrup_speaker_fuc_;
+    std::function<void(void)> restart_interrup_speaker_fuc_;
     int sentence_wait_ = 0;
+    bool restarting_session_{ false };
 };
 
 } // namespace konodoki

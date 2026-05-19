@@ -28,6 +28,10 @@ const std::unordered_map<int, DoubaoEventProcessor::EventHandlerMemFn> &
 DoubaoEventProcessor::default_handlers()
 {
     static const std::unordered_map<int, EventHandlerMemFn> kHandlers = {
+        { 15, &DoubaoEventProcessor::handle_error },
+        { 51, &DoubaoEventProcessor::handle_error },
+        { 153, &DoubaoEventProcessor::handle_error },
+        { 599, &DoubaoEventProcessor::handle_error },
         { 150, &DoubaoEventProcessor::handle_session_started },
         { 152, &DoubaoEventProcessor::handle_session_finished },
         { 154, &DoubaoEventProcessor::handle_usage_response },
@@ -77,6 +81,10 @@ void DoubaoEventProcessor::bind_send(
 
 void DoubaoEventProcessor::handle_incoming_packet(DoubaoBinaryPacket p)
 {
+    if (p.header.MessageType == 15) {
+        handle_error(p);
+        return;
+    }
     if (p.header.MessageTypeSpecificFlags != 4) {
         return;
     }
@@ -127,6 +135,53 @@ std::string DoubaoEventProcessor::getUsage() const
 void DoubaoEventProcessor::LostOneSentence()
 {
     sentence_wait_ += 2;
+}
+
+void DoubaoEventProcessor::handle_error(const DoubaoBinaryPacket &p)
+{
+    std::string payload(p.payload.begin(), p.payload.end());
+    LOG(ERROR) << "[豆包错误] event=" << p.option.event
+               << " code=" << p.option.code
+               << (payload.empty() ? "" : " payload=") << payload;
+    std::cout << "[豆包错误] event=" << p.option.event
+              << " code=" << p.option.code;
+    if (!payload.empty())
+        std::cout << " payload=" << payload;
+    std::cout << std::endl;
+
+    if (!has_session_config_snapshot_) {
+        LOG(ERROR) << "[豆包] 没有可用于重启的 session 配置，跳过重启";
+        return;
+    }
+    if (restarting_session_) {
+        LOG(WARNING) << "[豆包] 会话正在重启，忽略重复错误事件";
+        return;
+    }
+
+    restarting_session_ = true;
+    try {
+        LOG(WARNING) << "[豆包] 发生错误，关闭当前 session 后重新 StartSession";
+        std::cout << "[豆包] 发生错误，正在重启当前会话" << std::endl;
+
+        boost::json::value restart_config = session_config_snapshot_;
+        auto restart_interrup_speaker_fuc = restart_interrup_speaker_fuc_;
+
+        if (!session_id.empty()) {
+            FinishSession();
+        } else {
+            session_started_ = false;
+        }
+
+        std::stringstream().swap(ASR_stream_);
+        std::stringstream().swap(ChatResponse_stream_);
+        sentence_wait_ = 0;
+
+        StartSession(restart_config, std::move(restart_interrup_speaker_fuc));
+    } catch (const std::exception &e) {
+        LOG(ERROR) << "[豆包] session 重启失败: " << e.what();
+        std::cout << "[豆包] session 重启失败: " << e.what() << std::endl;
+    }
+    restarting_session_ = false;
 }
 
 void DoubaoEventProcessor::handle_session_started(const DoubaoBinaryPacket &p)
@@ -410,7 +465,25 @@ void DoubaoEventProcessor::StartSession(
     boost::json::value &session_jv,
     std::function<void(void)> interrup_speaker_fuc)
 {
+    //判断之前是否连接过了dialog，是的话继承上下文
+    auto &obj = session_jv.as_object();
+    auto *dialog_value = obj.if_contains("dialog_id");
+    bool should_inherit_dialog =
+        !dialog_id.empty() &&
+        (!dialog_value ||
+         (dialog_value->is_string() && dialog_value->as_string().empty()));
+    if (should_inherit_dialog) {
+        obj["dialog_id"] = dialog_id;
+        LOG(INFO) << "继承会话:" << dialog_id;
+    } else if (!dialog_value) {
+        obj.emplace("dialog_id", dialog_id);
+    }
+
+    session_config_snapshot_ = session_jv;
+    has_session_config_snapshot_ = true;
+    restart_interrup_speaker_fuc_ = interrup_speaker_fuc;
     interrup_speaker_fuc_ = std::move(interrup_speaker_fuc);
+
     boost::uuids::random_generator gen;
     boost::uuids::uuid u = gen();
     session_id = boost::uuids::to_string(u);
