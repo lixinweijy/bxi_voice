@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.16)
-project(awsome_doubao2)
+project(bxi-voice)
 
 # ================= 设置项 =================
 set(CMAKE_CXX_STANDARD 17)
@@ -180,10 +180,10 @@ set_target_properties(core_lib PROPERTIES INSTALL_RPATH "${AWSOME_LIB_INSTALL_RP
 target_compile_options(core_lib PRIVATE -O3 -msse4.1)
 
 # ================= 编译主程序 =================
-add_executable(awsome_doubao2 src/main.cpp)
-target_link_libraries(awsome_doubao2 PRIVATE core_lib)
+add_executable(bxi-voice src/main.cpp)
+target_link_libraries(bxi-voice PRIVATE core_lib)
 # 设置主程序的 RPATH 去上一级 lib 找库
-set_target_properties(awsome_doubao2 PROPERTIES INSTALL_RPATH "${AWSOME_EXE_INSTALL_RPATH}")
+set_target_properties(bxi-voice PROPERTIES INSTALL_RPATH "${AWSOME_EXE_INSTALL_RPATH}")
 
 if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/mcp_plugins/example_device_tools.cpp")
     add_library(example_device_tools MODULE mcp_plugins/example_device_tools.cpp)
@@ -203,7 +203,7 @@ add_subdirectory(tests/test_downsample)
 # ================= 递归安装依赖 (关键步骤) =================
 
 set(AWSOME_RUNTIME_TARGETS
-    awsome_doubao2
+    bxi-voice
     test_record
     test_aec
     test_doubao

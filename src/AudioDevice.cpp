@@ -3,7 +3,7 @@
  * @Date: 2026-03-02 13:16:44
  * @LastEditors: konodoki 1326898804@qq.com
  * @LastEditTime: 2026-03-02 17:57:18
- * @FilePath: /awsome_doubao2/src/AudioDevice.cpp
+ * @FilePath: /bxi-voice/src/AudioDevice.cpp
  * @Description:
  * @
  * @Copyright (c) 2026 by konodoki, All Rights Reserved.

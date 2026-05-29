@@ -3,7 +3,7 @@
  * @Date: 2026-03-02 19:03:31
  * @LastEditors: konodoki 1326898804@qq.com
  * @LastEditTime: 2026-03-07 19:13:02
- * @FilePath: /awsome_doubao2/tests/test_aec/test_aec.cpp
+ * @FilePath: /bxi-voice/tests/test_aec/test_aec.cpp
  * @Description: 
  * @
  * @Copyright (c) 2026 by konodoki, All Rights Reserved. 

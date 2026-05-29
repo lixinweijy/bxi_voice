@@ -3,7 +3,7 @@
  * @Date: 2026-03-02 13:02:14
  * @LastEditors: konodoki 1326898804@qq.com
  * @LastEditTime: 2026-03-04 14:50:02
- * @FilePath: /awsome_doubao2/src/main.cpp
+ * @FilePath: /bxi-voice/src/main.cpp
  * @Description:
  * @
  * @Copyright (c) 2026 by konodoki, All Rights Reserved.

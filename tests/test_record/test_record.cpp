@@ -3,7 +3,7 @@
  * @Date: 2026-03-02 13:04:22
  * @LastEditors: konodoki 1326898804@qq.com
  * @LastEditTime: 2026-03-07 17:58:52
- * @FilePath: /awsome_doubao2/tests/test_record/test_record.cpp
+ * @FilePath: /bxi-voice/tests/test_record/test_record.cpp
  * @Description: 
  * @
  * @Copyright (c) 2026 by konodoki, All Rights Reserved. 

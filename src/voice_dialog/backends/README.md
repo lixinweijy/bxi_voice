@@ -424,7 +424,7 @@ private:
 10. 在 `voice_dialog_registry.cpp` 注册后端。
 11. 配置文件里写 `"voice_provider": "<provider>"`。
 12. 编译。
-13. 先运行 `awsome_doubao2 --help` 确认程序能链接启动。
+13. 先运行 `bxi-voice --help` 确认程序能链接启动。
 14. 再用真实配置测试会话。
 
 ## 设计边界

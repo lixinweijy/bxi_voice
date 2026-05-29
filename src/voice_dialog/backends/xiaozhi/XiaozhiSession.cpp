@@ -656,7 +656,7 @@ void XiaozhiSession::handle_mcp_initialize(
         runtime_capabilities_["client_id"] = transport_.client_id();
 
     boost::json::object server_info;
-    server_info["name"] = "awsome_doubao2";
+    server_info["name"] = "bxi-voice";
     server_info["version"] = "1.0.0";
 
     boost::json::object capabilities_result;

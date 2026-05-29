@@ -3,7 +3,7 @@
  * @Date: 2026-03-07 18:05:56
  * @LastEditors: konodoki 1326898804@qq.com
  * @LastEditTime: 2026-03-07 19:09:43
- * @FilePath: /awsome_doubao2/include/mrbuffer.hpp
+ * @FilePath: /bxi-voice/include/mrbuffer.hpp
  * @Description: 
  * @
  * @Copyright (c) 2026 by konodoki, All Rights Reserved. 

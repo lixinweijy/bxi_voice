@@ -240,7 +240,7 @@ private:
         boost::json::object capabilities;
         params["capabilities"] = std::move(capabilities);
         boost::json::object client_info;
-        client_info["name"] = "awsome_doubao2";
+        client_info["name"] = "bxi-voice";
         client_info["version"] = "1.0.0";
         params["clientInfo"] = std::move(client_info);
         request("initialize", std::move(params));

@@ -29,7 +29,7 @@
  * @Date: 2026-03-02 17:48:14
  * @LastEditors: konodoki 1326898804@qq.com
  * @LastEditTime: 2026-03-02 17:48:19
- * @FilePath: /awsome_doubao2/include/AudioDevice.h
+ * @FilePath: /bxi-voice/include/AudioDevice.h
  * @Description:
  * @
  * @Copyright (c) 2026 by konodoki, All Rights Reserved.
