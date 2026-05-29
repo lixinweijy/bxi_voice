@@ -13,3 +13,4 @@ models/kws/*
 !models/kws/keywords.txt
 !models/kws/keywords_raw.txt
 !models/kws/pinyin_overrides.txt
+bxi_voice/

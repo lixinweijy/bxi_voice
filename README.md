@@ -2,7 +2,7 @@
 ```
 sudo apt install libgflags-dev openssl libsndfile1-dev 
 # 1. 配置阶段，指定安装到当前目录下的 awsome_release
-cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=./awsome_release
+cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=./bxi_voice
 
 # 2. 编译
 cmake --build build -j$(nproc)
