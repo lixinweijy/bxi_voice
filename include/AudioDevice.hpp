@@ -83,31 +83,31 @@ public:
             }
 
             // 2. 循环遍历所有设备，获取并打印其信息
-            for (int i = 0; i < numDevices; ++i) {
-                const PaDeviceInfo *deviceInfo = Pa_GetDeviceInfo(i);
-                if (deviceInfo == NULL) {
-                    continue; // 跳过无效的设备信息
-                }
+            // for (int i = 0; i < numDevices; ++i) {
+            //     const PaDeviceInfo *deviceInfo = Pa_GetDeviceInfo(i);
+            //     if (deviceInfo == NULL) {
+            //         continue; // 跳过无效的设备信息
+            //     }
 
-                // 根据最大输入/输出通道数来判断设备类型
-                const char *type = "未知";
-                if (deviceInfo->maxInputChannels > 0 &&
-                    deviceInfo->maxOutputChannels > 0) {
-                    type = "麦克风 + 扬声器 (全双工)";
-                } else if (deviceInfo->maxInputChannels > 0) {
-                    type = "麦克风 (仅输入)";
-                } else if (deviceInfo->maxOutputChannels > 0) {
-                    type = "扬声器/耳机 (仅输出)";
-                }
+            //     // 根据最大输入/输出通道数来判断设备类型
+            //     const char *type = "未知";
+            //     if (deviceInfo->maxInputChannels > 0 &&
+            //         deviceInfo->maxOutputChannels > 0) {
+            //         type = "麦克风 + 扬声器 (全双工)";
+            //     } else if (deviceInfo->maxInputChannels > 0) {
+            //         type = "麦克风 (仅输入)";
+            //     } else if (deviceInfo->maxOutputChannels > 0) {
+            //         type = "扬声器/耳机 (仅输出)";
+            //     }
 
-                // 打印设备的详细信息
-                printf("设备 #%d: [%s]\n", i, type);
-                printf("  名称: %s\n", deviceInfo->name);
-                printf("  最大输入通道数: %d\n", deviceInfo->maxInputChannels);
-                printf("  最大输出通道数: %d\n", deviceInfo->maxOutputChannels);
-                printf("  默认采样率: %.0f Hz\n\n",
-                       deviceInfo->defaultSampleRate);
-            }
+            //     // 打印设备的详细信息
+            //     printf("设备 #%d: [%s]\n", i, type);
+            //     printf("  名称: %s\n", deviceInfo->name);
+            //     printf("  最大输入通道数: %d\n", deviceInfo->maxInputChannels);
+            //     printf("  最大输出通道数: %d\n", deviceInfo->maxOutputChannels);
+            //     printf("  默认采样率: %.0f Hz\n\n",
+            //            deviceInfo->defaultSampleRate);
+            // }
 
             // 1. 获取默认输入设备（麦克风）的ID
             PaDeviceIndex defaultInputDeviceId = Pa_GetDefaultInputDevice();
@@ -168,7 +168,7 @@ private:
 using AudioDeviceFrameType = int16_t;
 struct WakeWordConfig {
     bool enabled{ false };
-    bool flush_wake_preroll{false};
+    bool flush_wake_preroll{ false };
     bool gate_callback{ true };
     std::string engine{ "sherpa_onnx" };
     std::string encoder;
@@ -261,7 +261,8 @@ private:
     size_t _wake_debug_kws_frames{ 0 };
     size_t _wake_uploaded_frames{ 0 };
     void aec_process(AEC_Item item);
-    bool wake_word_gate(bool isSpeech, std::vector<AudioDeviceFrameType> &micro);
+    bool wake_word_gate(bool isSpeech,
+                        std::vector<AudioDeviceFrameType> &micro);
     void flush_wake_preroll();
     void reset_wake_gate();
 
@@ -272,6 +273,13 @@ public:
                 WakeWordConfig wake_word_config = {},
                 WakeWordDetectedCb wake_word_detected_cb = nullptr);
     ~AudioDevice();
+    PaDeviceIndex findDeviceByName(const char *targetDeviceName,
+                                   PaHostApiIndex preferredHostApi);
+    PaError openStreamByName(const char *inputDeviceName,
+                             const char *outputDeviceName, PaStream **stream,
+                             int sampleRate, int framesPerBuffer,
+                             int numChannels, PaStreamCallback cb,
+                             void *userdata);
     void write(AudioDeviceFrameType *data, size_t size);
     void waitPlayingConsumption();
 };

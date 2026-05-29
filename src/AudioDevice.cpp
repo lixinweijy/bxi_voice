@@ -34,8 +34,7 @@ constexpr int kAudioDeviceSampleRate = 16000;
 
 bool is_supported_vad_frame_size(int sample_rate, int frame_size)
 {
-    return frame_size == sample_rate / 100 ||
-           frame_size == sample_rate / 50 ||
+    return frame_size == sample_rate / 100 || frame_size == sample_rate / 50 ||
            frame_size == sample_rate * 3 / 100;
 }
 
@@ -52,8 +51,8 @@ AudioLevel compute_audio_level(std::vector<AudioDeviceFrameType> const &pcm)
 
     int64_t sum = 0;
     for (auto sample : pcm) {
-        int value = sample < 0 ? -static_cast<int>(sample)
-                               : static_cast<int>(sample);
+        int value = sample < 0 ? -static_cast<int>(sample) :
+                                 static_cast<int>(sample);
         if (value > level.peak)
             level.peak = value;
         sum += value;
@@ -84,8 +83,7 @@ public:
         if (!config_.enabled)
             return;
         if (config_.engine != "sherpa_onnx") {
-            fprintf(stderr, "不支持的唤醒词引擎: %s\n",
-                    config_.engine.c_str());
+            fprintf(stderr, "不支持的唤醒词引擎: %s\n", config_.engine.c_str());
             return;
         }
 #ifdef AWSOME_WITH_SHERPA_ONNX
@@ -230,6 +228,206 @@ private:
     const SherpaOnnxOnlineStream *stream_{ nullptr };
 #endif
 };
+PaDeviceIndex AudioDevice::findDeviceByName(const char *targetDeviceName,
+                                            PaHostApiIndex preferredHostApi)
+{
+    int numDevices = Pa_GetDeviceCount();
+    if (numDevices < 0) {
+        return paNoDevice;
+    }
+
+    printf("\n正在查找设备: \"%s\"\n", targetDeviceName);
+
+    for (PaDeviceIndex i = 0; i < numDevices; i++) {
+        const PaDeviceInfo *deviceInfo = Pa_GetDeviceInfo(i);
+        if (deviceInfo == NULL)
+            continue;
+
+        // 检查名字是否包含
+        if (strstr(deviceInfo->name, targetDeviceName) != NULL) {
+            if (preferredHostApi >= 0) {
+                const PaHostApiInfo *hostApiInfo =
+                    Pa_GetHostApiInfo(deviceInfo->hostApi);
+                if (hostApiInfo && hostApiInfo->type == preferredHostApi) {
+                    printf("✓ 匹配到设备 (优先API): [%d] %s (API: %s)\n", i,
+                           deviceInfo->name, hostApiInfo->name);
+                    return i;
+                }
+            }
+            printf("✓ 匹配到设备: [%d] %s\n", i, deviceInfo->name);
+            return i;
+        }
+    }
+
+    printf("✗ 未找到设备: \"%s\"\n", targetDeviceName);
+    return paNoDevice;
+}
+
+PaError AudioDevice::openStreamByName(const char *inputDeviceName,
+                                      const char *outputDeviceName,
+                                      PaStream **stream, int sampleRate,
+                                      int framesPerBuffer, int numChannels,
+                                      PaStreamCallback cb, void *userdata)
+{
+    PaError err;
+    PaStreamParameters inputParams, outputParams;
+    PaStreamParameters *inputParamsPtr = NULL;
+    PaStreamParameters *outputParamsPtr = NULL;
+    
+    if (stream == NULL) {
+        return paBadStreamPtr;
+    }
+
+    bool useDefaultInput = false;
+    bool useDefaultOutput = false;
+    bool foundAnyDevice = false;
+
+    // 处理输入设备
+    if (inputDeviceName != NULL && strlen(inputDeviceName) > 0) {
+        memset(&inputParams, 0, sizeof(PaStreamParameters));
+        PaDeviceIndex devIndex = findDeviceByName(inputDeviceName, -1);
+        
+        if (devIndex != paNoDevice) {
+            const PaDeviceInfo *devInfo = Pa_GetDeviceInfo(devIndex);
+            
+            // 检查设备是否支持输入
+            if (devInfo->maxInputChannels > 0) {
+                inputParams.device = devIndex;
+                inputParams.channelCount = std::min(numChannels, devInfo->maxInputChannels);
+                inputParams.sampleFormat = paInt16;
+                inputParams.suggestedLatency = devInfo->defaultLowInputLatency;
+                inputParams.hostApiSpecificStreamInfo = NULL;
+                inputParamsPtr = &inputParams;
+                foundAnyDevice = true;
+                printf("✓ 输入设备: [%d] %s (输入通道: %d, 延迟: %f)\n", 
+                       devIndex, devInfo->name, inputParams.channelCount,
+                       inputParams.suggestedLatency);
+            } else {
+                printf("✗ 设备 \"%s\" 不支持输入，将使用默认输入设备\n", inputDeviceName);
+                useDefaultInput = true;
+            }
+        } else {
+            printf("✗ 未找到输入设备 \"%s\"，将使用默认输入设备\n", inputDeviceName);
+            useDefaultInput = true;
+        }
+    } else {
+        useDefaultInput = true;
+    }
+    
+    // 处理输出设备
+    if (outputDeviceName != NULL && strlen(outputDeviceName) > 0) {
+        memset(&outputParams, 0, sizeof(PaStreamParameters));
+        PaDeviceIndex devIndex = findDeviceByName(outputDeviceName, -1);
+        
+        if (devIndex != paNoDevice) {
+            const PaDeviceInfo *devInfo = Pa_GetDeviceInfo(devIndex);
+            
+            // 检查设备是否支持输出
+            if (devInfo->maxOutputChannels > 0) {
+                outputParams.device = devIndex;
+                outputParams.channelCount = std::min(numChannels, devInfo->maxOutputChannels);
+                outputParams.sampleFormat = paInt16;
+                outputParams.suggestedLatency = devInfo->defaultLowOutputLatency;
+                outputParams.hostApiSpecificStreamInfo = NULL;
+                outputParamsPtr = &outputParams;
+                foundAnyDevice = true;
+                printf("✓ 输出设备: [%d] %s (输出通道: %d, 延迟: %f)\n", 
+                       devIndex, devInfo->name, outputParams.channelCount,
+                       outputParams.suggestedLatency);
+            } else {
+                printf("✗ 设备 \"%s\" 不支持输出，将使用默认输出设备\n", outputDeviceName);
+                useDefaultOutput = true;
+            }
+        } else {
+            printf("✗ 未找到输出设备 \"%s\"，将使用默认输出设备\n", outputDeviceName);
+            useDefaultOutput = true;
+        }
+    } else {
+        useDefaultOutput = true;
+    }
+
+    // 如果任何一个设备需要使用默认设备，就用 Pa_OpenDefaultStream
+    if (useDefaultInput || useDefaultOutput || !foundAnyDevice) {
+        int inputChannels = 0;
+        int outputChannels = 0;
+        
+        // 打印默认设备信息
+        if (useDefaultInput) {
+            PaDeviceIndex defaultInput = Pa_GetDefaultInputDevice();
+            if (defaultInput != paNoDevice) {
+                const PaDeviceInfo *defaultInputInfo = Pa_GetDeviceInfo(defaultInput);
+                printf("\n📢 默认输入设备: [%d] %s (最大输入通道: %d)\n", 
+                       defaultInput, defaultInputInfo->name, defaultInputInfo->maxInputChannels);
+            } else {
+                printf("\n⚠️ 没有可用的默认输入设备\n");
+            }
+        }
+        
+        if (useDefaultOutput) {
+            PaDeviceIndex defaultOutput = Pa_GetDefaultOutputDevice();
+            if (defaultOutput != paNoDevice) {
+                const PaDeviceInfo *defaultOutputInfo = Pa_GetDeviceInfo(defaultOutput);
+                printf("📢 默认输出设备: [%d] %s (最大输出通道: %d)\n", 
+                       defaultOutput, defaultOutputInfo->name, defaultOutputInfo->maxOutputChannels);
+            } else {
+                printf("⚠️ 没有可用的默认输出设备\n");
+            }
+        }
+        
+        // 确定输入通道数
+        if (!useDefaultInput && inputParamsPtr != NULL) {
+            inputChannels = inputParamsPtr->channelCount;
+        } else if (useDefaultInput && (inputDeviceName != NULL || foundAnyDevice)) {
+            inputChannels = numChannels;
+        } else if (!foundAnyDevice && inputDeviceName == NULL && outputDeviceName == NULL) {
+            inputChannels = 1;
+            outputChannels = 1;
+        }
+        
+        // 确定输出通道数
+        if (!useDefaultOutput && outputParamsPtr != NULL) {
+            outputChannels = outputParamsPtr->channelCount;
+        } else if (useDefaultOutput && (outputDeviceName != NULL || foundAnyDevice)) {
+            outputChannels = numChannels;
+        } else if (!foundAnyDevice && inputDeviceName == NULL && outputDeviceName == NULL) {
+            inputChannels = 1;
+            outputChannels = 1;
+        }
+        
+        // 如果只需要输出或只需要输入
+        if (inputDeviceName == NULL && inputParamsPtr == NULL) {
+            inputChannels = 0;
+        }
+        if (outputDeviceName == NULL && outputParamsPtr == NULL) {
+            outputChannels = 0;
+        }
+        
+        printf("\n使用 Pa_OpenDefaultStream (输入通道: %d, 输出通道: %d, 采样率: %d)\n", 
+               inputChannels, outputChannels, sampleRate);
+        
+        err = Pa_OpenDefaultStream(stream, 
+                                   inputChannels,
+                                   outputChannels,
+                                   paInt16,
+                                   sampleRate,
+                                   framesPerBuffer,
+                                   cb,
+                                   userdata);
+    } else {
+        // 两个设备都成功找到且都是指定的，使用 Pa_OpenStream
+        printf("\n使用 Pa_OpenStream (指定设备)\n");
+        err = Pa_OpenStream(stream, inputParamsPtr, outputParamsPtr,
+                            sampleRate, framesPerBuffer, paNoFlag, cb, userdata);
+    }
+
+    if (err != paNoError) {
+        printf("✗ 打开流失败: %s\n", Pa_GetErrorText(err));
+    } else {
+        printf("✓ 成功打开流 (采样率: %d Hz, 缓冲: %d frames)\n", sampleRate, framesPerBuffer);
+    }
+
+    return err;
+}
 
 AudioDevice::AudioDevice(int SampleRate, int FrameSize, int DelayMs,
                          bool AecEnable, AecMicroCb aec_cb,
@@ -280,10 +478,10 @@ AudioDevice::AudioDevice(int SampleRate, int FrameSize, int DelayMs,
     }
     //创建音频流
     int err;
-    err = Pa_OpenDefaultStream(&stream, 1, 1, paInt16, _SampleRate, _FrameSize,
-                               &AudioDevice::paCallback, this);
+    err = openStreamByName("CF001 E3", "CF001 E3", &stream, _SampleRate,
+                           _FrameSize, 1, &AudioDevice::paCallback, this);
     if (err != paNoError) {
-        fprintf(stderr, "Error! %s", Pa_GetErrorText(err));
+        fprintf(stderr, "Error! %s\n", Pa_GetErrorText(err));
     }
     _speaker_buf = std::shared_ptr<AudioDeviceFrameType[]>(
         new AudioDeviceFrameType[_FrameSize]);
@@ -310,18 +508,17 @@ AudioDevice::AudioDevice(int SampleRate, int FrameSize, int DelayMs,
     if (_wake_word_config.enabled) {
         _wake_word_detector =
             std::make_unique<WakeWordDetector>(_wake_word_config);
-        _wake_preroll_max_frames = std::max(
-            1, _wake_word_config.preroll_ms * _SampleRate /
-                   (1000 * _FrameSize));
-        _wake_speaker_idle_timeout_frames = std::max(
-            1, _wake_word_config.speaker_idle_timeout_ms * _SampleRate /
-                   (1000 * _FrameSize));
+        _wake_preroll_max_frames =
+            std::max(1, _wake_word_config.preroll_ms * _SampleRate /
+                            (1000 * _FrameSize));
+        _wake_speaker_idle_timeout_frames =
+            std::max(1, _wake_word_config.speaker_idle_timeout_ms *
+                            _SampleRate / (1000 * _FrameSize));
         if (_wake_word_config.debug) {
             printf("[唤醒词调试] enabled=%d gate_callback=%d "
                    "preroll_frames=%d speaker_idle_timeout_frames=%d\r\n",
                    _wake_word_detector && _wake_word_detector->enabled(),
-                   _wake_word_config.gate_callback,
-                   _wake_preroll_max_frames,
+                   _wake_word_config.gate_callback, _wake_preroll_max_frames,
                    _wake_speaker_idle_timeout_frames);
         }
     }
@@ -390,7 +587,7 @@ int AudioDevice::audio_cb(const void *inputBuffer, void *outputBuffer,
            framesPerBuffer * sizeof(AudioDeviceFrameType));
     memcpy(_tmp_aec_item.ref.data(), _speaker_ref_buf.get() + frames_before,
            framesPerBuffer * sizeof(AudioDeviceFrameType));
-    boost::asio::post(strand_, [this,_tmp_aec_item]() mutable {
+    boost::asio::post(strand_, [this, _tmp_aec_item]() mutable {
         aec_process(std::move(_tmp_aec_item));
     });
     return paContinue;
@@ -414,8 +611,8 @@ void AudioDevice::aec_process(AEC_Item item)
             (!_wake_have_vad_state || _wake_last_is_speech != is_speech)) {
             auto level = compute_audio_level(item.micro);
             printf("[音频调试] WebRTC VAD: %s peak=%d avg_abs=%d\r\n",
-                   is_speech ? "语音开始/持续" : "语音结束/静音",
-                   level.peak, level.avg_abs);
+                   is_speech ? "语音开始/持续" : "语音结束/静音", level.peak,
+                   level.avg_abs);
             _wake_have_vad_state = true;
             _wake_last_is_speech = is_speech;
         }
@@ -453,12 +650,12 @@ bool AudioDevice::wake_word_gate(bool isSpeech,
                    "vad=%s speaker_readable=%zu no_write_frames=%d "
                    "peak=%d avg_abs=%d\r\n",
                    _wake_uploaded_frames, isSpeech ? "speech" : "silence",
-                   speaker_readable, _wake_no_speaker_write_frames,
-                   level.peak, level.avg_abs);
+                   speaker_readable, _wake_no_speaker_write_frames, level.peak,
+                   level.avg_abs);
         }
 
-        if (speaker_readable == 0 &&
-            _wake_no_speaker_write_frames >= _wake_speaker_idle_timeout_frames) {
+        if (speaker_readable == 0 && _wake_no_speaker_write_frames >=
+                                         _wake_speaker_idle_timeout_frames) {
             reset_wake_gate();
             return false;
         }
@@ -476,9 +673,8 @@ bool AudioDevice::wake_word_gate(bool isSpeech,
         auto level = compute_audio_level(micro);
         printf("[唤醒词调试] 等待唤醒: kws_frames=%zu vad=%s "
                "peak=%d avg_abs=%d preroll=%zu\r\n",
-               _wake_debug_kws_frames,
-               isSpeech ? "speech" : "silence", level.peak,
-               level.avg_abs, _wake_preroll.size());
+               _wake_debug_kws_frames, isSpeech ? "speech" : "silence",
+               level.peak, level.avg_abs, _wake_preroll.size());
     }
 
     if (_wake_word_detector->accept(micro.data(), micro.size())) {
@@ -491,7 +687,7 @@ bool AudioDevice::wake_word_gate(bool isSpeech,
         printf("检测到唤醒词: %s\r\n", keyword.c_str());
         if (_wake_word_detected_cb)
             _wake_word_detected_cb(keyword);
-        if(_wake_word_config.flush_wake_preroll){
+        if (_wake_word_config.flush_wake_preroll) {
             flush_wake_preroll();
         }
     }
