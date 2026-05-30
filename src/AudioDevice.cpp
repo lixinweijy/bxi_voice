@@ -478,7 +478,7 @@ AudioDevice::AudioDevice(int SampleRate, int FrameSize, int DelayMs,
     }
     //创建音频流
     int err;
-    err = openStreamByName("CF001 E3", "CF001 E3", &stream, _SampleRate,
+    err = openStreamByName("pulse", "pulse", &stream, _SampleRate,
                            _FrameSize, 1, &AudioDevice::paCallback, this);
     if (err != paNoError) {
         fprintf(stderr, "Error! %s\n", Pa_GetErrorText(err));
