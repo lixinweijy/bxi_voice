@@ -291,7 +291,50 @@ install(CODE [[
 ]])
 
 if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/config")
-    install(DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/config/" DESTINATION config)
+    install(CODE "set(AWSOME_CONFIG_SOURCE_DIR \"${CMAKE_CURRENT_SOURCE_DIR}/config\")")
+    install(CODE [=[
+        function(awsome_install_config_file source_file target_file)
+            file(READ "${source_file}" content)
+            foreach(secret_key IN ITEMS
+                    "api_key"
+                    "volc_websearch_api_key"
+                    "volc_websearch_bot_id"
+                    "X-Api-App-ID"
+                    "X-Api-Access-Key"
+                    "X-Api-Resource-Id"
+                    "X-Api-App-Key"
+                    "X-Api-Connect-Id")
+                string(REGEX REPLACE
+                    "(\"${secret_key}\"[ \t\r\n]*:[ \t\r\n]*)\"([^\"\\\\]|\\\\.)*\""
+                    "\\1\"\""
+                    content
+                    "${content}")
+            endforeach()
+
+            get_filename_component(target_dir "${target_file}" DIRECTORY)
+            file(MAKE_DIRECTORY "${target_dir}")
+            file(WRITE "${target_file}" "${content}")
+        endfunction()
+
+        file(MAKE_DIRECTORY "${CMAKE_INSTALL_PREFIX}/config")
+        file(GLOB AWSOME_CONFIG_FILES "${AWSOME_CONFIG_SOURCE_DIR}/*")
+        foreach(config_file IN LISTS AWSOME_CONFIG_FILES)
+            if(IS_DIRECTORY "${config_file}")
+                continue()
+            endif()
+            get_filename_component(config_name "${config_file}" NAME)
+            if(config_name MATCHES "\\.json$")
+                awsome_install_config_file(
+                    "${config_file}"
+                    "${CMAKE_INSTALL_PREFIX}/config/${config_name}")
+            else()
+                file(INSTALL
+                    DESTINATION "${CMAKE_INSTALL_PREFIX}/config"
+                    TYPE FILE
+                    FILES "${config_file}")
+            endif()
+        endforeach()
+    ]=])
 endif()
 if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/mcp_plugins_py")
     install(DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/mcp_plugins_py/" DESTINATION mcp_plugins_py)

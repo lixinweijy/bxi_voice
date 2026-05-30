@@ -1,5 +1,9 @@
 {
     "voice_provider": "baidu",
+    "audio_device": {
+        "input_device_name": "pulse",
+        "output_device_name": "pulse"
+    },
     "baidu": {
         "host": "aip.baidubce.com",
         "port": "443",

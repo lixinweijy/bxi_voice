@@ -191,6 +191,11 @@ struct WakeWordConfig {
     bool debug{ false };
 };
 
+struct AudioDeviceConfig {
+    std::string input_device_name{ "pulse" };
+    std::string output_device_name{ "pulse" };
+};
+
 struct AEC_Item {
     std::vector<AudioDeviceFrameType> micro;
     std::vector<AudioDeviceFrameType> ref;
@@ -246,6 +251,7 @@ private:
     WakeWordDetectedCb _wake_word_detected_cb;
     void *_vad;
     WakeWordConfig _wake_word_config;
+    AudioDeviceConfig _audio_device_config;
     std::unique_ptr<WakeWordDetector> _wake_word_detector;
     std::deque<WakePrerollFrame> _wake_preroll;
     std::atomic<size_t> _speaker_buffered_frames{ 0 };
@@ -271,7 +277,8 @@ public:
     AudioDevice(int SampleRate = 16000, int FrameSize = 320, int DelayMs = 200,
                 bool AecEnable = true, AecMicroCb aec_cb = nullptr,
                 WakeWordConfig wake_word_config = {},
-                WakeWordDetectedCb wake_word_detected_cb = nullptr);
+                WakeWordDetectedCb wake_word_detected_cb = nullptr,
+                AudioDeviceConfig audio_device_config = {});
     ~AudioDevice();
     PaDeviceIndex findDeviceByName(const char *targetDeviceName,
                                    PaHostApiIndex preferredHostApi);

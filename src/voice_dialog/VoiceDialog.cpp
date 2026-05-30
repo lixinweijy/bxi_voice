@@ -177,6 +177,38 @@ WakeWordConfig read_wake_word_config(boost::json::value const &config)
     return cfg;
 }
 
+AudioDeviceConfig read_audio_device_config(boost::json::value const &config)
+{
+    AudioDeviceConfig cfg;
+    if (!config.is_object())
+        return cfg;
+
+    auto const &root = config.as_object();
+    auto audio_obj = object_field(root, "audio_device");
+    if (audio_obj.empty())
+        return cfg;
+
+    std::string shared_device =
+        string_field(audio_obj, "device_name",
+                     string_field(audio_obj, "device", {}));
+    if (!shared_device.empty()) {
+        cfg.input_device_name = shared_device;
+        cfg.output_device_name = shared_device;
+    }
+
+    cfg.input_device_name =
+        string_field(audio_obj, "input_device_name",
+                     string_field(audio_obj, "input_device",
+                                  string_field(audio_obj, "input",
+                                               cfg.input_device_name)));
+    cfg.output_device_name =
+        string_field(audio_obj, "output_device_name",
+                     string_field(audio_obj, "output_device",
+                                  string_field(audio_obj, "output",
+                                               cfg.output_device_name)));
+    return cfg;
+}
+
 TtsAudioConfig read_tts_audio_config(boost::json::value const &session_config)
 {
     TtsAudioConfig cfg;
@@ -255,7 +287,8 @@ VoiceDialog::VoiceDialog(std::string config_file, VoiceDialogOptions options)
                         if (session)
                             session->notify_wake_word_detected(
                                 std::move(keyword));
-                    })
+                    },
+                    read_audio_device_config(config_json))
     , save_result(options.save_result)
 {
     std::string backend_id = "doubao";
@@ -361,7 +394,8 @@ VoiceDialog::VoiceDialog(std::string config_file, std::string session_file,
                         if (session)
                             session->notify_wake_word_detected(
                                 std::move(keyword));
-                    })
+                    },
+                    read_audio_device_config(config_json))
     , save_result(options.save_result)
 {
     std::string backend_id = "doubao";

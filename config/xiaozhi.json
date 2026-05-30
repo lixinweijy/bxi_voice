@@ -1,5 +1,9 @@
 {
     "voice_provider": "xiaozhi",
+    "audio_device": {
+        "input_device_name": "pulse",
+        "output_device_name": "pulse"
+    },
     "xiaozhi": {
         "ota_host": "http://127.0.0.1:8002/xiaozhi/ota/",
         "client_id": "web_test_client",

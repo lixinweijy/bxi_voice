@@ -1,5 +1,9 @@
 {
     "voice_provider": "doubao",
+    "audio_device": {
+        "input_device_name": "pulse",
+        "output_device_name": "pulse"
+    },
     "ws_connect_config": {
         "host": "openspeech.bytedance.com",
         "port": "443",

@@ -432,7 +432,8 @@ PaError AudioDevice::openStreamByName(const char *inputDeviceName,
 AudioDevice::AudioDevice(int SampleRate, int FrameSize, int DelayMs,
                          bool AecEnable, AecMicroCb aec_cb,
                          WakeWordConfig wake_word_config,
-                         WakeWordDetectedCb wake_word_detected_cb)
+                         WakeWordDetectedCb wake_word_detected_cb,
+                         AudioDeviceConfig audio_device_config)
     : audio_guard_()
     , _SampleRate(SampleRate)
     , _FrameSize(FrameSize)
@@ -445,6 +446,7 @@ AudioDevice::AudioDevice(int SampleRate, int FrameSize, int DelayMs,
     , _wake_word_detected_cb(std::move(wake_word_detected_cb))
     , _vad(nullptr)
     , _wake_word_config(std::move(wake_word_config))
+    , _audio_device_config(std::move(audio_device_config))
 {
     if (_SampleRate != kAudioDeviceSampleRate) {
         throw std::invalid_argument(
@@ -478,8 +480,10 @@ AudioDevice::AudioDevice(int SampleRate, int FrameSize, int DelayMs,
     }
     //创建音频流
     int err;
-    err = openStreamByName("pulse", "pulse", &stream, _SampleRate,
-                           _FrameSize, 1, &AudioDevice::paCallback, this);
+    err = openStreamByName(_audio_device_config.input_device_name.c_str(),
+                           _audio_device_config.output_device_name.c_str(),
+                           &stream, _SampleRate, _FrameSize, 1,
+                           &AudioDevice::paCallback, this);
     if (err != paNoError) {
         fprintf(stderr, "Error! %s\n", Pa_GetErrorText(err));
     }

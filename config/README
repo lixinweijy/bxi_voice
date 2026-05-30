@@ -23,6 +23,35 @@ https://github.com/xinnan-tech/xiaozhi-esp32-server
 
 https://github.com/xinnan-tech/mcp-endpoint-server
 
+# 安装包配置
+
+`cmake --install` 会从源码根目录下的 `config/*.json` 生成安装包配置，但会在写入
+安装目录前把已知密钥字段置空。源码里的测试配置保持原样，不需要维护第二套模板。
+
+# 本地音频设备
+
+`AudioDevice` 会从顶层 `audio_device` 读取 PortAudio 设备名。设备名按包含匹配；
+留空字符串时使用系统默认输入/输出设备。
+
+```json
+{
+  "audio_device": {
+    "input_device_name": "pulse",
+    "output_device_name": "pulse"
+  }
+}
+```
+
+如果输入和输出使用同一个设备名，也可以写成：
+
+```json
+{
+  "audio_device": {
+    "device_name": "pulse"
+  }
+}
+```
+
 # 音频格式约定
 
 `AudioDevice` 内部固定使用 16000Hz、单声道、PCM S16LE。AEC、WebRTC VAD 和
