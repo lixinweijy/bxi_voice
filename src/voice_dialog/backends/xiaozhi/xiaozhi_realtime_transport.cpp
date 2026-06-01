@@ -6,6 +6,7 @@
 #include <boost/json/serialize.hpp>
 #include <cctype>
 #include <chrono>
+#include <cstdio>
 #include <ctime>
 #include <cstring>
 #include <iomanip>
@@ -190,7 +191,7 @@ boost::json::object make_ota_payload(std::string const &ip,
                                      std::string const &client_id)
 {
     boost::json::object application;
-    application["name"] = "xiaozhi-web-test";
+    application["name"] = client_id;
     application["version"] = "1.0.0";
     application["compile_time"] = current_compile_time();
     application["idf_version"] = "4.4.3";
@@ -198,11 +199,11 @@ boost::json::object make_ota_payload(std::string const &ip,
         "1234567890abcdef1234567890abcdef1234567890abcdef";
 
     boost::json::object ota;
-    ota["label"] = "xiaozhi-web-test";
+    ota["label"] = client_id;
 
     boost::json::object board;
-    board["type"] = "半醒elf";
-    board["ssid"] = "xiaozhi-web-test";
+    board["type"] = client_id;
+    board["ssid"] = client_id;
     board["rssi"] = 0;
     board["channel"] = 0;
     board["ip"] = ip;
@@ -244,21 +245,22 @@ boost::json::value post_ota_request(UrlParts const &ota_url,
                                     std::string const &client_id,
                                     std::string const &ip)
 {
-    if (ota_url.scheme != "http") {
+    // 修改 scheme 检查，现在支持 http 和 https
+    if (ota_url.scheme != "http" && ota_url.scheme != "https") {
         throw std::runtime_error(
-            "xiaozhi ota_host currently supports http:// URLs");
+            "xiaozhi ota_host currently supports http:// or https:// URLs");
     }
 
     net::io_context ioc;
     tcp::resolver resolver{ ioc };
-    beast::tcp_stream stream{ ioc };
-    stream.connect(resolver.resolve(ota_url.host, ota_url.port));
-
+    
+    bool is_https = (ota_url.scheme == "https");
+    
+    // 构建请求体
     auto body = boost::json::serialize(
         make_ota_payload(ip, device_id, client_id));
 
-    http::request<http::string_body> req{ http::verb::post, ota_url.target,
-                                          11 };
+    http::request<http::string_body> req{ http::verb::post, ota_url.target, 11 };
     req.set(http::field::host, ota_url.host);
     req.set(http::field::accept, "*/*");
     req.set(http::field::accept_language, "zh-CN,zh;q=0.9");
@@ -272,24 +274,75 @@ boost::json::value post_ota_request(UrlParts const &ota_url,
     req.body() = std::move(body);
     req.prepare_payload();
 
-    LOG(INFO) << "[小智] 发送 OTA 请求: " << ota_url.host << ota_url.target;
-    http::write(stream, req);
+    LOG(INFO) << "[小智] 发送 OTA 请求: " << ota_url.scheme << "://" 
+              << ota_url.host << ota_url.target;
 
-    beast::flat_buffer buffer;
-    http::response<http::string_body> res;
-    http::read(stream, buffer, res);
-
-    beast::error_code ec;
-    stream.socket().shutdown(tcp::socket::shutdown_both, ec);
-
-    if (res.result_int() < 200 || res.result_int() >= 300) {
-        throw std::runtime_error("xiaozhi OTA request failed: HTTP " +
-                                 std::to_string(res.result_int()) + " " +
-                                 res.body());
+    if (is_https) {
+        // HTTPS 实现
+        ssl::context ctx(ssl::context::tlsv12_client);
+        
+        // 配置 SSL，生产环境建议验证证书
+        // ctx.set_verify_mode(ssl::verify_none);  // 跳过证书验证（测试用）
+        ctx.set_verify_mode(ssl::verify_peer);  // 生产环境用这个
+        ctx.set_default_verify_paths();  // 使用系统证书
+        
+        beast::ssl_stream<beast::tcp_stream> stream(ioc, ctx);
+        
+        try {
+            auto const results = resolver.resolve(ota_url.host, ota_url.port);
+            beast::get_lowest_layer(stream).connect(results);
+            
+            // SSL 握手
+            stream.handshake(ssl::stream_base::client);
+            
+            // 发送请求
+            http::write(stream, req);
+            
+            // 读取响应
+            beast::flat_buffer buffer;
+            http::response<http::string_body> res;
+            http::read(stream, buffer, res);
+            
+            // 关闭 SSL 连接
+            beast::error_code ec;
+            stream.shutdown(ec);
+            
+            if (res.result_int() < 200 || res.result_int() >= 300) {
+                throw std::runtime_error("xiaozhi OTA request failed: HTTP " +
+                                         std::to_string(res.result_int()) + " " +
+                                         res.body());
+            }
+            
+            LOG(INFO) << "[小智] OTA 响应: " << res.body();
+            return boost::json::parse(res.body());
+            
+        } catch (std::exception const& e) {
+            throw std::runtime_error("HTTPS request failed: " + std::string(e.what()));
+        }
+        
+    } else {
+        // HTTP 实现（原有代码）
+        beast::tcp_stream stream{ ioc };
+        stream.connect(resolver.resolve(ota_url.host, ota_url.port));
+        
+        http::write(stream, req);
+        
+        beast::flat_buffer buffer;
+        http::response<http::string_body> res;
+        http::read(stream, buffer, res);
+        
+        beast::error_code ec;
+        stream.socket().shutdown(tcp::socket::shutdown_both, ec);
+        
+        if (res.result_int() < 200 || res.result_int() >= 300) {
+            throw std::runtime_error("xiaozhi OTA request failed: HTTP " +
+                                     std::to_string(res.result_int()) + " " +
+                                     res.body());
+        }
+        
+        LOG(INFO) << "[小智] OTA 响应: " << res.body();
+        return boost::json::parse(res.body());
     }
-
-    LOG(INFO) << "[小智] OTA 响应: " << res.body();
-    return boost::json::parse(res.body());
 }
 
 void wait_for_activation_if_needed(boost::json::object const &ota_obj)
@@ -375,7 +428,14 @@ void XiaozhiRealtimeTransport::connect(boost::json::value &config_jv)
 {
     auto const &cfg = xiaozhi_config(config_jv);
     std::string ota_host = json_string(cfg, "ota_host");
-    std::string client_id = json_string(cfg, "client_id", "web_test_client");
+    std::string ota_port = json_string(cfg, "ota_port");
+    char hostname[256];
+    if (gethostname(hostname, sizeof(hostname)) == 0) {
+        printf("主机名: %s\n", hostname);
+    } else {
+        perror("gethostname 失败");
+    }
+    std::string client_id = hostname;
     std::string protocol_version = json_string(cfg, "protocol_version", "1");
 
     auto identity = detect_network_identity();
@@ -386,6 +446,8 @@ void XiaozhiRealtimeTransport::connect(boost::json::value &config_jv)
 
     if (ota_host.empty())
         throw std::runtime_error("xiaozhi.ota_host is required");
+    if (ota_port.empty())
+        throw std::runtime_error("xiaozhi.ota_port is required");
     if (device_id.empty())
         throw std::runtime_error("failed to detect device MAC address");
 
@@ -393,7 +455,7 @@ void XiaozhiRealtimeTransport::connect(boost::json::value &config_jv)
     client_id_ = client_id;
 
     try {
-        auto ota_url = parse_url(ota_host, "80");
+        auto ota_url = parse_url(ota_host, ota_port);
         auto ota_response =
             post_ota_request(ota_url, device_id, client_id, ip);
         if (!ota_response.is_object()) {

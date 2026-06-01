@@ -5,9 +5,22 @@
         "output_device_name": "pulse"
     },
     "xiaozhi": {
-        "ota_host": "http://127.0.0.1:8002/xiaozhi/ota/",
-        "client_id": "web_test_client",
+        "ota_host": "https://voice.bxirobotics.cn/xiaozhi/ota/",
+        "ota_port": "443",
         "protocol_version": "1"
+    },
+    "wake_word": {
+        "enabled": true,
+        "debug": false,
+        "flush_wake_preroll": false,
+        "speaker_idle_timeout_ms": 6000,
+        "model": {
+            "encoder": "models/kws/encoder-epoch-13-avg-2-chunk-16-left-64.onnx",
+            "decoder": "models/kws/decoder-epoch-13-avg-2-chunk-16-left-64.onnx",
+            "joiner": "models/kws/joiner-epoch-13-avg-2-chunk-16-left-64.onnx",
+            "tokens": "models/kws/tokens.txt",
+            "keywords_file": "models/kws/keywords.txt"
+        }
     },
     "mcp": {
         "python_servers": [
