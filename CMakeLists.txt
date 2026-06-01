@@ -301,6 +301,7 @@ if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/config")
                     "volc_websearch_bot_id"
                     "X-Api-App-ID"
                     "X-Api-Access-Key"
+                    "X-Api-Robot-Key"
                     "X-Api-Resource-Id"
                     "X-Api-App-Key"
                     "X-Api-Connect-Id")

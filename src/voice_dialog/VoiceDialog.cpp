@@ -45,6 +45,31 @@ boost::json::value load_json_file(std::string const &path)
     return boost::json::parse(content);
 }
 
+std::string dirname(std::string const &path)
+{
+    auto const pos = path.find_last_of("/\\");
+    if (pos == std::string::npos) {
+        return ".";
+    }
+    if (pos == 0) {
+        return path.substr(0, 1);
+    }
+    return path.substr(0, pos);
+}
+
+void annotate_config_dir(boost::json::value &config,
+                         std::string const &config_file_path)
+{
+    if (!config.is_object()) {
+        return;
+    }
+
+    auto &obj = config.as_object();
+    if (!obj.if_contains("_config_dir")) {
+        obj["_config_dir"] = dirname(config_file_path);
+    }
+}
+
 boost::json::value extract_session_config(boost::json::value const &config)
 {
     if (config.is_object()) {
@@ -291,6 +316,8 @@ VoiceDialog::VoiceDialog(std::string config_file, VoiceDialogOptions options)
                     read_audio_device_config(config_json))
     , save_result(options.save_result)
 {
+    annotate_config_dir(config_json, config_file_path);
+
     std::string backend_id = "doubao";
     if (config_json.is_object()) {
         auto const &root = config_json.as_object();
@@ -398,6 +425,8 @@ VoiceDialog::VoiceDialog(std::string config_file, std::string session_file,
                     read_audio_device_config(config_json))
     , save_result(options.save_result)
 {
+    annotate_config_dir(config_json, config_file_path);
+
     std::string backend_id = "doubao";
     if (config_json.is_object()) {
         auto const &root = config_json.as_object();

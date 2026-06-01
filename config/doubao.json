@@ -6,15 +6,13 @@
     },
     "ws_connect_config": {
         "scheme": "wss",
-        "host": "openspeech.bytedance.com",
+        "host": "voice.bxirobotics.cn",
         "port": "443",
         "target": "/api/v3/realtime/dialogue",
         "headers": {
-        "X-Api-App-ID": "",
-        "X-Api-Access-Key": "",
-        "X-Api-Resource-Id": "",
-        "X-Api-App-Key": "",
-        "X-Api-Connect-Id": ""
+            "X-Api-Access-Key": "",
+            "X-Api-Robot-Key": "",
+            "X-Api-Connect-Id": ""
         }
     },
     "wake_word": {
@@ -61,7 +59,7 @@
                 "volc_websearch_api_key": "",
                 "volc_websearch_bot_id": "",
                 "volc_websearch_result_count": 1,
-                "volc_websearch_no_result_message": "我去了，我搜不到啊",
+                "volc_websearch_no_result_message": "很抱歉暂时搜索不到",
                 "input_mod": "keep_alive",
                 "enable_music": false,
                 "enable_loudness_norm": true,
