@@ -1,6 +1,5 @@
-#include "voice_dialog/backends/doubao/doubao_ws_transport.hpp"
+#include "doubao_ws_transport.hpp"
 
-#include <iostream>
 #include <ng-log/logging.h>
 #include <stdexcept>
 #include <utility>
@@ -18,18 +17,17 @@ DoubaoWsTransport::DoubaoWsTransport(DoubaoConnectConfig config)
             packet_handler_(std::move(packet));
         }
     });
-
-    try {
-        connect_websocket();
-    } catch (std::exception const &e) {
-        LOG(ERROR) << "握手失败，错误信息: " << e.what();
-    }
 }
 
 void DoubaoWsTransport::set_packet_handler(
     std::function<void(DoubaoBinaryPacket)> on_packet_on_strand)
 {
     packet_handler_ = std::move(on_packet_on_strand);
+}
+
+void DoubaoWsTransport::connect()
+{
+    connect_websocket();
 }
 
 void DoubaoWsTransport::run()
@@ -93,17 +91,8 @@ void DoubaoWsTransport::connect_websocket()
                                  config_.scheme);
     }
 
-    auto headers_json = config_.make_headers();
-    voice_dialog::RealtimeWsClient::Headers headers;
+    auto headers = config_.make_headers();
     headers["User-Agent"] = "bxi-voice";
-    if (headers_json.is_object()) {
-        for (auto const &item : headers_json.items()) {
-            if (item.value().is_string()) {
-                headers[item.key()] = item.value().get<std::string>();
-            }
-        }
-    }
-
     client_.connect(websocket_url(), std::move(headers));
 }
 

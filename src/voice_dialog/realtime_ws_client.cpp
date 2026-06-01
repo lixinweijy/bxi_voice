@@ -1,4 +1,4 @@
-#include "voice_dialog/realtime_ws_client.hpp"
+#include "realtime_ws_client.hpp"
 
 #include <chrono>
 #include <ixwebsocket/IXNetSystem.h>

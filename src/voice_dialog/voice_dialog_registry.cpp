@@ -1,7 +1,7 @@
-#include "voice_dialog/IVoiceDialogSessionFactory.hpp"
-#include "voice_dialog/backends/baidu/baidu_voice_backend.hpp"
-#include "voice_dialog/backends/doubao/doubao_voice_backend.hpp"
-#include "voice_dialog/backends/xiaozhi/xiaozhi_voice_backend.hpp"
+#include "VoiceBackendRegistry.hpp"
+#include "backends/baidu/baidu_voice_backend.hpp"
+#include "backends/doubao/doubao_voice_backend.hpp"
+#include "backends/xiaozhi/xiaozhi_voice_backend.hpp"
 
 namespace konodoki::voice_dialog
 {
@@ -29,7 +29,7 @@ VoiceDialogBackendRegistry &VoiceDialogBackendRegistry::instance()
 }
 
 void VoiceDialogBackendRegistry::register_backend(
-    std::unique_ptr<IVoiceDialogSessionFactory> factory)
+    std::unique_ptr<VoiceBackendFactory> factory)
 {
     if (!factory)
         return;
@@ -38,7 +38,7 @@ void VoiceDialogBackendRegistry::register_backend(
     backends_[std::move(id)] = std::move(factory);
 }
 
-IVoiceDialogSessionFactory *
+VoiceBackendFactory *
 VoiceDialogBackendRegistry::find(std::string const &backend_id) const
 {
     ensure_builtin_voice_backends_registered();

@@ -1,0 +1,441 @@
+#include "VoiceDialogConfig.hpp"
+
+#include "VoiceBackendConfigRegistry.hpp"
+#include "VoiceBackendRegistry.hpp"
+
+#include <algorithm>
+#include <cctype>
+#include <fstream>
+#include <stdexcept>
+#include <sstream>
+#include <utility>
+#include <vector>
+
+namespace konodoki::voice_dialog
+{
+
+namespace
+{
+nlohmann::json load_json_file(std::string const &path)
+{
+    std::ifstream ifs(path);
+    if (!ifs) {
+        throw std::runtime_error("failed to open json file: " + path);
+    }
+    std::string content((std::istreambuf_iterator<char>(ifs)),
+                        std::istreambuf_iterator<char>());
+    return nlohmann::json::parse(content);
+}
+
+std::string dirname(std::string const &path)
+{
+    auto const pos = path.find_last_of("/\\");
+    if (pos == std::string::npos) {
+        return ".";
+    }
+    if (pos == 0) {
+        return path.substr(0, 1);
+    }
+    return path.substr(0, pos);
+}
+
+void annotate_config_dir(nlohmann::json &config,
+                         std::string const &config_file_path)
+{
+    if (!config.is_object()) {
+        return;
+    }
+
+    if (!config.contains("_config_dir")) {
+        config["_config_dir"] = dirname(config_file_path);
+    }
+}
+
+nlohmann::json extract_session_config(nlohmann::json const &config)
+{
+    if (config.is_object()) {
+        auto session = config.find("session");
+        if (session != config.end()) {
+            return *session;
+        }
+    }
+    return config;
+}
+
+nlohmann::json object_field(nlohmann::json const &obj, char const *key)
+{
+    if (!obj.is_object())
+        return {};
+    auto value = obj.find(key);
+    if (value == obj.end() || !value->is_object())
+        return {};
+    return *value;
+}
+
+std::string string_field(nlohmann::json const &obj, char const *key,
+                         std::string fallback = {})
+{
+    if (!obj.is_object())
+        return fallback;
+    auto value = obj.find(key);
+    if (value == obj.end() || !value->is_string())
+        return fallback;
+    return value->get<std::string>();
+}
+
+std::vector<std::string> string_array_field(nlohmann::json const &obj,
+                                            char const *key)
+{
+    std::vector<std::string> result;
+    if (!obj.is_object())
+        return result;
+    auto value = obj.find(key);
+    if (value == obj.end() || !value->is_array())
+        return result;
+    for (auto const &item : *value) {
+        if (item.is_string())
+            result.emplace_back(item.get<std::string>());
+    }
+    return result;
+}
+
+bool bool_field(nlohmann::json const &obj, char const *key, bool fallback)
+{
+    if (!obj.is_object())
+        return fallback;
+    auto value = obj.find(key);
+    if (value == obj.end() || !value->is_boolean())
+        return fallback;
+    return value->get<bool>();
+}
+
+int int_field(nlohmann::json const &obj, char const *key, int fallback)
+{
+    if (!obj.is_object())
+        return fallback;
+    auto value = obj.find(key);
+    if (value == obj.end())
+        return fallback;
+    if (value->is_number_integer() || value->is_number_unsigned())
+        return value->get<int>();
+    return fallback;
+}
+
+int positive_int_field(nlohmann::json const &obj, char const *key,
+                       int fallback)
+{
+    int value = int_field(obj, key, fallback);
+    return value > 0 ? value : fallback;
+}
+
+float float_field(nlohmann::json const &obj, char const *key,
+                  float fallback)
+{
+    if (!obj.is_object())
+        return fallback;
+    auto value = obj.find(key);
+    if (value == obj.end())
+        return fallback;
+    if (value->is_number())
+        return value->get<float>();
+    return fallback;
+}
+
+std::string lowercase_ascii(std::string value)
+{
+    std::transform(value.begin(), value.end(), value.begin(),
+                   [](unsigned char ch) {
+                       return static_cast<char>(std::tolower(ch));
+                   });
+    return value;
+}
+
+bool is_supported_pcm16_format(std::string const &format)
+{
+    return format == "pcm_s16le" || format == "pcm16" ||
+           format == "s16le";
+}
+
+WakeWordConfig read_wake_word_config(nlohmann::json const &config)
+{
+    WakeWordConfig cfg;
+    if (!config.is_object())
+        return cfg;
+
+    auto wake_obj = object_field(config, "wake_word");
+    if (wake_obj.empty())
+        return cfg;
+
+    cfg.enabled = bool_field(wake_obj, "enabled", cfg.enabled);
+    cfg.flush_wake_preroll =
+        bool_field(wake_obj, "flush_wake_preroll", cfg.flush_wake_preroll);
+    cfg.gate_callback =
+        bool_field(wake_obj, "gate_callback", cfg.gate_callback);
+    cfg.engine = string_field(wake_obj, "engine", cfg.engine);
+    cfg.onnx_provider =
+        string_field(wake_obj, "onnx_provider", cfg.onnx_provider);
+    cfg.sample_rate = int_field(wake_obj, "sample_rate", cfg.sample_rate);
+    cfg.feature_dim = int_field(wake_obj, "feature_dim", cfg.feature_dim);
+    cfg.num_threads = int_field(wake_obj, "num_threads", cfg.num_threads);
+    cfg.max_active_paths =
+        int_field(wake_obj, "max_active_paths", cfg.max_active_paths);
+    cfg.num_trailing_blanks =
+        int_field(wake_obj, "num_trailing_blanks",
+                  cfg.num_trailing_blanks);
+    cfg.preroll_ms = int_field(wake_obj, "preroll_ms", cfg.preroll_ms);
+    cfg.speaker_idle_timeout_ms =
+        int_field(wake_obj, "speaker_idle_timeout_ms",
+                  cfg.speaker_idle_timeout_ms);
+    cfg.keywords_score =
+        float_field(wake_obj, "keywords_score", cfg.keywords_score);
+    cfg.keywords_threshold =
+        float_field(wake_obj, "keywords_threshold", cfg.keywords_threshold);
+    cfg.debug = bool_field(wake_obj, "debug", cfg.debug);
+
+    auto model_obj = object_field(wake_obj, "model");
+    auto const &model = model_obj.empty() ? wake_obj : model_obj;
+    cfg.encoder = string_field(model, "encoder", cfg.encoder);
+    cfg.decoder = string_field(model, "decoder", cfg.decoder);
+    cfg.joiner = string_field(model, "joiner", cfg.joiner);
+    cfg.tokens = string_field(model, "tokens", cfg.tokens);
+    cfg.model_type = string_field(model, "model_type", cfg.model_type);
+    cfg.keywords_file =
+        string_field(wake_obj, "keywords_file",
+                     string_field(model, "keywords_file",
+                                  cfg.keywords_file));
+    cfg.keywords =
+        string_field(wake_obj, "keywords",
+                     string_field(model, "keywords", cfg.keywords));
+    return cfg;
+}
+
+AudioDeviceConfig read_audio_device_config(nlohmann::json const &config)
+{
+    AudioDeviceConfig cfg;
+    if (!config.is_object())
+        return cfg;
+
+    auto audio_obj = object_field(config, "audio_device");
+    if (audio_obj.empty())
+        return cfg;
+
+    std::string shared_device =
+        string_field(audio_obj, "device_name",
+                     string_field(audio_obj, "device", {}));
+    if (!shared_device.empty()) {
+        cfg.input_device_name = shared_device;
+        cfg.output_device_name = shared_device;
+    }
+
+    cfg.input_device_name =
+        string_field(audio_obj, "input_device_name",
+                     string_field(audio_obj, "input_device",
+                                  string_field(audio_obj, "input",
+                                               cfg.input_device_name)));
+    cfg.output_device_name =
+        string_field(audio_obj, "output_device_name",
+                     string_field(audio_obj, "output_device",
+                                  string_field(audio_obj, "output",
+                                               cfg.output_device_name)));
+    return cfg;
+}
+
+VoiceDialogAudioKeepaliveConfig
+read_audio_keepalive_config(nlohmann::json const &config)
+{
+    VoiceDialogAudioKeepaliveConfig cfg;
+    if (!config.is_object())
+        return cfg;
+
+    bool configured = false;
+    if (auto value = config.find("audio_keepalive"); value != config.end()) {
+        configured = true;
+        if (value->is_boolean()) {
+            cfg.enabled = value->get<bool>();
+        } else if (value->is_object()) {
+            cfg.enabled = bool_field(*value, "enabled", true);
+            cfg.interval_ms = positive_int_field(*value, "interval_ms",
+                                                 cfg.interval_ms);
+            int interval_seconds =
+                positive_int_field(*value, "interval_seconds", 0);
+            if (cfg.interval_ms <= 0 && interval_seconds > 0)
+                cfg.interval_ms = interval_seconds * 1000;
+            cfg.frame_samples = positive_int_field(*value, "frame_samples",
+                                                   cfg.frame_samples);
+        }
+    }
+
+    if (auto value = config.find("audio_keepalive_interval_ms");
+        value != config.end()) {
+        configured = true;
+        if ((value->is_number_integer() || value->is_number_unsigned()) &&
+            value->get<int>() > 0) {
+            cfg.enabled = true;
+            cfg.interval_ms = value->get<int>();
+        }
+    }
+
+    if (!configured) {
+        auto session = object_field(config, "session");
+        auto dialog = object_field(session, "dialog");
+        auto extra = object_field(dialog, "extra");
+        if (string_field(extra, "input_mod") == "keep_alive") {
+            cfg.enabled = true;
+            cfg.interval_ms = 5000;
+        }
+    }
+
+    if (cfg.interval_ms <= 0) {
+        cfg.enabled = false;
+    }
+    return cfg;
+}
+
+McpLoaderConfig read_mcp_loader_config(nlohmann::json const &config)
+{
+    McpLoaderConfig cfg;
+    auto mcp = object_field(config, "mcp");
+    if (mcp.empty())
+        return cfg;
+
+    cfg.plugin_dirs = string_array_field(mcp, "plugin_dirs");
+    std::string single_dir = string_field(mcp, "plugin_dir");
+    if (!single_dir.empty())
+        cfg.plugin_dirs.push_back(std::move(single_dir));
+
+    cfg.plugins = string_array_field(mcp, "plugins");
+    std::string single_plugin = string_field(mcp, "plugin");
+    if (!single_plugin.empty())
+        cfg.plugins.push_back(std::move(single_plugin));
+
+    auto append_servers = [&cfg](nlohmann::json const &value) {
+        if (!value.is_array())
+            return;
+        for (auto const &item : value) {
+            if (!item.is_object())
+                continue;
+            McpStdioServerConfig server;
+            server.name = string_field(item, "name");
+            server.command = string_field(item, "command");
+            server.args = string_array_field(item, "args");
+            if (!server.command.empty())
+                cfg.stdio_servers.push_back(std::move(server));
+        }
+    };
+
+    if (auto stdio_servers = mcp.find("stdio_servers");
+        stdio_servers != mcp.end()) {
+        append_servers(*stdio_servers);
+    }
+    if (auto python_servers = mcp.find("python_servers");
+        python_servers != mcp.end()) {
+        append_servers(*python_servers);
+    }
+    return cfg;
+}
+
+VoiceDialogTtsAudioConfig
+read_tts_audio_config(nlohmann::json const &session_config)
+{
+    VoiceDialogTtsAudioConfig cfg;
+    if (session_config.is_object()) {
+        if (auto tts = session_config.find("tts");
+            tts != session_config.end() && tts->is_object()) {
+            if (auto audio = tts->find("audio_config");
+                audio != tts->end() && audio->is_object()) {
+                cfg.sample_rate =
+                    int_field(*audio, "sample_rate", cfg.sample_rate);
+                cfg.channels =
+                    int_field(*audio, "channel",
+                              int_field(*audio, "channels",
+                                        cfg.channels));
+                cfg.format = lowercase_ascii(
+                    string_field(*audio, "format", cfg.format));
+            }
+        }
+    }
+
+    if (cfg.sample_rate <= 0) {
+        throw std::runtime_error(
+            "tts.audio_config.sample_rate must be greater than 0");
+    }
+    if (cfg.channels != kVoiceDialogPcmChannels) {
+        std::ostringstream oss;
+        oss << "当前 AudioDevice 只支持单声道 TTS PCM，配置为 "
+            << cfg.channels << " 声道";
+        throw std::runtime_error(oss.str());
+    }
+    if (!is_supported_pcm16_format(cfg.format)) {
+        throw std::runtime_error(
+            "当前公共播放层只支持 pcm_s16le/pcm16 TTS 音频格式，配置为: " +
+            cfg.format);
+    }
+    return cfg;
+}
+
+std::string read_backend_id(nlohmann::json const &config)
+{
+    return string_field(config, "voice_provider", "doubao");
+}
+
+VoiceBackendConfigParser &backend_config_parser_for(
+    std::string const &backend_id)
+{
+    (void)VoiceDialogBackendRegistry::instance().find(backend_id);
+
+    auto *parser = VoiceBackendConfigRegistry::instance().find(backend_id);
+    if (!parser) {
+        throw std::runtime_error("unknown voice_provider: " + backend_id);
+    }
+    return *parser;
+}
+
+VoiceDialogLoadedConfig build_config(std::string config_file_path,
+                                     std::string session_file_path,
+                                     nlohmann::json connection_json,
+                                     nlohmann::json session_json)
+{
+    annotate_config_dir(connection_json, config_file_path);
+
+    VoiceDialogLoadedConfig cfg;
+    cfg.config_file_path = std::move(config_file_path);
+    cfg.session_file_path = std::move(session_file_path);
+    cfg.backend_id = read_backend_id(connection_json);
+    cfg.wake_word = read_wake_word_config(connection_json);
+    cfg.audio_device = read_audio_device_config(connection_json);
+    cfg.tts_audio = read_tts_audio_config(session_json);
+    cfg.audio_keepalive = read_audio_keepalive_config(connection_json);
+    cfg.mcp = read_mcp_loader_config(connection_json);
+
+    VoiceBackendConfigInput backend_input{ cfg.config_file_path,
+                                           dirname(cfg.config_file_path),
+                                           connection_json, session_json };
+    auto &backend_parser = backend_config_parser_for(cfg.backend_id);
+    cfg.backend_connection =
+        backend_parser.read_connection_config(backend_input);
+    cfg.backend_turn = backend_parser.read_turn_config(backend_input);
+    return cfg;
+}
+} // namespace
+
+VoiceDialogLoadedConfig
+VoiceDialogConfigLoader::load(std::string config_file_path) const
+{
+    auto connection_json = load_json_file(config_file_path);
+    auto session_json = extract_session_config(connection_json);
+    return build_config(std::move(config_file_path), {},
+                        std::move(connection_json), std::move(session_json));
+}
+
+VoiceDialogLoadedConfig
+VoiceDialogConfigLoader::load(std::string config_file_path,
+                              std::string session_file_path) const
+{
+    auto connection_json = load_json_file(config_file_path);
+    auto session_json = load_json_file(session_file_path);
+    return build_config(std::move(config_file_path),
+                        std::move(session_file_path),
+                        std::move(connection_json), std::move(session_json));
+}
+
+} // namespace konodoki::voice_dialog

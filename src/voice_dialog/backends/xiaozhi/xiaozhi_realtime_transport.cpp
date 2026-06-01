@@ -1,6 +1,7 @@
-#include "voice_dialog/backends/xiaozhi/xiaozhi_realtime_transport.hpp"
+#include "xiaozhi_realtime_transport.hpp"
 
 #include <arpa/inet.h>
+#include <cerrno>
 #include <cctype>
 #include <chrono>
 #include <cstdio>
@@ -8,7 +9,6 @@
 #include <cstring>
 #include <iomanip>
 #include <ifaddrs.h>
-#include <iostream>
 #include <ixwebsocket/IXHttpClient.h>
 #include <ixwebsocket/IXSocketTLSOptions.h>
 #include <net/if.h>
@@ -45,14 +45,6 @@ std::string json_string(nlohmann::json const &value, char const *key,
     if (found == value.end() || !found->is_string())
         return fallback;
     return found->get<std::string>();
-}
-
-nlohmann::json const &xiaozhi_config(nlohmann::json const &config)
-{
-    if (!config.is_object())
-        return config;
-    auto nested = config.find("xiaozhi");
-    return nested != config.end() && nested->is_object() ? *nested : config;
 }
 
 UrlParts parse_url(std::string const &url, std::string default_port)
@@ -286,7 +278,18 @@ nlohmann::json post_ota_request(UrlParts const &ota_url,
     return nlohmann::json::parse(response->body);
 }
 
-void wait_for_activation_if_needed(nlohmann::json const &ota_obj)
+void emit_status(XiaozhiRealtimeTransport::StatusHandler const &handler,
+                 std::string text)
+{
+    if (handler) {
+        handler(std::move(text));
+    }
+}
+
+void wait_for_activation_if_needed(
+    nlohmann::json const &ota_obj,
+    XiaozhiRealtimeTransport::StatusHandler const &status_handler,
+    XiaozhiRealtimeTransport::WaitForUserHandler const &wait_for_user_handler)
 {
     if (!ota_obj.is_object())
         return;
@@ -299,18 +302,21 @@ void wait_for_activation_if_needed(nlohmann::json const &ota_obj)
     std::string message = json_string(activation_obj, "message");
     std::string challenge = json_string(activation_obj, "challenge");
 
-    std::cout << "\n[小智] 设备需要激活" << std::endl;
+    emit_status(status_handler, "[小智] 设备需要激活");
     if (!code.empty())
-        std::cout << "激活码: " << code << std::endl;
+        emit_status(status_handler, "激活码: " + code);
     if (!message.empty())
-        std::cout << "激活信息: " << message << std::endl;
+        emit_status(status_handler, "激活信息: " + message);
     if (!challenge.empty())
-        std::cout << "challenge: " << challenge << std::endl;
-    std::cout << "请在小智控制台完成激活后按回车继续连接 WebSocket..."
-              << std::endl;
+        emit_status(status_handler, "challenge: " + challenge);
+    emit_status(status_handler,
+                "请在小智控制台完成激活后按回车继续连接 WebSocket...");
 
-    std::string ignored;
-    std::getline(std::cin, ignored);
+    if (!wait_for_user_handler) {
+        throw std::runtime_error(
+            "xiaozhi activation required but no wait callback is configured");
+    }
+    wait_for_user_handler();
 }
 
 std::pair<std::string, std::string>
@@ -335,8 +341,10 @@ read_websocket_info(nlohmann::json const &ota_response)
 }
 } // namespace
 
-XiaozhiRealtimeTransport::XiaozhiRealtimeTransport(nlohmann::json &config_jv)
-    : client_("小智")
+XiaozhiRealtimeTransport::XiaozhiRealtimeTransport(
+    XiaozhiConnectionConfig config)
+    : config_(std::move(config))
+    , client_("小智")
 {
     client_.set_text_handler([this](std::string message) {
         if (text_message_handler_) {
@@ -348,7 +356,6 @@ XiaozhiRealtimeTransport::XiaozhiRealtimeTransport(nlohmann::json &config_jv)
             binary_message_handler_(std::move(payload));
         }
     });
-    connect(config_jv);
 }
 
 void XiaozhiRealtimeTransport::set_text_message_handler(
@@ -363,6 +370,17 @@ void XiaozhiRealtimeTransport::set_binary_message_handler(
     binary_message_handler_ = std::move(on_message);
 }
 
+void XiaozhiRealtimeTransport::set_status_handler(StatusHandler on_status)
+{
+    status_handler_ = std::move(on_status);
+}
+
+void XiaozhiRealtimeTransport::set_wait_for_user_handler(
+    WaitForUserHandler on_wait)
+{
+    wait_for_user_handler_ = std::move(on_wait);
+}
+
 std::string const &XiaozhiRealtimeTransport::device_id() const noexcept
 {
     return device_id_;
@@ -373,27 +391,22 @@ std::string const &XiaozhiRealtimeTransport::client_id() const noexcept
     return client_id_;
 }
 
-void XiaozhiRealtimeTransport::connect(nlohmann::json &config_jv)
+void XiaozhiRealtimeTransport::connect()
 {
-    auto const &cfg = xiaozhi_config(config_jv);
-    std::string ota_host = json_string(cfg, "ota_host");
-    std::string ota_port = json_string(cfg, "ota_port");
     char hostname[256]{};
     if (gethostname(hostname, sizeof(hostname)) != 0) {
-        perror("gethostname 失败");
+        LOG(WARNING) << "gethostname 失败: " << std::strerror(errno);
     }
     std::string client_id = hostname;
-    std::string protocol_version = json_string(cfg, "protocol_version", "1");
 
     auto identity = detect_network_identity();
-    std::string device_id =
-        identity.mac.empty() ? json_string(cfg, "device_id") : identity.mac;
-    std::string ip = identity.ip.empty() ? json_string(cfg, "ip", "0.0.0.0")
-                                         : identity.ip;
+    std::string device_id = identity.mac.empty() ? config_.device_id :
+                                                   identity.mac;
+    std::string ip = identity.ip.empty() ? config_.ip : identity.ip;
 
-    if (ota_host.empty())
+    if (config_.ota_host.empty())
         throw std::runtime_error("xiaozhi.ota_host is required");
-    if (ota_port.empty())
+    if (config_.ota_port.empty())
         throw std::runtime_error("xiaozhi.ota_port is required");
     if (device_id.empty())
         throw std::runtime_error("failed to detect device MAC address");
@@ -401,12 +414,13 @@ void XiaozhiRealtimeTransport::connect(nlohmann::json &config_jv)
     device_id_ = device_id;
     client_id_ = client_id;
 
-    auto ota_url = parse_url(ota_host, ota_port);
+    auto ota_url = parse_url(config_.ota_host, config_.ota_port);
     auto ota_response = post_ota_request(ota_url, device_id, client_id, ip);
     if (!ota_response.is_object()) {
         throw std::runtime_error("xiaozhi OTA response is not a JSON object");
     }
-    wait_for_activation_if_needed(ota_response);
+    wait_for_activation_if_needed(ota_response, status_handler_,
+                                  wait_for_user_handler_);
     auto [websocket_url, token] = read_websocket_info(ota_response);
 
     auto ws_url = parse_url(
@@ -419,11 +433,9 @@ void XiaozhiRealtimeTransport::connect(nlohmann::json &config_jv)
 
     voice_dialog::RealtimeWsClient::Headers headers;
     headers["User-Agent"] = "bxi-voice";
-    headers["Protocol-Version"] = protocol_version;
+    headers["Protocol-Version"] = config_.protocol_version;
 
-    std::cout << "正在连接小智实时语音对话" << std::endl;
     client_.connect(full_url(ws_url), std::move(headers));
-    std::cout << "成功连接小智实时语音对话" << std::endl;
 }
 
 void XiaozhiRealtimeTransport::run()

@@ -1,6 +1,6 @@
-#include "voice_dialog/backends/doubao/doubao_config.hpp"
+#include "doubao_config_reader.hpp"
 
-#include "voice_dialog/util/uuid.hpp"
+#include "util/uuid.hpp"
 
 #include <algorithm>
 #include <array>
@@ -361,25 +361,18 @@ std::string rsa_public_encrypt_base64(std::string const &public_key_file,
     return base64_encode(encrypted.data(), encrypted.size());
 }
 
-void fill_generated_auth_headers(nlohmann::json &headers,
+void fill_generated_auth_headers(std::map<std::string, std::string> &headers,
                                  std::string const &public_key_file)
 {
-    if (!headers.is_object()) {
-        return;
-    }
-
     auto access_key = headers.find("X-Api-Access-Key");
     auto robot_key = headers.find("X-Api-Robot-Key");
     auto connect_id = headers.find("X-Api-Connect-Id");
-    auto const needs_access_key = access_key != headers.end() &&
-                                  access_key->is_string() &&
-                                  access_key->get<std::string>().empty();
-    auto const needs_robot_key = robot_key != headers.end() &&
-                                 robot_key->is_string() &&
-                                 robot_key->get<std::string>().empty();
-    auto const needs_connect_id = connect_id != headers.end() &&
-                                  connect_id->is_string() &&
-                                  connect_id->get<std::string>().empty();
+    auto const needs_access_key =
+        access_key != headers.end() && access_key->second.empty();
+    auto const needs_robot_key =
+        robot_key != headers.end() && robot_key->second.empty();
+    auto const needs_connect_id =
+        connect_id != headers.end() && connect_id->second.empty();
     if (!needs_access_key && !needs_robot_key && !needs_connect_id) {
         return;
     }
@@ -389,14 +382,14 @@ void fill_generated_auth_headers(nlohmann::json &headers,
         identity = machine_identity();
     }
     if (needs_access_key) {
-        headers["X-Api-Access-Key"] = base64_encode(identity);
+        access_key->second = base64_encode(identity);
     }
     if (needs_robot_key) {
-        headers["X-Api-Robot-Key"] =
-            rsa_public_encrypt_base64(public_key_file, identity);
+        robot_key->second = rsa_public_encrypt_base64(public_key_file,
+                                                      identity);
     }
     if (needs_connect_id) {
-        headers["X-Api-Connect-Id"] = random_uuid_string();
+        connect_id->second = random_uuid_string();
     }
 }
 
@@ -416,11 +409,40 @@ nlohmann::json const &required_object_field(nlohmann::json const &root,
 }
 } // namespace
 
-nlohmann::json DoubaoConnectConfig::make_headers() const
+std::map<std::string, std::string> DoubaoConnectConfig::make_headers() const
 {
     auto headers = header_template;
     fill_generated_auth_headers(headers, public_key_path);
     return headers;
+}
+
+DoubaoSessionTemplate::DoubaoSessionTemplate(std::string value)
+    : value_(std::move(value))
+{
+}
+
+std::string DoubaoSessionTemplate::start_payload(
+    std::string const &dialog_id) const
+{
+    nlohmann::json payload;
+    if (!value_.empty()) {
+        payload = nlohmann::json::parse(value_);
+    }
+    if (!payload.is_object()) {
+        payload = nlohmann::json::object();
+    }
+
+    auto dialog_value = payload.find("dialog_id");
+    bool should_inherit_dialog =
+        !dialog_id.empty() &&
+        (dialog_value == payload.end() ||
+         (dialog_value->is_string() &&
+          dialog_value->get<std::string>().empty()));
+    if (should_inherit_dialog || dialog_value == payload.end()) {
+        payload["dialog_id"] = dialog_id;
+    }
+
+    return payload.dump();
 }
 
 DoubaoConfig read_doubao_config(nlohmann::json const &config)
@@ -441,7 +463,12 @@ DoubaoConfig read_doubao_config(nlohmann::json const &config)
 
     if (auto headers = ws_config.find("headers");
         headers != ws_config.end() && headers->is_object()) {
-        cfg.websocket.header_template = *headers;
+        for (auto const &item : headers->items()) {
+            if (item.value().is_string()) {
+                cfg.websocket.header_template[item.key()] =
+                    item.value().get<std::string>();
+            }
+        }
     }
 
     if (cfg.websocket.host.empty() || cfg.websocket.port.empty()) {
@@ -451,6 +478,13 @@ DoubaoConfig read_doubao_config(nlohmann::json const &config)
     if (cfg.websocket.target.empty()) {
         cfg.websocket.target = "/";
     }
+    return cfg;
+}
+
+DoubaoTurnConfig read_doubao_turn_config(nlohmann::json const &session_json)
+{
+    DoubaoTurnConfig cfg;
+    cfg.session_template = DoubaoSessionTemplate(session_json.dump());
     return cfg;
 }
 

@@ -156,7 +156,11 @@ file(GLOB_RECURSE CORE_SOURCES CONFIGURE_DEPENDS "src/*.cpp")
 list(REMOVE_ITEM CORE_SOURCES "${CMAKE_CURRENT_SOURCE_DIR}/src/main.cpp")
 
 add_library(core_lib STATIC ${CORE_SOURCES})
-target_include_directories(core_lib PUBLIC "include")
+target_include_directories(core_lib
+    PUBLIC "include"
+    PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/src"
+    PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/src/voice_dialog"
+)
 target_link_libraries(core_lib PUBLIC 
     ng-log::ng-log 
     webrtc_aec3 

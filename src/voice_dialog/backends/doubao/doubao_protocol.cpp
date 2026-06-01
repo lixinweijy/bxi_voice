@@ -1,4 +1,4 @@
-#include "voice_dialog/backends/doubao/doubao_protocol.hpp"
+#include "doubao_protocol.hpp"
 
 #include <algorithm>
 #include <ng-log/logging.h>

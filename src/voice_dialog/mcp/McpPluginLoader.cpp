@@ -1,10 +1,9 @@
-#include "voice_dialog/mcp/McpPluginLoader.hpp"
+#include "mcp/McpPluginLoader.hpp"
 
 #include "voice_dialog/mcp/mcp_plugin_api.h"
 #include <csignal>
 #include <dlfcn.h>
 #include <filesystem>
-#include <iostream>
 #include <memory>
 #include <mutex>
 #include <ng-log/logging.h>
@@ -40,11 +39,12 @@ struct RegistrationContext {
     std::vector<VoiceDialogMcpTool> tools;
 };
 
-struct StdioServerConfig {
-    std::string name;
-    std::string command;
-    std::vector<std::string> args;
-};
+void emit_status(McpStatusCallback const &status_cb, std::string status)
+{
+    if (status_cb) {
+        status_cb(status);
+    }
+}
 
 std::string json_string(nlohmann::json const &value, char const *key)
 {
@@ -54,22 +54,6 @@ std::string json_string(nlohmann::json const &value, char const *key)
     if (found == value.end() || !found->is_string())
         return {};
     return found->get<std::string>();
-}
-
-std::vector<std::string> json_string_array(nlohmann::json const &obj,
-                                           char const *key)
-{
-    std::vector<std::string> result;
-    if (!obj.is_object())
-        return result;
-    auto value = obj.find(key);
-    if (value == obj.end() || !value->is_array())
-        return result;
-    for (auto const &item : *value) {
-        if (item.is_string())
-            result.emplace_back(item.get<std::string>());
-    }
-    return result;
 }
 
 bool is_shared_library_path(std::filesystem::path const &path)
@@ -119,7 +103,7 @@ void validate_mcp_call_result(nlohmann::json const &value);
 class StdioMcpClient
     : public std::enable_shared_from_this<StdioMcpClient> {
 public:
-    explicit StdioMcpClient(StdioServerConfig config)
+    explicit StdioMcpClient(McpStdioServerConfig config)
         : config_(std::move(config))
     {
         start();
@@ -291,7 +275,7 @@ private:
         return nlohmann::json::parse(line);
     }
 
-    StdioServerConfig config_;
+    McpStdioServerConfig config_;
     pid_t pid_{ -1 };
     int stdin_fd_{ -1 };
     int stdout_fd_{ -1 };
@@ -364,8 +348,10 @@ int add_tool_callback(VoiceDialogMcpRegistrar *registrar,
 }
 
 std::vector<VoiceDialogMcpTool>
-load_mcp_tools_from_plugin_file(std::filesystem::path const &path)
+load_mcp_tools_from_plugin_file(std::filesystem::path const &path,
+                                McpStatusCallback const &status_cb)
 {
+    (void)status_cb;
     auto plugin = std::make_shared<LoadedPlugin>(path.string());
     plugin->handle = dlopen(path.c_str(), RTLD_NOW | RTLD_LOCAL);
     if (!plugin->handle) {
@@ -402,106 +388,17 @@ load_mcp_tools_from_plugin_file(std::filesystem::path const &path)
     return std::move(context.tools);
 }
 
-std::vector<std::string> plugin_dirs_from_config(nlohmann::json const &config)
-{
-    std::vector<std::string> dirs;
-    if (!config.is_object())
-        return dirs;
-    auto const &root = config;
-    auto mcp = root.find("mcp");
-    if (mcp == root.end() || !mcp->is_object())
-        return dirs;
-
-    auto const &mcp_obj = *mcp;
-    auto plugin_dirs = mcp_obj.find("plugin_dirs");
-    if (plugin_dirs != mcp_obj.end() && plugin_dirs->is_array()) {
-        for (auto const &dir : *plugin_dirs) {
-            if (dir.is_string())
-                dirs.emplace_back(dir.get<std::string>());
-        }
-    }
-
-    std::string single_dir = json_string(*mcp, "plugin_dir");
-    if (!single_dir.empty())
-        dirs.push_back(std::move(single_dir));
-    return dirs;
-}
-
-std::vector<std::string> plugin_files_from_config(
-    nlohmann::json const &config)
-{
-    std::vector<std::string> files;
-    if (!config.is_object())
-        return files;
-    auto const &root = config;
-    auto mcp = root.find("mcp");
-    if (mcp == root.end() || !mcp->is_object())
-        return files;
-
-    auto const &mcp_obj = *mcp;
-    auto plugins = mcp_obj.find("plugins");
-    if (plugins != mcp_obj.end() && plugins->is_array()) {
-        for (auto const &plugin : *plugins) {
-            if (plugin.is_string())
-                files.emplace_back(plugin.get<std::string>());
-        }
-    }
-
-    std::string single_plugin = json_string(*mcp, "plugin");
-    if (!single_plugin.empty())
-        files.push_back(std::move(single_plugin));
-    return files;
-}
-
-std::vector<StdioServerConfig> stdio_servers_from_config(
-    nlohmann::json const &config)
-{
-    std::vector<StdioServerConfig> servers;
-    if (!config.is_object())
-        return servers;
-    auto const &root = config;
-    auto mcp = root.find("mcp");
-    if (mcp == root.end() || !mcp->is_object())
-        return servers;
-
-    auto const &mcp_obj = *mcp;
-    auto append_servers = [&servers](nlohmann::json const &value) {
-        if (!value.is_array())
-            return;
-        for (auto const &item : value) {
-            if (!item.is_object())
-                continue;
-            auto const &obj = item;
-            StdioServerConfig server;
-            server.name = json_string(item, "name");
-            server.command = json_string(item, "command");
-            server.args = json_string_array(obj, "args");
-            if (!server.command.empty())
-                servers.push_back(std::move(server));
-        }
-    };
-
-    if (auto stdio_servers = mcp_obj.find("stdio_servers");
-        stdio_servers != mcp_obj.end()) {
-        append_servers(*stdio_servers);
-    }
-    if (auto python_servers = mcp_obj.find("python_servers");
-        python_servers != mcp_obj.end()) {
-        append_servers(*python_servers);
-    }
-    return servers;
-}
-
 std::vector<VoiceDialogMcpTool>
-load_mcp_tools_from_stdio_server(StdioServerConfig config)
+load_mcp_tools_from_stdio_server(McpStdioServerConfig config,
+                                 McpStatusCallback const &status_cb)
 {
     try {
         std::string name = config.name.empty() ? config.command : config.name;
-        std::cout << "正在启动 MCP stdio server: " << name << std::endl;
+        emit_status(status_cb, "正在启动 MCP stdio server: " + name);
         auto client = std::make_shared<StdioMcpClient>(std::move(config));
         auto tools = client->list_tools();
-        std::cout << "MCP stdio server 已加载 tools=" << tools.size()
-                  << std::endl;
+        emit_status(status_cb, "MCP stdio server 已加载 tools=" +
+                                   std::to_string(tools.size()));
         return tools;
     } catch (std::exception const &e) {
         LOG(ERROR) << "MCP stdio server 加载失败: " << e.what();
@@ -511,7 +408,8 @@ load_mcp_tools_from_stdio_server(StdioServerConfig config)
 } // namespace
 
 std::vector<VoiceDialogMcpTool>
-load_mcp_tools_from_directory(std::string const &directory)
+load_mcp_tools_from_directory(std::string const &directory,
+                              McpStatusCallback status_cb)
 {
     std::vector<VoiceDialogMcpTool> tools;
     std::filesystem::path dir(directory);
@@ -520,7 +418,7 @@ load_mcp_tools_from_directory(std::string const &directory)
         return tools;
     }
     if (std::filesystem::is_regular_file(dir) && is_shared_library_path(dir)) {
-        return load_mcp_tools_from_plugin_file(dir);
+        return load_mcp_tools_from_plugin_file(dir, status_cb);
     }
     if (!std::filesystem::is_directory(dir)) {
         LOG(WARNING) << "MCP 插件路径不是目录: " << directory;
@@ -532,7 +430,8 @@ load_mcp_tools_from_directory(std::string const &directory)
             !is_shared_library_path(entry.path())) {
             continue;
         }
-        auto loaded = load_mcp_tools_from_plugin_file(entry.path());
+        auto loaded = load_mcp_tools_from_plugin_file(entry.path(),
+                                                      status_cb);
         tools.insert(tools.end(), std::make_move_iterator(loaded.begin()),
                      std::make_move_iterator(loaded.end()));
     }
@@ -540,7 +439,8 @@ load_mcp_tools_from_directory(std::string const &directory)
 }
 
 std::vector<VoiceDialogMcpTool>
-load_mcp_tools_from_plugin(std::string const &path)
+load_mcp_tools_from_plugin(std::string const &path,
+                           McpStatusCallback status_cb)
 {
     std::filesystem::path plugin_path(path);
     if (!std::filesystem::exists(plugin_path)) {
@@ -552,29 +452,30 @@ load_mcp_tools_from_plugin(std::string const &path)
         LOG(WARNING) << "MCP 插件路径不是共享库文件: " << path;
         return {};
     }
-    return load_mcp_tools_from_plugin_file(plugin_path);
+    return load_mcp_tools_from_plugin_file(plugin_path, status_cb);
 }
 
 std::vector<VoiceDialogMcpTool>
-load_mcp_tools_from_config(nlohmann::json const &config)
+load_mcp_tools(McpLoaderConfig const &config, McpStatusCallback status_cb)
 {
     std::vector<VoiceDialogMcpTool> tools;
-    for (auto const &dir : plugin_dirs_from_config(config)) {
-        auto loaded = load_mcp_tools_from_directory(dir);
+    for (auto const &dir : config.plugin_dirs) {
+        auto loaded = load_mcp_tools_from_directory(dir, status_cb);
         tools.insert(tools.end(), std::make_move_iterator(loaded.begin()),
                      std::make_move_iterator(loaded.end()));
     }
-    for (auto const &plugin : plugin_files_from_config(config)) {
-        auto loaded = load_mcp_tools_from_plugin(plugin);
+    for (auto const &plugin : config.plugins) {
+        auto loaded = load_mcp_tools_from_plugin(plugin, status_cb);
         tools.insert(tools.end(), std::make_move_iterator(loaded.begin()),
                      std::make_move_iterator(loaded.end()));
     }
-    for (auto const &server : stdio_servers_from_config(config)) {
-        auto loaded = load_mcp_tools_from_stdio_server(server);
+    for (auto const &server : config.stdio_servers) {
+        auto loaded = load_mcp_tools_from_stdio_server(server, status_cb);
         tools.insert(tools.end(), std::make_move_iterator(loaded.begin()),
                      std::make_move_iterator(loaded.end()));
     }
-    std::cout << "MCP 工具加载完成，总数: " << tools.size() << std::endl;
+    emit_status(status_cb, "MCP 工具加载完成，总数: " +
+                           std::to_string(tools.size()));
     return tools;
 }
 

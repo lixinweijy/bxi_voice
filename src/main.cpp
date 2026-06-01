@@ -18,6 +18,7 @@
 #include <unistd.h>
 #include <vector>
 #include <fstream>
+#include <ng-log/logging.h>
 #include <unordered_map>
 #include <nlohmann/json.hpp>
 
@@ -38,7 +39,7 @@ void print_usage(char const *program)
               << "  --save              save result in wavs/\n"
               << "  --hello <text>      say hello\n"
               << "  --config <path>     voice dialog config (default: config/doubao.json)\n"
-              << "  --session <path>    legacy session config override\n";
+              << "  --session <path>    session config override\n";
 }
 
 CliOptions parse_cli(int argc, char **argv)
@@ -128,12 +129,23 @@ void response_cb(const std::string &modelresponse)
 {
 }
 
+void status_cb(const std::string &status)
+{
+    std::cout << status << std::endl;
+}
+
+void wait_for_user_cb()
+{
+    std::string ignored;
+    std::getline(std::cin, ignored);
+}
+
 /***
  * @description: 可以根据用户说的话自定义回复
  * @param session 语音后端抽象接口，与厂商无关
  */
 bool custom_reply(const std::string &userquery,
-                  std::shared_ptr<konodoki::IVoiceDialogSession> session)
+                  konodoki::voice_dialog::VoiceDialogCommandSink &commands)
 {
     if (reply_map.find(userquery) != reply_map.end()) {
         std::cout << "[找到自定义回复]" << std::endl;
@@ -141,7 +153,7 @@ bool custom_reply(const std::string &userquery,
         for (int i = 0; i < replys.size(); i++) {
             bool start = (i == 0);
             bool end = (i == (replys.size() - 1));
-            session->push_tts_text(start, end, replys[i]);
+            commands.send_tts_text(start, end, replys[i]);
         }
         return true;
     }
@@ -154,7 +166,6 @@ void signal_handler(int signal)
     if (signal == SIGINT) {
         voice_dialog->Stop();
         std::cout << "程序结束!" << std::endl;
-        std::cout << voice_dialog->session->usage_report() << std::endl;
     }
 }
 int main(int argc, char **argv)
@@ -203,6 +214,8 @@ int main(int argc, char **argv)
     std::signal(SIGINT, signal_handler);
     konodoki::VoiceDialogOptions options(cli.save_result, custom_reply,
                                          response_cb, cli.hello);
+    options.status_cb = status_cb;
+    options.wait_for_user_cb = wait_for_user_cb;
     if (!cli.session_file.empty()) {
         voice_dialog = std::make_shared<konodoki::VoiceDialog>(
             cli.config_file, cli.session_file, std::move(options));

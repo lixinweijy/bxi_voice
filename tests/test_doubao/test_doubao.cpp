@@ -11,6 +11,7 @@
 #include "iostream"
 #include "voice_dialog/VoiceDialog.hpp"
 #include "portaudio.h"
+#include <ng-log/logging.h>
 #include <unistd.h>
 int main(int argc,char **argv){
     FLAGS_minloglevel = 0;

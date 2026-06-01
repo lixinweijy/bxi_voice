@@ -14,9 +14,10 @@
 #include <algorithm>
 #include <cstddef>
 #include <cstdint>
-#include <cstdio>
 #include <cstring>
 #include <functional>
+#include <ng-log/logging.h>
+#include <sstream>
 #include <stdexcept>
 #include <thread>
 #include "webrtc_aec3.h"
@@ -75,23 +76,71 @@ void subtract_saturating(std::atomic<size_t> &value, size_t amount)
 }
 } // namespace
 
+int PortAudioGuard::count_ = 0;
+std::mutex PortAudioGuard::mutex_;
+
+PortAudioGuard::PortAudioGuard()
+{
+    std::lock_guard<std::mutex> lock(mutex_);
+    if (count_ == 0) {
+        PaError err = Pa_Initialize();
+        if (err != paNoError) {
+            throw std::runtime_error(std::string("PortAudio 初始化失败: ") +
+                                     Pa_GetErrorText(err));
+        }
+
+        int num_devices = Pa_GetDeviceCount();
+        if (num_devices < 0) {
+            std::string message =
+                std::string("获取设备数量错误: ") +
+                Pa_GetErrorText(num_devices);
+            Pa_Terminate();
+            throw std::runtime_error(message);
+        }
+
+        if (num_devices == 0) {
+            LOG(WARNING) << "未找到任何音频设备";
+        }
+
+        PaDeviceIndex default_input = Pa_GetDefaultInputDevice();
+        if (default_input == paNoDevice) {
+            LOG(WARNING) << "系统未找到可用的默认输入设备";
+        }
+
+        PaDeviceIndex default_output = Pa_GetDefaultOutputDevice();
+        if (default_output == paNoDevice) {
+            LOG(WARNING) << "系统未找到可用的默认输出设备";
+        }
+    }
+    ++count_;
+}
+
+PortAudioGuard::~PortAudioGuard()
+{
+    std::lock_guard<std::mutex> lock(mutex_);
+    --count_;
+    if (count_ == 0) {
+        Pa_Terminate();
+    }
+}
+
 class WakeWordDetector {
 public:
-    explicit WakeWordDetector(WakeWordConfig config)
+    WakeWordDetector(WakeWordConfig config, AudioDeviceStatusCb status_cb)
         : config_(std::move(config))
+        , status_cb_(std::move(status_cb))
     {
         if (!config_.enabled)
             return;
         if (config_.engine != "sherpa_onnx") {
-            fprintf(stderr, "不支持的唤醒词引擎: %s\n", config_.engine.c_str());
+            LOG(ERROR) << "不支持的唤醒词引擎: " << config_.engine;
             return;
         }
 #ifdef AWSOME_WITH_SHERPA_ONNX
         init_sherpa();
 #else
-        fprintf(stderr,
-                "已配置唤醒词，但当前构建未启用 sherpa-onnx；"
-                "请把 sherpa-onnx 放到 thirdpart/sherpa-onnx 后重新 cmake\n");
+        LOG(ERROR) << "已配置唤醒词，但当前构建未启用 sherpa-onnx；"
+                      "请把 sherpa-onnx 放到 thirdpart/sherpa-onnx 后重新 cmake";
 #endif
     }
 
@@ -211,15 +260,25 @@ private:
                 "failed to create sherpa-onnx keyword stream");
 
         enabled_ = true;
-        fprintf(stderr,
-                "sherpa-onnx 唤醒词检测已启用: provider=%s "
-                "sample_rate=%d feature_dim=%d keywords_file=%s\n",
-                config_.onnx_provider.c_str(), config_.sample_rate,
-                config_.feature_dim, config_.keywords_file.c_str());
+        std::ostringstream oss;
+        oss << "sherpa-onnx 唤醒词检测已启用: provider="
+            << config_.onnx_provider
+            << " sample_rate=" << config_.sample_rate
+            << " feature_dim=" << config_.feature_dim
+            << " keywords_file=" << config_.keywords_file;
+        emit_status(oss.str());
     }
 #endif
 
+    void emit_status(std::string status) const
+    {
+        if (status_cb_) {
+            status_cb_(status);
+        }
+    }
+
     WakeWordConfig config_;
+    AudioDeviceStatusCb status_cb_;
     bool enabled_{ false };
     std::string last_keyword_;
     std::vector<float> float_pcm_;
@@ -236,7 +295,7 @@ PaDeviceIndex AudioDevice::findDeviceByName(const char *targetDeviceName,
         return paNoDevice;
     }
 
-    printf("\n正在查找设备: \"%s\"\n", targetDeviceName);
+    emit_status(std::string("正在查找设备: ") + targetDeviceName);
 
     for (PaDeviceIndex i = 0; i < numDevices; i++) {
         const PaDeviceInfo *deviceInfo = Pa_GetDeviceInfo(i);
@@ -249,17 +308,22 @@ PaDeviceIndex AudioDevice::findDeviceByName(const char *targetDeviceName,
                 const PaHostApiInfo *hostApiInfo =
                     Pa_GetHostApiInfo(deviceInfo->hostApi);
                 if (hostApiInfo && hostApiInfo->type == preferredHostApi) {
-                    printf("✓ 匹配到设备 (优先API): [%d] %s (API: %s)\n", i,
-                           deviceInfo->name, hostApiInfo->name);
+                    std::ostringstream oss;
+                    oss << "匹配到设备(优先 API): [" << i << "] "
+                        << deviceInfo->name << " (API: "
+                        << hostApiInfo->name << ")";
+                    emit_status(oss.str());
                     return i;
                 }
             }
-            printf("✓ 匹配到设备: [%d] %s\n", i, deviceInfo->name);
+            std::ostringstream oss;
+            oss << "匹配到设备: [" << i << "] " << deviceInfo->name;
+            emit_status(oss.str());
             return i;
         }
     }
 
-    printf("✗ 未找到设备: \"%s\"\n", targetDeviceName);
+    LOG(WARNING) << "未找到设备: " << targetDeviceName;
     return paNoDevice;
 }
 
@@ -299,15 +363,21 @@ PaError AudioDevice::openStreamByName(const char *inputDeviceName,
                 inputParams.hostApiSpecificStreamInfo = NULL;
                 inputParamsPtr = &inputParams;
                 foundAnyDevice = true;
-                printf("✓ 输入设备: [%d] %s (输入通道: %d, 延迟: %f)\n", 
-                       devIndex, devInfo->name, inputParams.channelCount,
-                       inputParams.suggestedLatency);
+                std::ostringstream oss;
+                oss << "输入设备: [" << devIndex << "] "
+                    << devInfo->name
+                    << " (输入通道: " << inputParams.channelCount
+                    << ", 延迟: " << inputParams.suggestedLatency
+                    << ")";
+                emit_status(oss.str());
             } else {
-                printf("✗ 设备 \"%s\" 不支持输入，将使用默认输入设备\n", inputDeviceName);
+                LOG(WARNING) << "设备 " << inputDeviceName
+                             << " 不支持输入，将使用默认输入设备";
                 useDefaultInput = true;
             }
         } else {
-            printf("✗ 未找到输入设备 \"%s\"，将使用默认输入设备\n", inputDeviceName);
+            LOG(WARNING) << "未找到输入设备 " << inputDeviceName
+                         << "，将使用默认输入设备";
             useDefaultInput = true;
         }
     } else {
@@ -331,15 +401,21 @@ PaError AudioDevice::openStreamByName(const char *inputDeviceName,
                 outputParams.hostApiSpecificStreamInfo = NULL;
                 outputParamsPtr = &outputParams;
                 foundAnyDevice = true;
-                printf("✓ 输出设备: [%d] %s (输出通道: %d, 延迟: %f)\n", 
-                       devIndex, devInfo->name, outputParams.channelCount,
-                       outputParams.suggestedLatency);
+                std::ostringstream oss;
+                oss << "输出设备: [" << devIndex << "] "
+                    << devInfo->name
+                    << " (输出通道: " << outputParams.channelCount
+                    << ", 延迟: " << outputParams.suggestedLatency
+                    << ")";
+                emit_status(oss.str());
             } else {
-                printf("✗ 设备 \"%s\" 不支持输出，将使用默认输出设备\n", outputDeviceName);
+                LOG(WARNING) << "设备 " << outputDeviceName
+                             << " 不支持输出，将使用默认输出设备";
                 useDefaultOutput = true;
             }
         } else {
-            printf("✗ 未找到输出设备 \"%s\"，将使用默认输出设备\n", outputDeviceName);
+            LOG(WARNING) << "未找到输出设备 " << outputDeviceName
+                         << "，将使用默认输出设备";
             useDefaultOutput = true;
         }
     } else {
@@ -356,10 +432,14 @@ PaError AudioDevice::openStreamByName(const char *inputDeviceName,
             PaDeviceIndex defaultInput = Pa_GetDefaultInputDevice();
             if (defaultInput != paNoDevice) {
                 const PaDeviceInfo *defaultInputInfo = Pa_GetDeviceInfo(defaultInput);
-                printf("\n📢 默认输入设备: [%d] %s (最大输入通道: %d)\n", 
-                       defaultInput, defaultInputInfo->name, defaultInputInfo->maxInputChannels);
+                std::ostringstream oss;
+                oss << "默认输入设备: [" << defaultInput << "] "
+                    << defaultInputInfo->name
+                    << " (最大输入通道: "
+                    << defaultInputInfo->maxInputChannels << ")";
+                emit_status(oss.str());
             } else {
-                printf("\n⚠️ 没有可用的默认输入设备\n");
+                LOG(WARNING) << "没有可用的默认输入设备";
             }
         }
         
@@ -367,10 +447,14 @@ PaError AudioDevice::openStreamByName(const char *inputDeviceName,
             PaDeviceIndex defaultOutput = Pa_GetDefaultOutputDevice();
             if (defaultOutput != paNoDevice) {
                 const PaDeviceInfo *defaultOutputInfo = Pa_GetDeviceInfo(defaultOutput);
-                printf("📢 默认输出设备: [%d] %s (最大输出通道: %d)\n", 
-                       defaultOutput, defaultOutputInfo->name, defaultOutputInfo->maxOutputChannels);
+                std::ostringstream oss;
+                oss << "默认输出设备: [" << defaultOutput << "] "
+                    << defaultOutputInfo->name
+                    << " (最大输出通道: "
+                    << defaultOutputInfo->maxOutputChannels << ")";
+                emit_status(oss.str());
             } else {
-                printf("⚠️ 没有可用的默认输出设备\n");
+                LOG(WARNING) << "没有可用的默认输出设备";
             }
         }
         
@@ -402,8 +486,13 @@ PaError AudioDevice::openStreamByName(const char *inputDeviceName,
             outputChannels = 0;
         }
         
-        printf("\n使用 Pa_OpenDefaultStream (输入通道: %d, 输出通道: %d, 采样率: %d)\n", 
-               inputChannels, outputChannels, sampleRate);
+        {
+            std::ostringstream oss;
+            oss << "使用 Pa_OpenDefaultStream (输入通道: "
+                << inputChannels << ", 输出通道: " << outputChannels
+                << ", 采样率: " << sampleRate << ")";
+            emit_status(oss.str());
+        }
         
         err = Pa_OpenDefaultStream(stream, 
                                    inputChannels,
@@ -415,15 +504,18 @@ PaError AudioDevice::openStreamByName(const char *inputDeviceName,
                                    userdata);
     } else {
         // 两个设备都成功找到且都是指定的，使用 Pa_OpenStream
-        printf("\n使用 Pa_OpenStream (指定设备)\n");
+        emit_status("使用 Pa_OpenStream (指定设备)");
         err = Pa_OpenStream(stream, inputParamsPtr, outputParamsPtr,
                             sampleRate, framesPerBuffer, paNoFlag, cb, userdata);
     }
 
     if (err != paNoError) {
-        printf("✗ 打开流失败: %s\n", Pa_GetErrorText(err));
+        LOG(ERROR) << "打开流失败: " << Pa_GetErrorText(err);
     } else {
-        printf("✓ 成功打开流 (采样率: %d Hz, 缓冲: %d frames)\n", sampleRate, framesPerBuffer);
+        std::ostringstream oss;
+        oss << "成功打开流 (采样率: " << sampleRate
+            << " Hz, 缓冲: " << framesPerBuffer << " frames)";
+        emit_status(oss.str());
     }
 
     return err;
@@ -433,7 +525,8 @@ AudioDevice::AudioDevice(int SampleRate, int FrameSize, int DelayMs,
                          bool AecEnable, AecMicroCb aec_cb,
                          WakeWordConfig wake_word_config,
                          WakeWordDetectedCb wake_word_detected_cb,
-                         AudioDeviceConfig audio_device_config)
+                         AudioDeviceConfig audio_device_config,
+                         AudioDeviceStatusCb status_cb)
     : audio_guard_()
     , _SampleRate(SampleRate)
     , _FrameSize(FrameSize)
@@ -444,6 +537,7 @@ AudioDevice::AudioDevice(int SampleRate, int FrameSize, int DelayMs,
     , aec3_config(nullptr)
     , _aec_micro_cb(aec_cb)
     , _wake_word_detected_cb(std::move(wake_word_detected_cb))
+    , _status_cb(std::move(status_cb))
     , _vad(nullptr)
     , _wake_word_config(std::move(wake_word_config))
     , _audio_device_config(std::move(audio_device_config))
@@ -468,10 +562,14 @@ AudioDevice::AudioDevice(int SampleRate, int FrameSize, int DelayMs,
             Pa_GetDeviceInfo(Pa_GetDefaultInputDevice());
         const PaDeviceInfo *speaker =
             Pa_GetDeviceInfo(Pa_GetDefaultOutputDevice());
-        printf("估计环路总延迟为: %f ~ %f\r\n",
-               micro->defaultLowInputLatency + speaker->defaultLowOutputLatency,
-               micro->defaultHighInputLatency +
-                   speaker->defaultHighOutputLatency);
+        std::ostringstream oss;
+        oss << "估计环路总延迟为: "
+            << micro->defaultLowInputLatency +
+                   speaker->defaultLowOutputLatency
+            << " ~ "
+            << micro->defaultHighInputLatency +
+                   speaker->defaultHighOutputLatency;
+        emit_status(oss.str());
         _DelayMs =
             (micro->defaultLowInputLatency + speaker->defaultLowOutputLatency +
              micro->defaultHighInputLatency +
@@ -485,7 +583,7 @@ AudioDevice::AudioDevice(int SampleRate, int FrameSize, int DelayMs,
                            &stream, _SampleRate, _FrameSize, 1,
                            &AudioDevice::paCallback, this);
     if (err != paNoError) {
-        fprintf(stderr, "Error! %s\n", Pa_GetErrorText(err));
+        LOG(ERROR) << "打开音频流失败: " << Pa_GetErrorText(err);
     }
     _speaker_buf = std::shared_ptr<AudioDeviceFrameType[]>(
         new AudioDeviceFrameType[_FrameSize]);
@@ -497,21 +595,22 @@ AudioDevice::AudioDevice(int SampleRate, int FrameSize, int DelayMs,
     int ret = webrtc_aec3_create(&aec3_config, _SampleRate, 1, _FrameSize, 512,
                                  echo_option);
     if (ret != WEBRTC_AEC_ERROR_SUCCESS) {
-        fprintf(stderr, "webrtc_aec3_create error!");
+        LOG(ERROR) << "webrtc_aec3_create error";
     }
     //人声检测
     _vad = webrtc::WebRtcVad_Create();
     if (_vad == nullptr) {
-        printf("create vad failed\r\n");
+        LOG(ERROR) << "create vad failed";
     }
     if (WebRtcVad_Init(reinterpret_cast<webrtc::VadInst *>(_vad)) == -1) {
-        printf("vad init failed\r\n");
+        LOG(ERROR) << "vad init failed";
     }
     WebRtcVad_set_mode(reinterpret_cast<webrtc::VadInst *>(_vad), 3);
 
     if (_wake_word_config.enabled) {
         _wake_word_detector =
-            std::make_unique<WakeWordDetector>(_wake_word_config);
+            std::make_unique<WakeWordDetector>(_wake_word_config,
+                                               _status_cb);
         _wake_preroll_max_frames =
             std::max(1, _wake_word_config.preroll_ms * _SampleRate /
                             (1000 * _FrameSize));
@@ -519,11 +618,15 @@ AudioDevice::AudioDevice(int SampleRate, int FrameSize, int DelayMs,
             std::max(1, _wake_word_config.speaker_idle_timeout_ms *
                             _SampleRate / (1000 * _FrameSize));
         if (_wake_word_config.debug) {
-            printf("[唤醒词调试] enabled=%d gate_callback=%d "
-                   "preroll_frames=%d speaker_idle_timeout_frames=%d\r\n",
-                   _wake_word_detector && _wake_word_detector->enabled(),
-                   _wake_word_config.gate_callback, _wake_preroll_max_frames,
-                   _wake_speaker_idle_timeout_frames);
+            std::ostringstream oss;
+            oss << "[唤醒词调试] enabled="
+                << (_wake_word_detector &&
+                    _wake_word_detector->enabled())
+                << " gate_callback=" << _wake_word_config.gate_callback
+                << " preroll_frames=" << _wake_preroll_max_frames
+                << " speaker_idle_timeout_frames="
+                << _wake_speaker_idle_timeout_frames;
+            emit_status(oss.str());
         }
     }
 
@@ -532,7 +635,7 @@ AudioDevice::AudioDevice(int SampleRate, int FrameSize, int DelayMs,
     if (stream) {
         err = Pa_StartStream(stream);
         if (err != paNoError) {
-            fprintf(stderr, "Error! %s", Pa_GetErrorText(err));
+            LOG(ERROR) << "启动音频流失败: " << Pa_GetErrorText(err);
         }
     }
 }
@@ -653,15 +756,18 @@ void AudioDevice::aec_process(AEC_Item item)
             reinterpret_cast<webrtc::VadInst *>(_vad), _SampleRate,
             reinterpret_cast<int16_t *>(item.micro.data()), _FrameSize);
         if (vad < 0) {
-            printf("人声检测错误!\r\n");
+            LOG(ERROR) << "人声检测错误";
         }
         bool is_speech = 1 == vad;
         if (_wake_word_config.enabled && _wake_word_config.debug &&
             (!_wake_have_vad_state || _wake_last_is_speech != is_speech)) {
             auto level = compute_audio_level(item.micro);
-            printf("[音频调试] WebRTC VAD: %s peak=%d avg_abs=%d\r\n",
-                   is_speech ? "语音开始/持续" : "语音结束/静音", level.peak,
-                   level.avg_abs);
+            std::ostringstream oss;
+            oss << "[音频调试] WebRTC VAD: "
+                << (is_speech ? "语音开始/持续" : "语音结束/静音")
+                << " peak=" << level.peak
+                << " avg_abs=" << level.avg_abs;
+            emit_status(oss.str());
             _wake_have_vad_state = true;
             _wake_last_is_speech = is_speech;
         }
@@ -695,12 +801,15 @@ bool AudioDevice::wake_word_gate(bool isSpeech,
             _speaker_buffered_frames.load(std::memory_order_relaxed);
         if (_wake_word_config.debug && _wake_uploaded_frames % 50 == 0) {
             auto level = compute_audio_level(micro);
-            printf("[唤醒词调试] 已唤醒上传中: uploaded_frames=%zu "
-                   "vad=%s speaker_readable=%zu no_write_frames=%d "
-                   "peak=%d avg_abs=%d\r\n",
-                   _wake_uploaded_frames, isSpeech ? "speech" : "silence",
-                   speaker_readable, _wake_no_speaker_write_frames, level.peak,
-                   level.avg_abs);
+            std::ostringstream oss;
+            oss << "[唤醒词调试] 已唤醒上传中: uploaded_frames="
+                << _wake_uploaded_frames
+                << " vad=" << (isSpeech ? "speech" : "silence")
+                << " speaker_readable=" << speaker_readable
+                << " no_write_frames=" << _wake_no_speaker_write_frames
+                << " peak=" << level.peak
+                << " avg_abs=" << level.avg_abs;
+            emit_status(oss.str());
         }
 
         if (speaker_readable == 0 && _wake_no_speaker_write_frames >=
@@ -720,10 +829,14 @@ bool AudioDevice::wake_word_gate(bool isSpeech,
     ++_wake_debug_kws_frames;
     if (_wake_word_config.debug && _wake_debug_frame_count % 50 == 0) {
         auto level = compute_audio_level(micro);
-        printf("[唤醒词调试] 等待唤醒: kws_frames=%zu vad=%s "
-               "peak=%d avg_abs=%d preroll=%zu\r\n",
-               _wake_debug_kws_frames, isSpeech ? "speech" : "silence",
-               level.peak, level.avg_abs, _wake_preroll.size());
+        std::ostringstream oss;
+        oss << "[唤醒词调试] 等待唤醒: kws_frames="
+            << _wake_debug_kws_frames
+            << " vad=" << (isSpeech ? "speech" : "silence")
+            << " peak=" << level.peak
+            << " avg_abs=" << level.avg_abs
+            << " preroll=" << _wake_preroll.size();
+        emit_status(oss.str());
     }
 
     if (_wake_word_detector->accept(micro.data(), micro.size())) {
@@ -733,7 +846,7 @@ bool AudioDevice::wake_word_gate(bool isSpeech,
         _wake_seen_speaker_write_generation =
             _speaker_write_generation.load(std::memory_order_relaxed);
         _wake_uploaded_frames = 0;
-        printf("检测到唤醒词: %s\r\n", keyword.c_str());
+        emit_status("检测到唤醒词: " + keyword);
         if (_wake_word_detected_cb)
             _wake_word_detected_cb(keyword);
         if (_wake_word_config.flush_wake_preroll) {
@@ -749,8 +862,10 @@ void AudioDevice::flush_wake_preroll()
     if (!_aec_micro_cb)
         return;
     if (_wake_word_config.debug) {
-        printf("[唤醒词调试] 补发唤醒前音频: frames=%zu\r\n",
-               _wake_preroll.size());
+        std::ostringstream oss;
+        oss << "[唤醒词调试] 补发唤醒前音频: frames="
+            << _wake_preroll.size();
+        emit_status(oss.str());
     }
     for (auto &frame : _wake_preroll) {
         if (!frame.samples.empty())
@@ -770,7 +885,14 @@ void AudioDevice::reset_wake_gate()
     _wake_preroll.clear();
     if (_wake_word_detector)
         _wake_word_detector->reset();
-    printf("唤醒会话结束，重新等待唤醒词\r\n");
+    emit_status("唤醒会话结束，重新等待唤醒词");
+}
+
+void AudioDevice::emit_status(std::string status) const
+{
+    if (_status_cb) {
+        _status_cb(status);
+    }
 }
 void AudioDevice::write(AudioDeviceFrameType *data, size_t size)
 {
