@@ -5,15 +5,16 @@
         "output_device_name": "pulse"
     },
     "ws_connect_config": {
+        "scheme": "wss",
         "host": "openspeech.bytedance.com",
         "port": "443",
         "target": "/api/v3/realtime/dialogue",
         "headers": {
-            "X-Api-App-ID": "",
-            "X-Api-Access-Key": "",
-            "X-Api-Resource-Id": "",
-            "X-Api-App-Key": "",
-            "X-Api-Connect-Id": ""
+        "X-Api-App-ID": "",
+        "X-Api-Access-Key": "",
+        "X-Api-Resource-Id": "",
+        "X-Api-App-Key": "",
+        "X-Api-Connect-Id": ""
         }
     },
     "wake_word": {

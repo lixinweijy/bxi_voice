@@ -8,7 +8,9 @@
 #include <boost/beast/websocket.hpp>
 #include <boost/beast/websocket/ssl.hpp>
 #include <boost/json.hpp>
+#include <atomic>
 #include <functional>
+#include <memory>
 #include <vector>
 
 namespace konodoki
@@ -20,7 +22,7 @@ namespace net = boost::asio;
 namespace ssl = net::ssl;
 using tcp = net::ip::tcp;
 
-/** TLS WebSocket 传输：连接、读写二进制帧，上行交给回调解析后的 DoubaoBinaryPacket。 */
+/** WebSocket 传输：支持 ws/wss，读写二进制帧，上行交给回调解析后的 DoubaoBinaryPacket。 */
 class DoubaoWsTransport {
 public:
     explicit DoubaoWsTransport(boost::json::value &config_jv);
@@ -38,10 +40,15 @@ public:
 
 private:
     void read_loop();
+    void read_loop_plain();
+    void read_loop_ssl();
 
+    std::atomic_bool stopped_{ false };
     net::io_context ioc_;
     ssl::context ctx_;
-    websocket::stream<beast::ssl_stream<beast::tcp_stream>> ws_;
+    std::unique_ptr<websocket::stream<beast::tcp_stream>> plain_ws_;
+    std::unique_ptr<websocket::stream<beast::ssl_stream<beast::tcp_stream>>>
+        ssl_ws_;
     beast::flat_buffer buffer_;
     net::thread_pool thread_pool_{ 4 };
     net::strand<net::thread_pool::executor_type> strand_{ net::make_strand(
