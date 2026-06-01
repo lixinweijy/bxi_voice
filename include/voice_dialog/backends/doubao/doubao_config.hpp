@@ -1,6 +1,6 @@
 #pragma once
 
-#include <boost/json.hpp>
+#include "voice_dialog/json.hpp"
 #include <string>
 
 namespace konodoki
@@ -11,16 +11,16 @@ struct DoubaoConnectConfig {
     std::string host;
     std::string port;
     std::string target{ "/" };
-    boost::json::object header_template;
+    JsonObject header_template;
     std::string public_key_path;
 
-    boost::json::object make_headers() const;
+    JsonObject make_headers() const;
 };
 
 struct DoubaoConfig {
     DoubaoConnectConfig websocket;
 };
 
-DoubaoConfig read_doubao_config(boost::json::value const &config);
+DoubaoConfig read_doubao_config(Json const &config);
 
 } // namespace konodoki

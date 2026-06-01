@@ -1,10 +1,7 @@
 #include "voice_dialog/backends/baidu/baidu_realtime_transport.hpp"
 
-#include <boost/json/serialize.hpp>
 #include <iostream>
 #include <ng-log/logging.h>
-#include <openssl/err.h>
-#include <openssl/ssl.h>
 #include <sstream>
 #include <stdexcept>
 #include <utility>
@@ -14,28 +11,26 @@ namespace konodoki
 
 namespace
 {
-std::string json_string(boost::json::value const &value, char const *key,
+std::string json_string(Json const &value, char const *key,
                         std::string fallback = {})
 {
     if (!value.is_object())
         return fallback;
-    auto const &obj = value.as_object();
-    auto *found = obj.if_contains(key);
+    auto *found = json_find(value, key);
     if (!found || !found->is_string())
         return fallback;
-    return std::string(found->as_string().c_str());
+    return found->get<std::string>();
 }
 
-boost::json::value const &baidu_config(boost::json::value const &config)
+Json const &baidu_config(Json const &config)
 {
     if (!config.is_object())
         return config;
-    auto const &obj = config.as_object();
-    auto *nested = obj.if_contains("baidu");
+    auto *nested = json_find(config, "baidu");
     return nested && nested->is_object() ? *nested : config;
 }
 
-std::string make_target(boost::json::value const &cfg)
+std::string make_target(Json const &cfg)
 {
     std::string target =
         json_string(cfg, "target", "/ws/2.0/speech/v1/realtime");
@@ -48,14 +43,23 @@ std::string make_target(boost::json::value const &cfg)
         oss << "&access_token=" << access_token;
     return oss.str();
 }
+
+std::string make_url(std::string const &host, std::string const &port,
+                     std::string const &target)
+{
+    return "wss://" + host + ":" + port + target;
+}
 } // namespace
 
-BaiduRealtimeTransport::BaiduRealtimeTransport(boost::json::value &config_jv)
-    : ctx_(ssl::context::tlsv12_client)
-    , ws_(ioc_, ctx_)
+BaiduRealtimeTransport::BaiduRealtimeTransport(Json &config_jv)
+    : client_("百度")
 {
+    client_.set_text_handler([this](std::string message) {
+        if (message_handler_) {
+            message_handler_(std::move(message));
+        }
+    });
     connect(config_jv);
-    read_loop();
 }
 
 void BaiduRealtimeTransport::set_message_handler(
@@ -64,7 +68,7 @@ void BaiduRealtimeTransport::set_message_handler(
     message_handler_ = std::move(on_message);
 }
 
-void BaiduRealtimeTransport::connect(boost::json::value &config_jv)
+void BaiduRealtimeTransport::connect(Json &config_jv)
 {
     auto const &cfg = baidu_config(config_jv);
     std::string host = json_string(cfg, "host", "aip.baidubce.com");
@@ -73,102 +77,37 @@ void BaiduRealtimeTransport::connect(boost::json::value &config_jv)
     std::string api_key = json_string(cfg, "api_key");
     std::string authorization = json_string(cfg, "authorization");
 
-    try {
-        std::cout << "正在连接百度实时语音对话" << std::endl;
-        tcp::resolver resolver{ ioc_ };
-        auto const results = resolver.resolve(host, port);
-        beast::get_lowest_layer(ws_).connect(results);
-        if (!SSL_set_tlsext_host_name(ws_.next_layer().native_handle(),
-                                      host.c_str())) {
-            throw boost::system::system_error(
-                static_cast<int>(::ERR_get_error()),
-                boost::asio::error::get_ssl_category());
-        }
-        ws_.next_layer().handshake(ssl::stream_base::client);
-
-        struct HeaderDecorator {
-            std::string api_key;
-            std::string authorization;
-
-            void operator()(websocket::request_type &req) const
-            {
-                req.set(boost::beast::http::field::user_agent,
-                        "BoostBeastClient");
-                if (!authorization.empty()) {
-                    req.set(boost::beast::http::field::authorization,
-                            authorization);
-                } else if (!api_key.empty()) {
-                    req.set(boost::beast::http::field::authorization,
-                            "Bearer " + api_key);
-                }
-            }
-        };
-        ws_.set_option(websocket::stream_base::decorator(
-            HeaderDecorator{ api_key, authorization }));
-        ws_.handshake(host, target);
-        std::cout << "成功连接百度实时语音对话" << std::endl;
-    } catch (std::exception const &e) {
-        LOG(ERROR) << "百度 WebSocket 握手失败: " << e.what();
-        throw;
+    RealtimeWsClient::Headers headers;
+    headers["User-Agent"] = "bxi-voice";
+    if (!authorization.empty()) {
+        headers["Authorization"] = authorization;
+    } else if (!api_key.empty()) {
+        headers["Authorization"] = "Bearer " + api_key;
     }
+
+    std::cout << "正在连接百度实时语音对话" << std::endl;
+    client_.connect(make_url(host, port, target), std::move(headers));
+    std::cout << "成功连接百度实时语音对话" << std::endl;
 }
 
 void BaiduRealtimeTransport::run()
 {
-    try {
-        ioc_.run();
-    } catch (std::exception const &e) {
-        LOG(ERROR) << "百度 IO 上下文运行异常: " << e.what();
-    }
+    client_.run();
 }
 
 void BaiduRealtimeTransport::stop()
 {
-    beast::error_code ec;
-    ws_.close(websocket::close_code::normal, ec);
-    if (ec) {
-        LOG(ERROR) << "百度 WebSocket 关闭失败: " << ec.message();
-    }
-    ws_.next_layer().next_layer().socket().close(ec);
-    ioc_.stop();
-    thread_pool_.join();
+    client_.stop();
 }
 
-void BaiduRealtimeTransport::write_json(boost::json::value const &message)
+void BaiduRealtimeTransport::write_json(Json const &message)
 {
-    write_text(boost::json::serialize(message));
+    write_text(message.dump());
 }
 
 void BaiduRealtimeTransport::write_text(std::string message)
 {
-    boost::asio::post(ioc_, [this, message = std::move(message)]() mutable {
-        beast::error_code ec;
-        ws_.text(true);
-        ws_.write(boost::asio::buffer(message), ec);
-        if (ec) {
-            LOG(ERROR) << "百度 WebSocket 发送失败: " << ec.message();
-        }
-    });
-}
-
-void BaiduRealtimeTransport::read_loop()
-{
-    ws_.async_read(buffer_, [this](beast::error_code ec,
-                                   std::size_t /*bytes_transferred*/) {
-        if (ec) {
-            LOG(ERROR) << "百度 WebSocket 连接断开: " << ec.message();
-            return;
-        }
-
-        std::string message = beast::buffers_to_string(buffer_.data());
-        buffer_.consume(buffer_.size());
-        read_loop();
-        net::post(strand_, [this, message = std::move(message)]() mutable {
-            if (message_handler_) {
-                message_handler_(std::move(message));
-            }
-        });
-    });
+    client_.send_text(std::move(message));
 }
 
 } // namespace konodoki

@@ -1,7 +1,7 @@
 #pragma once
 
 #include "voice_dialog/IVoiceDialogSession.hpp"
-#include <boost/json.hpp>
+#include "voice_dialog/json.hpp"
 #include <memory>
 #include <mutex>
 #include <string>
@@ -23,7 +23,7 @@ public:
     virtual std::string backend_id() const = 0;
 
     virtual std::shared_ptr<IVoiceDialogSession>
-    create(boost::json::value &connection_config,
+    create(Json &connection_config,
            VoiceDialogSessionOptions options) = 0;
 };
 

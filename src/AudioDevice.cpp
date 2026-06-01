@@ -527,6 +527,8 @@ AudioDevice::AudioDevice(int SampleRate, int FrameSize, int DelayMs,
         }
     }
 
+    aec_worker_ = std::thread([this]() { aec_worker_loop(); });
+
     if (stream) {
         err = Pa_StartStream(stream);
         if (err != paNoError) {
@@ -540,6 +542,7 @@ AudioDevice::~AudioDevice()
         Pa_StopStream(stream);
         Pa_CloseStream(stream);
     }
+    stop_aec_worker();
 }
 int AudioDevice::paCallback(const void *inputBuffer, void *outputBuffer,
                             unsigned long framesPerBuffer,
@@ -591,11 +594,53 @@ int AudioDevice::audio_cb(const void *inputBuffer, void *outputBuffer,
            framesPerBuffer * sizeof(AudioDeviceFrameType));
     memcpy(_tmp_aec_item.ref.data(), _speaker_ref_buf.get() + frames_before,
            framesPerBuffer * sizeof(AudioDeviceFrameType));
-    boost::asio::post(strand_, [this, _tmp_aec_item]() mutable {
-        aec_process(std::move(_tmp_aec_item));
-    });
+    enqueue_aec_item(std::move(_tmp_aec_item));
     return paContinue;
 }
+
+void AudioDevice::enqueue_aec_item(AEC_Item item)
+{
+    {
+        std::lock_guard<std::mutex> lock(aec_queue_mtx_);
+        if (aec_stop_) {
+            return;
+        }
+        aec_queue_.push_back(std::move(item));
+    }
+    aec_queue_cv_.notify_one();
+}
+
+void AudioDevice::aec_worker_loop()
+{
+    for (;;) {
+        AEC_Item item(0);
+        {
+            std::unique_lock<std::mutex> lock(aec_queue_mtx_);
+            aec_queue_cv_.wait(lock, [this]() {
+                return aec_stop_ || !aec_queue_.empty();
+            });
+            if (aec_stop_ && aec_queue_.empty()) {
+                return;
+            }
+            item = std::move(aec_queue_.front());
+            aec_queue_.pop_front();
+        }
+        aec_process(std::move(item));
+    }
+}
+
+void AudioDevice::stop_aec_worker()
+{
+    {
+        std::lock_guard<std::mutex> lock(aec_queue_mtx_);
+        aec_stop_ = true;
+    }
+    aec_queue_cv_.notify_one();
+    if (aec_worker_.joinable()) {
+        aec_worker_.join();
+    }
+}
+
 void AudioDevice::aec_process(AEC_Item item)
 {
     // 执行 WebRTC AEC3 算法处理 item->micro 和 item->ref

@@ -1,8 +1,7 @@
 #include "voice_dialog/backends/doubao/DoubaoSession.hpp"
 
-#include "boost/json/serialize.hpp"
-#include <boost/uuid/uuid_generators.hpp>
-#include <boost/uuid/uuid_io.hpp>
+#include "voice_dialog/util/uuid.hpp"
+
 #include <iostream>
 #include <ng-log/logging.h>
 #include <stdexcept>
@@ -103,7 +102,7 @@ void DoubaoSession::handle_error(const DoubaoBinaryPacket &p)
     try {
         LOG(WARNING) << "[豆包] 发生错误，关闭当前会话后重新启动";
 
-        boost::json::value restart_config = session_config_snapshot_;
+        Json restart_config = session_config_snapshot_;
         auto restart_on_user_barge_in = restart_on_user_barge_in_;
 
         if (!session_id_.empty()) {
@@ -128,12 +127,11 @@ void DoubaoSession::handle_session_started(const DoubaoBinaryPacket &p)
     session_started_ = true;
     try {
         std::string json_str(p.payload.begin(), p.payload.end());
-        boost::json::value jv = boost::json::parse(json_str);
+        Json jv = Json::parse(json_str);
         if (jv.is_object()) {
-            auto const &obj = jv.as_object();
+            auto const &obj = jv;
             if (obj.contains("dialog_id")) {
-                std::string sid =
-                    boost::json::value_to<std::string>(obj.at("dialog_id"));
+                std::string sid = obj.at("dialog_id").get<std::string>();
                 dialog_id_ = sid;
         std::cout << "[会话启动]" << std::endl
                   << "Dialog_id ID: " << sid << std::endl;
@@ -159,12 +157,12 @@ void DoubaoSession::handle_usage_response(const DoubaoBinaryPacket &p)
 {
     try {
         std::string json_str(p.payload.begin(), p.payload.end());
-        auto jv = boost::json::parse(json_str);
-        auto const &obj = jv.as_object();
+        auto jv = Json::parse(json_str);
+        auto const &obj = jv;
         if (obj.contains("usage")) {
-            auto const &usage = obj.at("usage").as_object();
+            auto const &usage = obj.at("usage");
             auto get_val = [&](const char *key) {
-                return usage.contains(key) ? usage.at(key).as_int64() : 0;
+                return usage.contains(key) ? usage.at(key).get<int64_t>() : 0;
             };
             int64_t in_text = get_val("input_text_tokens");
             int64_t in_audio = get_val("input_audio_tokens");
@@ -210,18 +208,18 @@ void DoubaoSession::handle_tts_sentence_start(
     };
     try {
         std::string json_str(p.payload.begin(), p.payload.end());
-        boost::json::value jv = boost::json::parse(json_str);
+        Json jv = Json::parse(json_str);
         if (!jv.is_object()) {
             throw std::runtime_error("JSON is not an object");
         }
-        auto const &obj = jv.as_object();
+        auto const &obj = jv;
         std::string type_raw = "unknown";
-        if (auto *val = obj.if_contains("tts_type")) {
-            type_raw = boost::json::value_to<std::string>(*val);
+        if (auto *val = json_find(obj, "tts_type")) {
+            type_raw = val->get<std::string>();
         }
         std::string text_preview = "unknown";
-        if (auto *val = obj.if_contains("text")) {
-            text_preview = boost::json::value_to<std::string>(*val);
+        if (auto *val = json_find(obj, "text")) {
+            text_preview = val->get<std::string>();
         }
         std::string type_text;
         auto it = type_map.find(type_raw);
@@ -274,17 +272,16 @@ void DoubaoSession::handle_asr_response(const DoubaoBinaryPacket &p)
 {
     try {
         std::string json_str(p.payload.begin(), p.payload.end());
-        boost::json::value jv = boost::json::parse(json_str);
+        Json jv = Json::parse(json_str);
         if (jv.is_object()) {
-            auto const &obj = jv.as_object();
+            auto const &obj = jv;
             if (obj.contains("results")) {
-                auto const &results_array = obj.at("results").as_array();
+                auto const &results_array = obj.at("results");
                 for (auto const &item : results_array) {
                     if (item.is_object()) {
-                        auto const &result_obj = item.as_object();
-                        std::string text = boost::json::value_to<std::string>(
-                            result_obj.at("text"));
-                        bool is_interim = result_obj.at("is_interim").as_bool();
+                        auto const &result_obj = item;
+                        std::string text = result_obj.at("text").get<std::string>();
+                        bool is_interim = result_obj.at("is_interim").get<bool>();
                         std::cout << "\r" << text << std::flush;
                         if (is_interim) {
                             asr_stream_.str(text);
@@ -311,12 +308,12 @@ void DoubaoSession::handle_chat_response(const DoubaoBinaryPacket &p)
 {
     try {
         std::string json_str(p.payload.begin(), p.payload.end());
-        boost::json::value jv = boost::json::parse(json_str);
+        Json jv = Json::parse(json_str);
         if (jv.is_object()) {
-            auto const &obj = jv.as_object();
+            auto const &obj = jv;
             if (obj.contains("content")) {
                 std::string content =
-                    boost::json::value_to<std::string>(obj.at("content"));
+                    obj.at("content").get<std::string>();
                 chat_response_stream_ << content;
             }
         }
@@ -371,7 +368,7 @@ void DoubaoSession::restart_connection_and_session()
         return;
     }
 
-    boost::json::value restart_config = session_config_snapshot_;
+    Json restart_config = session_config_snapshot_;
     start_session(restart_config, restart_on_user_barge_in_);
 }
 
@@ -394,20 +391,20 @@ void DoubaoSession::finish_connection()
 }
 
 void DoubaoSession::start_session(
-    boost::json::value &session_jv,
+    Json &session_jv,
     std::function<void()> on_user_barge_in)
 {
     //判断之前是否连接过了dialog，是的话继承上下文
-    auto &obj = session_jv.as_object();
-    auto *dialog_value = obj.if_contains("dialog_id");
+    auto &obj = session_jv;
+    auto *dialog_value = json_find(obj, "dialog_id");
     bool should_inherit_dialog =
         !dialog_id_.empty() &&
         (!dialog_value ||
-         (dialog_value->is_string() && dialog_value->as_string().empty()));
+         (dialog_value->is_string() && dialog_value->get<std::string>().empty()));
     if (should_inherit_dialog) {
         obj["dialog_id"] = dialog_id_;
     } else if (!dialog_value) {
-        obj.emplace("dialog_id", dialog_id_);
+        obj["dialog_id"] = dialog_id_;
     }
 
     session_config_snapshot_ = session_jv;
@@ -415,9 +412,7 @@ void DoubaoSession::start_session(
     restart_on_user_barge_in_ = on_user_barge_in;
     on_user_barge_in_ = std::move(on_user_barge_in);
 
-    boost::uuids::random_generator gen;
-    boost::uuids::uuid u = gen();
-    session_id_ = boost::uuids::to_string(u);
+    session_id_ = random_uuid_string();
     DoubaoBinaryPacket start_session_packet = {
         .header = { .ProtocolVersion = 0b0001,
                     .HeaderSize = 0b0001,
@@ -434,7 +429,7 @@ void DoubaoSession::start_session(
                                                   session_id_.end());
     start_session_packet.option.session_id_size =
         static_cast<uint32_t>(start_session_packet.option.session_id.size());
-    std::string json_str = boost::json::serialize(session_jv);
+    std::string json_str = session_jv.dump();
     start_session_packet.payload.assign(json_str.begin(), json_str.end());
     start_session_packet.payload_size =
         static_cast<uint32_t>(start_session_packet.payload.size());
@@ -489,8 +484,8 @@ void DoubaoSession::send_hello(std::string hello)
                                               session_id_.end());
     say_hello_packet.option.session_id_size =
         static_cast<uint32_t>(say_hello_packet.option.session_id.size());
-    boost::json::value jv = { { "content", hello } };
-    std::string json = boost::json::serialize(jv);
+    Json jv = { { "content", hello } };
+    std::string json = jv.dump();
     say_hello_packet.payload.assign(json.begin(), json.end());
     say_hello_packet.payload_size =
         static_cast<uint32_t>(say_hello_packet.payload.size());
@@ -549,10 +544,10 @@ void DoubaoSession::send_tts_text(bool start, bool end, std::string str)
                                              session_id_.end());
     chat_tts_packet.option.session_id_size =
         static_cast<uint32_t>(chat_tts_packet.option.session_id.size());
-    boost::json::value jv = { { "start", start },
+    Json jv = { { "start", start },
                               { "content", str },
                               { "end", end } };
-    std::string json = boost::json::serialize(jv);
+    std::string json = jv.dump();
     chat_tts_packet.payload.assign(json.begin(), json.end());
     chat_tts_packet.payload_size =
         static_cast<uint32_t>(chat_tts_packet.payload.size());
@@ -582,8 +577,8 @@ void DoubaoSession::send_text_query(std::string str)
                                              session_id_.end());
     chat_tts_packet.option.session_id_size =
         static_cast<uint32_t>(chat_tts_packet.option.session_id.size());
-    boost::json::value jv = { { "content", str } };
-    std::string json = boost::json::serialize(jv);
+    Json jv = { { "content", str } };
+    std::string json = jv.dump();
     chat_tts_packet.payload.assign(json.begin(), json.end());
     chat_tts_packet.payload_size =
         static_cast<uint32_t>(chat_tts_packet.payload.size());
@@ -613,8 +608,8 @@ void DoubaoSession::send_external_context(std::string str)
                                              session_id_.end());
     chat_rag_packet.option.session_id_size =
         static_cast<uint32_t>(chat_rag_packet.option.session_id.size());
-    boost::json::value jv = { { "external_rag", str } };
-    std::string json = boost::json::serialize(jv);
+    Json jv = { { "external_rag", str } };
+    std::string json = jv.dump();
     chat_rag_packet.payload.assign(json.begin(), json.end());
     chat_rag_packet.payload_size =
         static_cast<uint32_t>(chat_rag_packet.payload.size());

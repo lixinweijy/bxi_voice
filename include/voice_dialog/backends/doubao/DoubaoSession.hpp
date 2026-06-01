@@ -13,7 +13,7 @@
 #include "voice_dialog/backends/doubao/doubao_protocol.hpp"
 #include "voice_dialog/backends/doubao/doubao_ws_transport.hpp"
 #include "voice_dialog/IVoiceDialogSession.hpp"
-#include <boost/json.hpp>
+#include "voice_dialog/json.hpp"
 #include <functional>
 #include <string>
 
@@ -35,7 +35,7 @@ struct DoubaoSessionOptions {
 /** 豆包协议栈上的 IVoiceDialogSession 实现。 */
 class DoubaoSession : public voice_dialog::IVoiceDialogSession {
 public:
-    DoubaoSession(boost::json::value &config_jv, DoubaoSessionOptions opts);
+    DoubaoSession(Json &config_jv, DoubaoSessionOptions opts);
     ~DoubaoSession() override;
 
     void run() override;
@@ -44,7 +44,7 @@ public:
 
     void begin_backend_connection() override;
     void end_backend_connection() override;
-    void begin_conversation(boost::json::value &session_config,
+    void begin_conversation(Json &session_config,
                             std::function<void()> on_user_barge_in) override;
     void end_conversation() override;
     void send_greeting(std::string text) override;
@@ -76,7 +76,7 @@ private:
     void start_connection();
     void restart_connection_and_session();
     void finish_connection();
-    void start_session(boost::json::value &session_jv,
+    void start_session(Json &session_jv,
                        std::function<void()> on_user_barge_in);
     void finish_session();
     void send_hello(std::string hello);
@@ -101,7 +101,7 @@ private:
     std::string session_id_;
     bool session_started_{};
     std::string dialog_id_;
-    boost::json::value session_config_snapshot_;
+    Json session_config_snapshot_;
     bool has_session_config_snapshot_{ false };
     std::stringstream asr_stream_;
     std::stringstream chat_response_stream_;

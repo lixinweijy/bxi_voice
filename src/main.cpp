@@ -8,22 +8,74 @@
  * @
  * @Copyright (c) 2026 by konodoki, All Rights Reserved.
  */
-#include "boost/json/fwd.hpp"
-#include "boost/json/parse.hpp"
 #include "iostream"
 #include "voice_dialog/VoiceDialog.hpp"
 #include "portaudio.h"
+#include <csignal>
 #include <memory>
+#include <stdexcept>
 #include <string>
 #include <unistd.h>
 #include <vector>
 #include <fstream>
 #include <unordered_map>
-#include <boost/json.hpp>
-#include <boost/program_options.hpp>
+#include "voice_dialog/json.hpp"
+
+using konodoki::Json;
+
+namespace
+{
+struct CliOptions {
+    bool help{ false };
+    bool save_result{ false };
+    std::string hello;
+    std::string config_file{ "config/doubao.json" };
+    std::string session_file;
+};
+
+void print_usage(char const *program)
+{
+    std::cout << "Usage: " << program << " [options]\n"
+              << "  --help              show this help message\n"
+              << "  --save              save result in wavs/\n"
+              << "  --hello <text>      say hello\n"
+              << "  --config <path>     voice dialog config (default: config/doubao.json)\n"
+              << "  --session <path>    legacy session config override\n";
+}
+
+CliOptions parse_cli(int argc, char **argv)
+{
+    CliOptions opts;
+    for (int i = 1; i < argc; ++i) {
+        std::string arg = argv[i];
+        auto require_value = [&](char const *name) -> std::string {
+            if (i + 1 >= argc) {
+                throw std::runtime_error(std::string(name) + " requires a value");
+            }
+            return argv[++i];
+        };
+
+        if (arg == "--help" || arg == "-h") {
+            opts.help = true;
+        } else if (arg == "--save") {
+            opts.save_result = true;
+        } else if (arg == "--hello") {
+            opts.hello = require_value("--hello");
+        } else if (arg == "--config") {
+            opts.config_file = require_value("--config");
+        } else if (arg == "--session") {
+            opts.session_file = require_value("--session");
+        } else {
+            throw std::runtime_error("unknown option: " + arg);
+        }
+    }
+    return opts;
+}
+}
+
 std::unordered_map<std::string, std::vector<std::string>> reply_map;
 std::unordered_map<std::string, std::vector<std::string>>
-tag_invoke(const boost::json::value &jv)
+tag_invoke(const Json &jv)
 {
     std::unordered_map<std::string, std::vector<std::string>> result;
 
@@ -31,33 +83,33 @@ tag_invoke(const boost::json::value &jv)
         return result;
     }
 
-    const auto &obj = jv.as_object();
+    const auto &obj = jv;
     auto it = obj.find("custom_reply");
 
-    if (it == obj.end() || !it->value().is_array()) {
+    if (it == obj.end() || !it->is_array()) {
         return result;
     }
 
-    for (const auto &elem : it->value().as_array()) {
+    for (const auto &elem : *it) {
         if (!elem.is_object())
             continue;
 
-        const auto &reply_obj = elem.as_object();
+        const auto &reply_obj = elem;
 
         // 提取user
         std::string user;
         auto user_it = reply_obj.find("user");
-        if (user_it != reply_obj.end() && user_it->value().is_string()) {
-            user = boost::json::value_to<std::string>(user_it->value());
+        if (user_it != reply_obj.end() && user_it->is_string()) {
+            user = user_it->get<std::string>();
         }
 
         // 提取reply
         std::vector<std::string> reply;
         auto reply_it = reply_obj.find("reply");
-        if (reply_it != reply_obj.end() && reply_it->value().is_array()) {
-            for (auto &item : reply_it->value().as_array()) {
+        if (reply_it != reply_obj.end() && reply_it->is_array()) {
+            for (auto &item : *reply_it) {
                 if (item.is_string()) {
-                    reply.push_back(boost::json::value_to<std::string>(item));
+                    reply.push_back(item.get<std::string>());
                 }
             }
             if (reply.size() < 2) {
@@ -109,37 +161,22 @@ void signal_handler(int signal)
 }
 int main(int argc, char **argv)
 {
-    //命令行选项
-    boost::program_options::options_description desc("Allowed options");
-    desc.add_options()
-    ("help", "produce help message")
-    ("save","save result in wavs/")
-    ("hello",boost::program_options::value<std::string>(),"say hello")
-    ("config", boost::program_options::value<std::string>()
-                   ->default_value("config/doubao.json"),
-     "voice dialog config")
-    ("session", boost::program_options::value<std::string>(),
-     "legacy session config override");
-
-    boost::program_options::variables_map vm;
-    boost::program_options::store(
-        boost::program_options::parse_command_line(argc, argv, desc), vm);
-    boost::program_options::notify(vm);
-
-    if (vm.count("help")) {
-        std::cout << desc << "\n";
+    CliOptions cli;
+    try {
+        cli = parse_cli(argc, argv);
+    } catch (std::exception const &e) {
+        std::cerr << e.what() << std::endl;
+        print_usage(argv[0]);
         return 1;
     }
-    bool save_result = false;
-    if (vm.count("save")) {
-        save_result = true;
+
+    if (cli.help) {
+        print_usage(argv[0]);
+        return 0;
     }
-    std::string hello = "";
-    if(vm.count("hello")){
-        hello = vm["hello"].as<std::string>();
-        std::cout << "打招呼："<<hello<<std::endl;
+    if(!cli.hello.empty()){
+        std::cout << "打招呼："<<cli.hello<<std::endl;
     }
-    std::string config_file = vm["config"].as<std::string>();
     //日志
     FLAGS_minloglevel = 1;
     FLAGS_stderrthreshold = 2;
@@ -154,7 +191,7 @@ int main(int argc, char **argv)
     std::ifstream reply_ifs(reply_file);
     std::string content((std::istreambuf_iterator<char>(reply_ifs)),
                         std::istreambuf_iterator<char>());
-    auto reply_array = boost::json::parse(content);
+    auto reply_array = Json::parse(content);
     reply_map = tag_invoke(reply_array);
     std::cout << "自定义回复大小: " << reply_map.size() << "\n";
     for (const auto &pair : reply_map) {
@@ -166,14 +203,14 @@ int main(int argc, char **argv)
     }
     //主程序
     std::signal(SIGINT, signal_handler);
-    konodoki::VoiceDialogOptions options(save_result, custom_reply,
-                                         response_cb, hello);
-    if (vm.count("session")) {
+    konodoki::VoiceDialogOptions options(cli.save_result, custom_reply,
+                                         response_cb, cli.hello);
+    if (!cli.session_file.empty()) {
         voice_dialog = std::make_shared<konodoki::VoiceDialog>(
-            config_file, vm["session"].as<std::string>(), std::move(options));
+            cli.config_file, cli.session_file, std::move(options));
     } else {
         voice_dialog = std::make_shared<konodoki::VoiceDialog>(
-            config_file, std::move(options));
+            cli.config_file, std::move(options));
     }
     voice_dialog->Run();
     return 0;

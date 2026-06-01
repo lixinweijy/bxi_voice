@@ -1,7 +1,6 @@
 #include "voice_dialog/backends/doubao/doubao_protocol.hpp"
 
-#include <boost/asio/buffer.hpp>
-
+#include <algorithm>
 #include <ng-log/logging.h>
 
 namespace konodoki
@@ -52,25 +51,24 @@ const std::unordered_map<int, std::string> DOUBAO_EVENT_MAP = {
     { 599, "通用错误描述 (DialogCommonError)" }
 };
 
-DoubaoBinaryPacket parse_doubao_packet(boost::beast::flat_buffer &data)
+DoubaoBinaryPacket parse_doubao_packet(std::vector<uint8_t> const &data)
 {
     DoubaoBinaryPacket packet;
+    size_t offset = 0;
 
-    auto peek_be32 = [&](boost::beast::flat_buffer &b) {
-        auto cp = b.data();
-        const uint8_t *p = static_cast<const uint8_t *>(cp.data());
-        uint32_t val = (p[0] << 24) | (p[1] << 16) | (p[2] << 8) | p[3];
+    auto remaining = [&]() { return data.size() - offset; };
+    auto read_be32 = [&]() {
+        uint32_t val = (static_cast<uint32_t>(data[offset]) << 24) |
+                       (static_cast<uint32_t>(data[offset + 1]) << 16) |
+                       (static_cast<uint32_t>(data[offset + 2]) << 8) |
+                       static_cast<uint32_t>(data[offset + 3]);
+        offset += 4;
         return val;
     };
-    auto read_be32 = [&](boost::beast::flat_buffer &b) {
-        uint32_t val = peek_be32(b);
-        b.consume(4);
-        return val;
-    };
 
-    if (data.size() < 4)
+    if (remaining() < 4)
         return packet;
-    const uint8_t *h_ptr = static_cast<const uint8_t *>(data.data().data());
+    const uint8_t *h_ptr = data.data();
     packet.header.ProtocolVersion = h_ptr[0] >> 4;
     packet.header.HeaderSize = h_ptr[0] & 0x0f;
     packet.header.MessageType = h_ptr[1] >> 4;
@@ -78,10 +76,10 @@ DoubaoBinaryPacket parse_doubao_packet(boost::beast::flat_buffer &data)
     packet.header.SerializationMethod = h_ptr[2] >> 4;
     packet.header.CompressionMethod = h_ptr[2] & 0x0f;
     packet.header.Reserved = h_ptr[3];
-    data.consume(4);
+    offset += 4;
 
-    if (data.size() >= 4) {
-        uint32_t first_val = read_be32(data);
+    if (remaining() >= 4) {
+        uint32_t first_val = read_be32();
         uint8_t flags = packet.header.MessageTypeSpecificFlags;
 
         if (flags == 0x0F) {
@@ -99,38 +97,46 @@ DoubaoBinaryPacket parse_doubao_packet(boost::beast::flat_buffer &data)
         }
     }
 
-    if (data.size() >= 4) {
-        uint32_t id_size = peek_be32(data);
-        if (id_size > 0 && data.size() >= id_size) {
+    if (remaining() >= 4) {
+        bool const expects_id =
+            packet.option.event == 1 || packet.option.event == 2 ||
+            packet.option.event == 50 || packet.option.event == 51 ||
+            packet.option.event == 52 || packet.option.event != 0;
+        size_t id_size_offset = offset;
+        uint32_t id_size = read_be32();
+        if (!expects_id) {
+            offset = id_size_offset;
+        } else if (id_size > 0 && remaining() >= id_size) {
             std::vector<uint8_t> id_data(id_size);
-            boost::asio::buffer_copy(boost::asio::buffer(id_data), data.data());
+            std::copy_n(data.begin() + static_cast<std::ptrdiff_t>(offset),
+                        id_size, id_data.begin());
+            offset += id_size;
             if (packet.option.event == 1 || packet.option.event == 2 ||
                 packet.option.event == 50 || packet.option.event == 51 ||
                 packet.option.event == 52) {
                 packet.option.connect_id = std::move(id_data);
-                data.consume(id_size + 4);
             } else if (packet.option.event != 0) {
                 packet.option.session_id = std::move(id_data);
-                data.consume(id_size + 4);
             }
         } else {
             LOG(ERROR) << "id长度出错 期待：" << id_size << "  ,实际："
-                       << data.size();
+                       << remaining();
+            return packet;
         }
     }
 
-    if (data.size() >= 4) {
-        uint32_t p_size = read_be32(data);
+    if (remaining() >= 4) {
+        uint32_t p_size = read_be32();
         packet.payload_size = p_size;
 
-        if (p_size > 0 && data.size() >= p_size) {
+        if (p_size > 0 && remaining() >= p_size) {
             packet.payload.resize(p_size);
-            boost::asio::buffer_copy(boost::asio::buffer(packet.payload),
-                                     data.data());
-            data.consume(p_size);
+            std::copy_n(data.begin() + static_cast<std::ptrdiff_t>(offset),
+                        p_size, packet.payload.begin());
+            offset += p_size;
         } else {
             LOG(ERROR) << "Payload长度出错 期待：" << p_size << " ,实际："
-                       << data.size();
+                       << remaining();
         }
     } else {
         packet.payload_size = 0;

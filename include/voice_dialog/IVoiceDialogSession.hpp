@@ -1,6 +1,6 @@
 #pragma once
 
-#include <boost/json.hpp>
+#include "voice_dialog/json.hpp"
 #include <cstdint>
 #include <functional>
 #include <memory>
@@ -21,13 +21,13 @@ using ModelResponseHandler = std::function<void(std::string const &)>;
 
 /** MCP 工具调用处理函数。参数是 MCP tools/call 的 arguments 对象。 */
 using McpToolHandler =
-    std::function<boost::json::value(boost::json::object const &)>;
+    std::function<Json(JsonObject const &)>;
 
 /** 一个可暴露给支持 MCP 的后端的本地工具。 */
 struct VoiceDialogMcpTool {
     std::string name;
     std::string description;
-    boost::json::value input_schema;
+    Json input_schema;
     McpToolHandler handler{};
 };
 
@@ -65,7 +65,7 @@ public:
 
     /** 开始/结束一轮对话会话（配置格式由后端解释）。 */
     virtual void begin_conversation(
-        boost::json::value &session_config,
+        Json &session_config,
         std::function<void()> on_user_barge_in) = 0;
     virtual void end_conversation() = 0;
 

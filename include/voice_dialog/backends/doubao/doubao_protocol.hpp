@@ -1,7 +1,5 @@
 #pragma once
 
-#include <boost/beast/core.hpp>
-#include <boost/endian/conversion.hpp>
 #include <cstdint>
 #include <iomanip>
 #include <sstream>
@@ -29,6 +27,14 @@ inline std::string bytesToHex(const std::vector<uint8_t> &bytes,
 }
 
 extern const std::unordered_map<int, std::string> DOUBAO_EVENT_MAP;
+
+inline void append_be32(std::vector<uint8_t> &data, uint32_t value)
+{
+    data.push_back(static_cast<uint8_t>((value >> 24) & 0xff));
+    data.push_back(static_cast<uint8_t>((value >> 16) & 0xff));
+    data.push_back(static_cast<uint8_t>((value >> 8) & 0xff));
+    data.push_back(static_cast<uint8_t>(value & 0xff));
+}
 
 struct DoubaoBinaryPacket_Header {
     int8_t ProtocolVersion;
@@ -95,10 +101,7 @@ struct DoubaoBinaryPacket_Option {
     {
         std::vector<uint8_t> data;
         auto push_be32 = [&](int32_t val) {
-            uint32_t be =
-                boost::endian::native_to_big(static_cast<uint32_t>(val));
-            const uint8_t *p = reinterpret_cast<const uint8_t *>(&be);
-            data.insert(data.end(), p, p + 4);
+            append_be32(data, static_cast<uint32_t>(val));
         };
         if (MessageTypeSpecificFlags == 0x0F) {
             push_be32(code);
@@ -180,9 +183,7 @@ struct DoubaoBinaryPacket {
         full_packet.insert(full_packet.end(), option_bin.begin(),
                            option_bin.end());
         uint32_t actual_payload_size = static_cast<uint32_t>(payload.size());
-        uint32_t size_be = boost::endian::native_to_big(actual_payload_size);
-        const uint8_t *size_ptr = reinterpret_cast<const uint8_t *>(&size_be);
-        full_packet.insert(full_packet.end(), size_ptr, size_ptr + 4);
+        append_be32(full_packet, actual_payload_size);
         if (!payload.empty()) {
             full_packet.insert(full_packet.end(), payload.begin(),
                                payload.end());
@@ -207,6 +208,6 @@ struct DoubaoBinaryPacket {
     }
 };
 
-DoubaoBinaryPacket parse_doubao_packet(boost::beast::flat_buffer &data);
+DoubaoBinaryPacket parse_doubao_packet(std::vector<uint8_t> const &data);
 
 } // namespace konodoki

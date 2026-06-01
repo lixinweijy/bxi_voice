@@ -45,10 +45,9 @@
 #include <memory>
 #include <mutex>
 #include <deque>
+#include <thread>
 #include <string>
 #include <vector>
-#include <boost/lockfree/spsc_queue.hpp>
-#include <boost/asio.hpp>
 #include "mrbuffer.hpp"
 
 namespace konodoki
@@ -239,11 +238,12 @@ private:
         _speaker_buf; //临时存储从ringbuf中取出的数据
     std::shared_ptr<AudioDeviceFrameType[]>
         _speaker_ref_buf; //这个缓冲区用于存储一秒内播放的所有声音，供回声消除参考
-    //回声消除线程池
-    boost::asio::thread_pool thread_pool_{ 4 };
-    boost::asio::strand<boost::asio::thread_pool::executor_type> strand_{
-        boost::asio::make_strand(thread_pool_)
-    };
+    //回声消除后台队列。单线程消费，保持原 strand 串行处理语义。
+    std::thread aec_worker_;
+    std::mutex aec_queue_mtx_;
+    std::condition_variable aec_queue_cv_;
+    std::deque<AEC_Item> aec_queue_;
+    bool aec_stop_{ false };
     // aec处理过后的音频流
     bool _aec_enable;
     void *aec3_config;
@@ -266,6 +266,9 @@ private:
     size_t _wake_debug_frame_count{ 0 };
     size_t _wake_debug_kws_frames{ 0 };
     size_t _wake_uploaded_frames{ 0 };
+    void enqueue_aec_item(AEC_Item item);
+    void aec_worker_loop();
+    void stop_aec_worker();
     void aec_process(AEC_Item item);
     bool wake_word_gate(bool isSpeech,
                         std::vector<AudioDeviceFrameType> &micro);

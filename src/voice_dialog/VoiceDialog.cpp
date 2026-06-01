@@ -1,7 +1,6 @@
 #include "voice_dialog/VoiceDialog.hpp"
 
 #include "audio_resample.hpp"
-#include "boost/json/serialize.hpp"
 #include "voice_dialog/IVoiceDialogSessionFactory.hpp"
 #include "voice_dialog/mcp/McpPluginLoader.hpp"
 #include <algorithm>
@@ -41,7 +40,7 @@ struct AudioKeepaliveConfig {
     int frame_samples{ kInternalFrameSize };
 };
 
-boost::json::value load_json_file(std::string const &path)
+Json load_json_file(std::string const &path)
 {
     std::ifstream ifs(path);
     if (!ifs) {
@@ -49,7 +48,7 @@ boost::json::value load_json_file(std::string const &path)
     }
     std::string content((std::istreambuf_iterator<char>(ifs)),
                         std::istreambuf_iterator<char>());
-    return boost::json::parse(content);
+    return Json::parse(content);
 }
 
 std::string dirname(std::string const &path)
@@ -64,87 +63,81 @@ std::string dirname(std::string const &path)
     return path.substr(0, pos);
 }
 
-void annotate_config_dir(boost::json::value &config,
+void annotate_config_dir(Json &config,
                          std::string const &config_file_path)
 {
     if (!config.is_object()) {
         return;
     }
 
-    auto &obj = config.as_object();
-    if (!obj.if_contains("_config_dir")) {
+    auto &obj = config;
+    if (!obj.contains("_config_dir")) {
         obj["_config_dir"] = dirname(config_file_path);
     }
 }
 
-boost::json::value extract_session_config(boost::json::value const &config)
+Json extract_session_config(Json const &config)
 {
     if (config.is_object()) {
-        auto const &obj = config.as_object();
-        if (auto *session = obj.if_contains("session")) {
+        auto const &obj = config;
+        if (auto *session = json_find(obj, "session")) {
             return *session;
         }
     }
     return config;
 }
 
-boost::json::object object_field(boost::json::object const &obj,
+JsonObject object_field(JsonObject const &obj,
                                  char const *key)
 {
-    auto *value = obj.if_contains(key);
+    auto *value = json_find(obj, key);
     if (!value || !value->is_object())
         return {};
-    return value->as_object();
+    return *value;
 }
 
-std::string string_field(boost::json::object const &obj, char const *key,
+std::string string_field(JsonObject const &obj, char const *key,
                          std::string fallback = {})
 {
-    auto *value = obj.if_contains(key);
+    auto *value = json_find(obj, key);
     if (!value || !value->is_string())
         return fallback;
-    return std::string(value->as_string().c_str());
+    return value->get<std::string>();
 }
 
-bool bool_field(boost::json::object const &obj, char const *key, bool fallback)
+bool bool_field(JsonObject const &obj, char const *key, bool fallback)
 {
-    auto *value = obj.if_contains(key);
-    if (!value || !value->is_bool())
+    auto *value = json_find(obj, key);
+    if (!value || !value->is_boolean())
         return fallback;
-    return value->as_bool();
+    return value->get<bool>();
 }
 
-int int_field(boost::json::object const &obj, char const *key, int fallback)
+int int_field(JsonObject const &obj, char const *key, int fallback)
 {
-    auto *value = obj.if_contains(key);
+    auto *value = json_find(obj, key);
     if (!value)
         return fallback;
-    if (value->is_int64())
-        return static_cast<int>(value->as_int64());
-    if (value->is_uint64())
-        return static_cast<int>(value->as_uint64());
+    if (value->is_number_integer() || value->is_number_unsigned())
+        return value->get<int>();
     return fallback;
 }
 
-int positive_int_field(boost::json::object const &obj, char const *key,
+int positive_int_field(JsonObject const &obj, char const *key,
                        int fallback)
 {
     int value = int_field(obj, key, fallback);
     return value > 0 ? value : fallback;
 }
 
-float float_field(boost::json::object const &obj, char const *key,
+float float_field(JsonObject const &obj, char const *key,
                   float fallback)
 {
-    auto *value = obj.if_contains(key);
+    auto *value = json_find(obj, key);
     if (!value)
         return fallback;
-    if (value->is_double())
-        return static_cast<float>(value->as_double());
-    if (value->is_int64())
-        return static_cast<float>(value->as_int64());
-    if (value->is_uint64())
-        return static_cast<float>(value->as_uint64());
+    if (value->is_number())
+        return value->get<float>();
     return fallback;
 }
 
@@ -163,13 +156,13 @@ bool is_supported_pcm16_format(std::string const &format)
            format == "s16le";
 }
 
-WakeWordConfig read_wake_word_config(boost::json::value const &config)
+WakeWordConfig read_wake_word_config(Json const &config)
 {
     WakeWordConfig cfg;
     if (!config.is_object())
         return cfg;
 
-    auto const &root = config.as_object();
+    auto const &root = config;
     auto wake_obj = object_field(root, "wake_word");
     if (wake_obj.empty())
         return cfg;
@@ -216,13 +209,13 @@ WakeWordConfig read_wake_word_config(boost::json::value const &config)
     return cfg;
 }
 
-AudioDeviceConfig read_audio_device_config(boost::json::value const &config)
+AudioDeviceConfig read_audio_device_config(Json const &config)
 {
     AudioDeviceConfig cfg;
     if (!config.is_object())
         return cfg;
 
-    auto const &root = config.as_object();
+    auto const &root = config;
     auto audio_obj = object_field(root, "audio_device");
     if (audio_obj.empty())
         return cfg;
@@ -249,20 +242,20 @@ AudioDeviceConfig read_audio_device_config(boost::json::value const &config)
 }
 
 AudioKeepaliveConfig read_audio_keepalive_config(
-    boost::json::value const &config)
+    Json const &config)
 {
     AudioKeepaliveConfig cfg;
     if (!config.is_object())
         return cfg;
 
-    auto const &root = config.as_object();
+    auto const &root = config;
     bool configured = false;
-    if (auto *value = root.if_contains("audio_keepalive")) {
+    if (auto *value = json_find(root, "audio_keepalive")) {
         configured = true;
-        if (value->is_bool()) {
-            cfg.enabled = value->as_bool();
+        if (value->is_boolean()) {
+            cfg.enabled = value->get<bool>();
         } else if (value->is_object()) {
-            auto const &obj = value->as_object();
+            auto const &obj = *value;
             cfg.enabled = bool_field(obj, "enabled", true);
             cfg.interval_ms = positive_int_field(obj, "interval_ms",
                                                  cfg.interval_ms);
@@ -275,14 +268,12 @@ AudioKeepaliveConfig read_audio_keepalive_config(
         }
     }
 
-    if (auto *value = root.if_contains("audio_keepalive_interval_ms")) {
+    if (auto *value = json_find(root, "audio_keepalive_interval_ms")) {
         configured = true;
-        if (value->is_int64() && value->as_int64() > 0) {
+        if ((value->is_number_integer() || value->is_number_unsigned()) &&
+            value->get<int>() > 0) {
             cfg.enabled = true;
-            cfg.interval_ms = static_cast<int>(value->as_int64());
-        } else if (value->is_uint64() && value->as_uint64() > 0) {
-            cfg.enabled = true;
-            cfg.interval_ms = static_cast<int>(value->as_uint64());
+            cfg.interval_ms = value->get<int>();
         }
     }
 
@@ -302,16 +293,16 @@ AudioKeepaliveConfig read_audio_keepalive_config(
     return cfg;
 }
 
-TtsAudioConfig read_tts_audio_config(boost::json::value const &session_config)
+TtsAudioConfig read_tts_audio_config(Json const &session_config)
 {
     TtsAudioConfig cfg;
     if (session_config.is_object()) {
-        auto const &root = session_config.as_object();
-        if (auto *tts = root.if_contains("tts"); tts && tts->is_object()) {
-            auto const &tts_obj = tts->as_object();
-            if (auto *audio = tts_obj.if_contains("audio_config");
+        auto const &root = session_config;
+        if (auto *tts = json_find(root, "tts"); tts && tts->is_object()) {
+            auto const &tts_obj = *tts;
+            if (auto *audio = json_find(tts_obj, "audio_config");
                 audio && audio->is_object()) {
-                auto const &audio_obj = audio->as_object();
+                auto const &audio_obj = *audio;
                 cfg.sample_rate =
                     int_field(audio_obj, "sample_rate", cfg.sample_rate);
                 cfg.channels =
@@ -388,10 +379,10 @@ VoiceDialog::VoiceDialog(std::string config_file, VoiceDialogOptions options)
 
     std::string backend_id = "doubao";
     if (config_json.is_object()) {
-        auto const &root = config_json.as_object();
-        if (auto *v = root.if_contains("voice_provider")) {
+        auto const &root = config_json;
+        if (auto *v = json_find(root, "voice_provider")) {
             if (v->is_string())
-                backend_id = boost::json::value_to<std::string>(*v);
+                backend_id = v->get<std::string>();
         }
     }
 
@@ -497,10 +488,10 @@ VoiceDialog::VoiceDialog(std::string config_file, std::string session_file,
 
     std::string backend_id = "doubao";
     if (config_json.is_object()) {
-        auto const &root = config_json.as_object();
-        if (auto *v = root.if_contains("voice_provider")) {
+        auto const &root = config_json;
+        if (auto *v = json_find(root, "voice_provider")) {
             if (v->is_string())
-                backend_id = boost::json::value_to<std::string>(*v);
+                backend_id = v->get<std::string>();
         }
     }
 

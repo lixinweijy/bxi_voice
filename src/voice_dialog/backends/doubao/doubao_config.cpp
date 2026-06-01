@@ -1,21 +1,22 @@
 #include "voice_dialog/backends/doubao/doubao_config.hpp"
 
+#include "voice_dialog/util/uuid.hpp"
+
 #include <algorithm>
 #include <array>
-#include <boost/uuid/random_generator.hpp>
-#include <boost/uuid/uuid_io.hpp>
 #include <cctype>
 #include <fstream>
 #include <ifaddrs.h>
 #include <iomanip>
 #include <memory>
+#include <mbedtls/ctr_drbg.h>
+#include <mbedtls/entropy.h>
+#include <mbedtls/error.h>
+#include <mbedtls/pk.h>
+#include <mbedtls/rsa.h>
 #include <net/if.h>
 #include <netpacket/packet.h>
 #include <ng-log/logging.h>
-#include <openssl/err.h>
-#include <openssl/evp.h>
-#include <openssl/pem.h>
-#include <openssl/rsa.h>
 #include <sstream>
 #include <stdexcept>
 #include <unistd.h>
@@ -26,16 +27,16 @@ namespace konodoki
 
 namespace
 {
-std::string json_string(boost::json::value const &value, char const *key,
+std::string json_string(Json const &value, char const *key,
                         std::string fallback = {})
 {
     if (!value.is_object())
         return fallback;
-    auto const &obj = value.as_object();
-    auto *found = obj.if_contains(key);
+    auto const &obj = value;
+    auto *found = json_find(obj, key);
     if (!found || !found->is_string())
         return fallback;
-    return std::string(found->as_string().c_str());
+    return found->get<std::string>();
 }
 
 std::string trim_ascii(std::string value)
@@ -87,15 +88,10 @@ std::string base64_encode(std::string const &value)
                          value.size());
 }
 
-std::string openssl_error_string()
+std::string mbedtls_error_string(int ret)
 {
-    auto const err = ERR_get_error();
-    if (err == 0) {
-        return "unknown OpenSSL error";
-    }
-
     std::array<char, 256> buffer{};
-    ERR_error_string_n(err, buffer.data(), buffer.size());
+    mbedtls_strerror(ret, buffer.data(), buffer.size());
     return buffer.data();
 }
 
@@ -291,7 +287,7 @@ std::string join_path(std::string const &dir, std::string const &filename)
     return dir + "/" + filename;
 }
 
-std::string default_public_key_path(boost::json::value const &config)
+std::string default_public_key_path(Json const &config)
 {
     if (auto path = json_string(config, "public_key_path"); !path.empty()) {
         return path;
@@ -306,65 +302,78 @@ std::string default_public_key_path(boost::json::value const &config)
 std::string rsa_public_encrypt_base64(std::string const &public_key_file,
                                       std::string const &plaintext)
 {
-    std::unique_ptr<BIO, decltype(&BIO_free)> bio(
-        BIO_new_file(public_key_file.c_str(), "r"), BIO_free);
-    if (!bio) {
-        throw std::runtime_error(
-            "failed to open public key file: " + public_key_file + ": " +
-            openssl_error_string());
-    }
+    mbedtls_pk_context key;
+    mbedtls_entropy_context entropy;
+    mbedtls_ctr_drbg_context ctr_drbg;
+    mbedtls_pk_init(&key);
+    mbedtls_entropy_init(&entropy);
+    mbedtls_ctr_drbg_init(&ctr_drbg);
 
-    std::unique_ptr<EVP_PKEY, decltype(&EVP_PKEY_free)> pkey(
-        PEM_read_bio_PUBKEY(bio.get(), nullptr, nullptr, nullptr),
-        EVP_PKEY_free);
-    if (!pkey) {
+    auto cleanup = [&]() {
+        mbedtls_pk_free(&key);
+        mbedtls_ctr_drbg_free(&ctr_drbg);
+        mbedtls_entropy_free(&entropy);
+    };
+
+    int ret = mbedtls_pk_parse_public_keyfile(&key, public_key_file.c_str());
+    if (ret != 0) {
+        cleanup();
         throw std::runtime_error(
             "failed to parse public key file: " + public_key_file + ": " +
-            openssl_error_string());
+            mbedtls_error_string(ret));
+    }
+    if (!mbedtls_pk_can_do(&key, MBEDTLS_PK_RSA)) {
+        cleanup();
+        throw std::runtime_error("public key is not RSA: " + public_key_file);
+    }
+    ret = mbedtls_rsa_set_padding(mbedtls_pk_rsa(key), MBEDTLS_RSA_PKCS_V21,
+                                  MBEDTLS_MD_SHA256);
+    if (ret != 0) {
+        cleanup();
+        throw std::runtime_error("failed to configure RSA-OAEP SHA-256: " +
+                                 mbedtls_error_string(ret));
     }
 
-    std::unique_ptr<EVP_PKEY_CTX, decltype(&EVP_PKEY_CTX_free)> ctx(
-        EVP_PKEY_CTX_new(pkey.get(), nullptr), EVP_PKEY_CTX_free);
-    if (!ctx || EVP_PKEY_encrypt_init(ctx.get()) <= 0 ||
-        EVP_PKEY_CTX_set_rsa_padding(ctx.get(), RSA_PKCS1_OAEP_PADDING) <= 0 ||
-        EVP_PKEY_CTX_set_rsa_oaep_md(ctx.get(), EVP_sha256()) <= 0 ||
-        EVP_PKEY_CTX_set_rsa_mgf1_md(ctx.get(), EVP_sha256()) <= 0) {
-        throw std::runtime_error("failed to initialize RSA public encrypt: " +
-                                 openssl_error_string());
+    static constexpr char kPersonalization[] = "bxi-voice-doubao-rsa-oaep";
+    ret = mbedtls_ctr_drbg_seed(
+        &ctr_drbg, mbedtls_entropy_func, &entropy,
+        reinterpret_cast<unsigned char const *>(kPersonalization),
+        sizeof(kPersonalization) - 1);
+    if (ret != 0) {
+        cleanup();
+        throw std::runtime_error("failed to seed mbedTLS RNG: " +
+                                 mbedtls_error_string(ret));
     }
 
+    std::vector<unsigned char> encrypted(mbedtls_pk_get_len(&key));
     size_t encrypted_size = 0;
-    auto const *input =
-        reinterpret_cast<unsigned char const *>(plaintext.data());
-    if (EVP_PKEY_encrypt(ctx.get(), nullptr, &encrypted_size, input,
-                         plaintext.size()) <= 0) {
-        throw std::runtime_error("failed to measure RSA public encrypt: " +
-                                 openssl_error_string());
-    }
-
-    std::vector<unsigned char> encrypted(encrypted_size);
-    if (EVP_PKEY_encrypt(ctx.get(), encrypted.data(), &encrypted_size, input,
-                         plaintext.size()) <= 0) {
+    ret = mbedtls_pk_encrypt(
+        &key, reinterpret_cast<unsigned char const *>(plaintext.data()),
+        plaintext.size(), encrypted.data(), &encrypted_size, encrypted.size(),
+        mbedtls_ctr_drbg_random, &ctr_drbg);
+    if (ret != 0) {
+        cleanup();
         throw std::runtime_error("failed to RSA public encrypt: " +
-                                 openssl_error_string());
+                                 mbedtls_error_string(ret));
     }
 
     encrypted.resize(encrypted_size);
+    cleanup();
     return base64_encode(encrypted.data(), encrypted.size());
 }
 
-void fill_generated_auth_headers(boost::json::object &headers,
+void fill_generated_auth_headers(JsonObject &headers,
                                  std::string const &public_key_file)
 {
-    auto *access_key = headers.if_contains("X-Api-Access-Key");
-    auto *robot_key = headers.if_contains("X-Api-Robot-Key");
-    auto *connect_id = headers.if_contains("X-Api-Connect-Id");
+    auto *access_key = json_find(headers, "X-Api-Access-Key");
+    auto *robot_key = json_find(headers, "X-Api-Robot-Key");
+    auto *connect_id = json_find(headers, "X-Api-Connect-Id");
     auto const needs_access_key = access_key && access_key->is_string() &&
-                                  access_key->as_string().empty();
+                                  access_key->get<std::string>().empty();
     auto const needs_robot_key = robot_key && robot_key->is_string() &&
-                                 robot_key->as_string().empty();
+                                 robot_key->get<std::string>().empty();
     auto const needs_connect_id = connect_id && connect_id->is_string() &&
-                                  connect_id->as_string().empty();
+                                  connect_id->get<std::string>().empty();
     if (!needs_access_key && !needs_robot_key && !needs_connect_id) {
         return;
     }
@@ -381,20 +390,19 @@ void fill_generated_auth_headers(boost::json::object &headers,
             rsa_public_encrypt_base64(public_key_file, identity);
     }
     if (needs_connect_id) {
-        headers["X-Api-Connect-Id"] =
-            boost::uuids::to_string(boost::uuids::random_generator()());
+        headers["X-Api-Connect-Id"] = random_uuid_string();
     }
 }
 
-boost::json::value const &required_object_field(boost::json::value const &root,
+Json const &required_object_field(Json const &root,
                                                 char const *key)
 {
     if (!root.is_object()) {
         throw std::runtime_error("doubao config must be a JSON object");
     }
 
-    auto const &obj = root.as_object();
-    auto *value = obj.if_contains(key);
+    auto const &obj = root;
+    auto *value = json_find(obj, key);
     if (!value || !value->is_object()) {
         throw std::runtime_error(std::string("doubao ") + key +
                                  " must be a JSON object");
@@ -403,14 +411,14 @@ boost::json::value const &required_object_field(boost::json::value const &root,
 }
 } // namespace
 
-boost::json::object DoubaoConnectConfig::make_headers() const
+JsonObject DoubaoConnectConfig::make_headers() const
 {
     auto headers = header_template;
     fill_generated_auth_headers(headers, public_key_path);
     return headers;
 }
 
-DoubaoConfig read_doubao_config(boost::json::value const &config)
+DoubaoConfig read_doubao_config(Json const &config)
 {
     auto const &ws_config = required_object_field(config, "ws_connect_config");
 
@@ -426,9 +434,9 @@ DoubaoConfig read_doubao_config(boost::json::value const &config)
         infer_scheme(cfg.websocket.scheme, cfg.websocket.port);
     cfg.websocket.public_key_path = default_public_key_path(config);
 
-    if (auto *headers = ws_config.as_object().if_contains("headers");
+    if (auto *headers = json_find(ws_config, "headers");
         headers && headers->is_object()) {
-        cfg.websocket.header_template = headers->as_object();
+        cfg.websocket.header_template = *headers;
     }
 
     if (cfg.websocket.host.empty() || cfg.websocket.port.empty()) {

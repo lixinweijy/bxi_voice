@@ -2,27 +2,15 @@
 
 #include "voice_dialog/backends/doubao/doubao_config.hpp"
 #include "voice_dialog/backends/doubao/doubao_protocol.hpp"
-#include <boost/asio.hpp>
-#include <boost/beast.hpp>
-#include <boost/beast/core.hpp>
-#include <boost/beast/ssl.hpp>
-#include <boost/beast/websocket.hpp>
-#include <boost/beast/websocket/ssl.hpp>
+#include "voice_dialog/realtime_ws_client.hpp"
 #include <atomic>
 #include <functional>
-#include <memory>
 #include <mutex>
 #include <string>
 #include <vector>
 
 namespace konodoki
 {
-
-namespace beast = boost::beast;
-namespace websocket = beast::websocket;
-namespace net = boost::asio;
-namespace ssl = net::ssl;
-using tcp = net::ip::tcp;
 
 /** WebSocket 传输：支持 ws/wss，读写二进制帧，上行交给回调解析后的 DoubaoBinaryPacket。 */
 class DoubaoWsTransport {
@@ -38,35 +26,17 @@ public:
     void write_sync(const std::vector<uint8_t> &bytes);
     void write_async(std::vector<uint8_t> bytes);
     bool reconnect_if_disconnected();
-    bool is_connected() const { return connected_.load(); }
-    bool is_reconnecting() const { return reconnecting_.load(); }
-
-    net::io_context &ioc() { return ioc_; }
+    bool is_connected() const;
+    bool is_reconnecting() const;
 
 private:
-    bool connect_websocket();
-    void close_streams();
-    void mark_disconnected(beast::error_code const &ec);
-    void read_loop();
-    void read_loop_plain();
-    void read_loop_ssl();
+    void connect_websocket();
+    std::string websocket_url() const;
 
     std::atomic_bool stopped_{ false };
-    std::atomic_bool connected_{ false };
-    std::atomic_bool reconnecting_{ false };
     DoubaoConnectConfig config_;
     mutable std::mutex reconnect_mtx_;
-    mutable std::mutex write_mtx_;
-    net::io_context ioc_;
-    net::executor_work_guard<net::io_context::executor_type> work_guard_;
-    ssl::context ctx_;
-    std::unique_ptr<websocket::stream<beast::tcp_stream>> plain_ws_;
-    std::unique_ptr<websocket::stream<beast::ssl_stream<beast::tcp_stream>>>
-        ssl_ws_;
-    beast::flat_buffer buffer_;
-    net::thread_pool thread_pool_{ 4 };
-    net::strand<net::thread_pool::executor_type> strand_{ net::make_strand(
-        thread_pool_) };
+    RealtimeWsClient client_;
 
     std::function<void(DoubaoBinaryPacket)> packet_handler_;
 };

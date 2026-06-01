@@ -1,8 +1,6 @@
 #include "voice_dialog/backends/xiaozhi/XiaozhiSession.hpp"
 
 #include <algorithm>
-#include <boost/json/parse.hpp>
-#include <boost/json/serialize.hpp>
 #include <cstring>
 #include <iostream>
 #include <ng-log/logging.h>
@@ -19,64 +17,64 @@ constexpr int kPublicPcmSampleRate = 16000;
 constexpr int kPublicPcmChannels = 1;
 constexpr int kMaxOpusPacketBytes = 4000;
 
-std::string string_field(boost::json::object const &obj, char const *key,
+std::string string_field(JsonObject const &obj, char const *key,
                          std::string fallback = {})
 {
-    auto *value = obj.if_contains(key);
+    auto *value = json_find(obj, key);
     if (!value || !value->is_string())
         return fallback;
-    return std::string(value->as_string().c_str());
+    return value->get<std::string>();
 }
 
-int int_field(boost::json::object const &obj, char const *key, int fallback)
+int int_field(JsonObject const &obj, char const *key, int fallback)
 {
-    auto *value = obj.if_contains(key);
-    if (!value || !value->is_int64())
+    auto *value = json_find(obj, key);
+    if (!value || !value->is_number_integer())
         return fallback;
-    return static_cast<int>(value->as_int64());
+    return value->get<int>();
 }
 
-bool bool_field(boost::json::object const &obj, char const *key, bool fallback)
+bool bool_field(JsonObject const &obj, char const *key, bool fallback)
 {
-    auto *value = obj.if_contains(key);
-    if (!value || !value->is_bool())
+    auto *value = json_find(obj, key);
+    if (!value || !value->is_boolean())
         return fallback;
-    return value->as_bool();
+    return value->get<bool>();
 }
 
-boost::json::object object_field(boost::json::object const &obj,
+JsonObject object_field(JsonObject const &obj,
                                  char const *key)
 {
-    auto *value = obj.if_contains(key);
+    auto *value = json_find(obj, key);
     if (!value || !value->is_object())
         return {};
-    return value->as_object();
+    return *value;
 }
 
-boost::json::object xiaozhi_session_config(boost::json::value const &config)
+JsonObject xiaozhi_session_config(Json const &config)
 {
     if (!config.is_object())
         return {};
 
-    auto const &root = config.as_object();
-    if (auto *session = root.if_contains("session");
+    auto const &root = config;
+    if (auto *session = json_find(root, "session");
         session && session->is_object()) {
-        auto const &session_obj = session->as_object();
+        auto const &session_obj = *session;
         if (auto *xiaozhi_session =
-                session_obj.if_contains("xiaozhi_session");
+                json_find(session_obj, "xiaozhi_session");
             xiaozhi_session && xiaozhi_session->is_object()) {
-            return xiaozhi_session->as_object();
+            return *xiaozhi_session;
         }
     }
 
-    if (auto *xiaozhi_session = root.if_contains("xiaozhi_session");
+    if (auto *xiaozhi_session = json_find(root, "xiaozhi_session");
         xiaozhi_session && xiaozhi_session->is_object()) {
-        return xiaozhi_session->as_object();
+        return *xiaozhi_session;
     }
 
-    if (auto *xiaozhi = root.if_contains("xiaozhi");
+    if (auto *xiaozhi = json_find(root, "xiaozhi");
         xiaozhi && xiaozhi->is_object()) {
-        return xiaozhi->as_object();
+        return *xiaozhi;
     }
 
     return {};
@@ -92,7 +90,7 @@ void log_unsupported_client_operation(char const *operation,
 } // namespace
 
 XiaozhiSession::XiaozhiSession(
-    boost::json::value &connection_config,
+    Json &connection_config,
     voice_dialog::VoiceDialogSessionOptions options)
     : config_(connection_config)
     , transport_(connection_config)
@@ -152,16 +150,16 @@ void XiaozhiSession::end_backend_connection()
 }
 
 void XiaozhiSession::begin_conversation(
-    boost::json::value &session_config,
+    Json &session_config,
     std::function<void()> on_user_barge_in)
 {
     on_user_barge_in_ = std::move(on_user_barge_in);
 
     if (session_config.is_object()) {
-        auto const &root = session_config.as_object();
-        if (auto *xiaozhi_session = root.if_contains("xiaozhi_session");
+        auto const &root = session_config;
+        if (auto *xiaozhi_session = json_find(root, "xiaozhi_session");
             xiaozhi_session && xiaozhi_session->is_object()) {
-            auto const &obj = xiaozhi_session->as_object();
+            auto const &obj = *xiaozhi_session;
             session_id_ = string_field(obj, "session_id", session_id_);
             listen_mode_ = string_field(obj, "listen_mode", listen_mode_);
         }
@@ -300,17 +298,17 @@ int XiaozhiSession::configured_tts_sample_rate() const
 {
     if (!config_.is_object())
         return 24000;
-    auto const &root = config_.as_object();
-    auto *session = root.if_contains("session");
+    auto const &root = config_;
+    auto *session = json_find(root, "session");
     if (!session || !session->is_object())
         return 24000;
-    auto *tts = session->as_object().if_contains("tts");
+    auto *tts = json_find(*session, "tts");
     if (!tts || !tts->is_object())
         return 24000;
-    auto *audio = tts->as_object().if_contains("audio_config");
+    auto *audio = json_find(*tts, "audio_config");
     if (!audio || !audio->is_object())
         return 24000;
-    return int_field(audio->as_object(), "sample_rate", 24000);
+    return int_field(*audio, "sample_rate", 24000);
 }
 
 void XiaozhiSession::init_opus_decoder(int sample_rate, int channels)
@@ -338,23 +336,23 @@ void XiaozhiSession::init_opus_decoder(int sample_rate, int channels)
 
 }
 
-boost::json::object XiaozhiSession::make_hello_event() const
+JsonObject XiaozhiSession::make_hello_event() const
 {
     auto cfg = xiaozhi_session_config(config_);
     auto audio_cfg = object_field(cfg, "audio_params");
     auto features_cfg = object_field(cfg, "features");
 
-    boost::json::object features;
+    JsonObject features;
     features["mcp"] = bool_field(features_cfg, "mcp", true);
 
-    boost::json::object audio_params;
+    JsonObject audio_params;
     audio_params["format"] = string_field(audio_cfg, "format", "opus");
     audio_params["sample_rate"] = int_field(audio_cfg, "sample_rate", 16000);
     audio_params["channels"] = int_field(audio_cfg, "channels", 1);
     audio_params["frame_duration"] =
         int_field(audio_cfg, "frame_duration", 60);
 
-    boost::json::object event;
+    JsonObject event;
     event["type"] = "hello";
     event["version"] = int_field(cfg, "version", 1);
     event["transport"] = string_field(cfg, "transport", "websocket");
@@ -380,23 +378,23 @@ void XiaozhiSession::send_start_listen_if_ready()
     pcm_encode_buffer_.clear();
 }
 
-void XiaozhiSession::send_mcp_tools_if_ready(boost::json::value id, bool force)
+void XiaozhiSession::send_mcp_tools_if_ready(Json id, bool force)
 {
     if (!force && mcp_tools_sent_)
         return;
 
-    boost::json::array tools;
+    JsonArray tools;
     for (auto const &tool : options_.mcp_tools) {
         if (tool.name.empty())
             continue;
 
-        boost::json::object item;
+        JsonObject item;
         item["name"] = tool.name;
         item["description"] = tool.description;
         if (tool.input_schema.is_null()) {
-            boost::json::object schema;
+            JsonObject schema;
             schema["type"] = "object";
-            boost::json::object properties;
+            JsonObject properties;
             schema["properties"] = std::move(properties);
             item["inputSchema"] = std::move(schema);
         } else {
@@ -408,15 +406,15 @@ void XiaozhiSession::send_mcp_tools_if_ready(boost::json::value id, bool force)
     if (tools.empty() && !force)
         return;
 
-    boost::json::object result;
+    JsonObject result;
     result["tools"] = std::move(tools);
 
-    boost::json::object payload;
+    JsonObject payload;
     payload["jsonrpc"] = "2.0";
     payload["id"] = std::move(id);
     payload["result"] = std::move(result);
 
-    boost::json::object event;
+    JsonObject event;
     event["session_id"] = session_id_;
     event["type"] = "mcp";
     event["payload"] = std::move(payload);
@@ -437,10 +435,10 @@ bool XiaozhiSession::should_wait_for_mcp_initialize() const
     return bool_field(features_cfg, "mcp", true);
 }
 
-boost::json::object XiaozhiSession::make_listen_event(std::string state,
+JsonObject XiaozhiSession::make_listen_event(std::string state,
                                                       std::string mode) const
 {
-    boost::json::object event;
+    JsonObject event;
     event["session_id"] = session_id_;
     event["type"] = "listen";
     event["state"] = std::move(state);
@@ -449,9 +447,9 @@ boost::json::object XiaozhiSession::make_listen_event(std::string state,
     return event;
 }
 
-boost::json::object XiaozhiSession::make_abort_event(std::string reason) const
+JsonObject XiaozhiSession::make_abort_event(std::string reason) const
 {
-    boost::json::object event;
+    JsonObject event;
     event["session_id"] = session_id_;
     event["type"] = "abort";
     if (!reason.empty())
@@ -462,11 +460,11 @@ boost::json::object XiaozhiSession::make_abort_event(std::string reason) const
 void XiaozhiSession::handle_text_message(std::string message)
 {
     try {
-        boost::json::value value = boost::json::parse(message);
+        Json value = Json::parse(message);
         if (!value.is_object())
             return;
 
-        auto const &obj = value.as_object();
+        auto const &obj = value;
         std::string type = string_field(obj, "type");
 
         if (type == "hello") {
@@ -532,11 +530,11 @@ void XiaozhiSession::handle_text_message(std::string message)
     }
 }
 
-void XiaozhiSession::handle_mcp_message(boost::json::object const &payload)
+void XiaozhiSession::handle_mcp_message(JsonObject const &payload)
 {
     std::string method = string_field(payload, "method");
-    boost::json::value id;
-    if (auto *id_value = payload.if_contains("id"))
+    Json id;
+    if (auto *id_value = json_find(payload, "id"))
         id = *id_value;
     if (method == "initialize") {
         handle_mcp_initialize(std::move(id), object_field(payload, "params"));
@@ -583,15 +581,15 @@ void XiaozhiSession::handle_mcp_message(boost::json::object const &payload)
 }
 
 void XiaozhiSession::handle_mcp_initialize(
-    boost::json::value id, boost::json::object const &params)
+    Json id, JsonObject const &params)
 {
     runtime_capabilities_.clear();
     auto capabilities = object_field(params, "capabilities");
     if (!capabilities.empty()) {
         runtime_capabilities_ = capabilities;
-        if (auto *vision = runtime_capabilities_.if_contains("vision");
+        if (auto *vision = json_find(runtime_capabilities_, "vision");
             vision && vision->is_object()) {
-            auto const &vision_obj = vision->as_object();
+            auto const &vision_obj = *vision;
             std::cout << "[小智] 收到 vision capability: "
                       << string_field(vision_obj, "url") << std::endl;
         }
@@ -601,46 +599,46 @@ void XiaozhiSession::handle_mcp_initialize(
     if (!transport_.client_id().empty())
         runtime_capabilities_["client_id"] = transport_.client_id();
 
-    boost::json::object server_info;
+    JsonObject server_info;
     server_info["name"] = "bxi-voice";
     server_info["version"] = "1.0.0";
 
-    boost::json::object capabilities_result;
-    boost::json::object tools;
+    JsonObject capabilities_result;
+    JsonObject tools;
     capabilities_result["tools"] = std::move(tools);
 
-    boost::json::object result;
+    JsonObject result;
     result["protocolVersion"] = "2024-11-05";
     result["capabilities"] = std::move(capabilities_result);
     result["serverInfo"] = std::move(server_info);
 
     send_mcp_result(std::move(id), std::move(result));
     mcp_initialized_ = true;
-    send_mcp_tools_if_ready(boost::json::value(2));
+    send_mcp_tools_if_ready(Json(2));
     send_start_listen_if_ready();
 }
 
-boost::json::object XiaozhiSession::make_tool_arguments(
-    boost::json::object const &arguments) const
+JsonObject XiaozhiSession::make_tool_arguments(
+    JsonObject const &arguments) const
 {
-    boost::json::object merged = arguments;
+    JsonObject merged = arguments;
     if (!runtime_capabilities_.empty()) {
-        boost::json::object runtime;
+        JsonObject runtime;
         runtime["capabilities"] = runtime_capabilities_;
         merged["_runtime"] = std::move(runtime);
     }
     return merged;
 }
 
-void XiaozhiSession::send_mcp_result(boost::json::value id,
-                                     boost::json::value result)
+void XiaozhiSession::send_mcp_result(Json id,
+                                     Json result)
 {
-    boost::json::object payload;
+    JsonObject payload;
     payload["jsonrpc"] = "2.0";
     payload["id"] = std::move(id);
     payload["result"] = std::move(result);
 
-    boost::json::object event;
+    JsonObject event;
     event["session_id"] = session_id_;
     event["type"] = "mcp";
     event["payload"] = std::move(payload);
@@ -648,25 +646,25 @@ void XiaozhiSession::send_mcp_result(boost::json::value id,
     transport_.write_json(event);
 }
 
-void XiaozhiSession::send_mcp_error(boost::json::value id, int code,
+void XiaozhiSession::send_mcp_error(Json id, int code,
                                     std::string message)
 {
-    boost::json::object error;
+    JsonObject error;
     error["code"] = code;
     error["message"] = std::move(message);
 
-    boost::json::object payload;
+    JsonObject payload;
     payload["jsonrpc"] = "2.0";
     payload["id"] = std::move(id);
     payload["error"] = std::move(error);
 
-    boost::json::object event;
+    JsonObject event;
     event["session_id"] = session_id_;
     event["type"] = "mcp";
     event["payload"] = std::move(payload);
 
     LOG(WARNING) << "[小智] MCP tool 调用失败" << std::endl
-                 << boost::json::serialize(event);
+                 << event.dump();
     transport_.write_json(event);
 }
 

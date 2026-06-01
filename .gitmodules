@@ -1,6 +1,3 @@
-[submodule "thirdpart/boost"]
-	path = thirdpart/boost
-	url = https://github.com/boostorg/boost.git
 [submodule "thirdpart/portaudio"]
 	path = thirdpart/portaudio
 	url = https://github.com/PortAudio/portaudio.git
@@ -10,3 +7,12 @@
 [submodule "thirdpart/sherpa-onnx"]
 	path = thirdpart/sherpa-onnx
 	url = https://github.com/k2-fsa/sherpa-onnx
+[submodule "thirdpart/json"]
+	path = thirdpart/json
+	url = https://github.com/nlohmann/json.git
+[submodule "thirdpart/IXWebSocket"]
+	path = thirdpart/IXWebSocket
+	url = https://github.com/machinezone/IXWebSocket.git
+[submodule "thirdpart/mbedtls"]
+	path = thirdpart/mbedtls
+	url = https://github.com/Mbed-TLS/mbedtls.git

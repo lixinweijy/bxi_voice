@@ -2,7 +2,7 @@
 
 #include "voice_dialog/IVoiceDialogSession.hpp"
 #include "voice_dialog/backends/xiaozhi/xiaozhi_realtime_transport.hpp"
-#include <boost/json.hpp>
+#include "voice_dialog/json.hpp"
 #include <cstdint>
 #include <functional>
 #include <opus/opus.h>
@@ -14,7 +14,7 @@ namespace konodoki
 
 class XiaozhiSession : public voice_dialog::IVoiceDialogSession {
 public:
-    XiaozhiSession(boost::json::value &connection_config,
+    XiaozhiSession(Json &connection_config,
                   voice_dialog::VoiceDialogSessionOptions options);
     ~XiaozhiSession() override;
 
@@ -24,7 +24,7 @@ public:
 
     void begin_backend_connection() override;
     void end_backend_connection() override;
-    void begin_conversation(boost::json::value &session_config,
+    void begin_conversation(Json &session_config,
                             std::function<void()> on_user_barge_in) override;
     void end_conversation() override;
     void send_greeting(std::string text) override;
@@ -40,32 +40,32 @@ private:
     void handle_text_message(std::string message);
     void handle_binary_message(std::vector<uint8_t> payload);
     void send_start_listen_if_ready();
-    void send_mcp_tools_if_ready(boost::json::value id, bool force = false);
+    void send_mcp_tools_if_ready(Json id, bool force = false);
     bool should_wait_for_mcp_initialize() const;
-    void handle_mcp_message(boost::json::object const &payload);
-    void handle_mcp_initialize(boost::json::value id,
-                               boost::json::object const &params);
-    boost::json::object make_tool_arguments(
-        boost::json::object const &arguments) const;
-    void send_mcp_result(boost::json::value id, boost::json::value result);
-    void send_mcp_error(boost::json::value id, int code,
+    void handle_mcp_message(JsonObject const &payload);
+    void handle_mcp_initialize(Json id,
+                               JsonObject const &params);
+    JsonObject make_tool_arguments(
+        JsonObject const &arguments) const;
+    void send_mcp_result(Json id, Json result);
+    void send_mcp_error(Json id, int code,
                         std::string message);
     void init_opus_encoder();
     void init_opus_decoder(int sample_rate, int channels);
     int configured_tts_sample_rate() const;
-    boost::json::object make_hello_event() const;
-    boost::json::object make_listen_event(std::string state,
+    JsonObject make_hello_event() const;
+    JsonObject make_listen_event(std::string state,
                                           std::string mode = {}) const;
-    boost::json::object make_abort_event(std::string reason) const;
+    JsonObject make_abort_event(std::string reason) const;
 
-    boost::json::value config_;
+    Json config_;
     XiaozhiRealtimeTransport transport_;
     voice_dialog::VoiceDialogSessionOptions options_;
     std::function<void()> on_user_barge_in_;
     std::string session_id_;
     std::string listen_mode_{ "auto" };
     std::string usage_report_;
-    boost::json::object runtime_capabilities_;
+    JsonObject runtime_capabilities_;
     bool hello_confirmed_{ false };
     bool hello_sent_{ false };
     bool mcp_initialized_{ false };

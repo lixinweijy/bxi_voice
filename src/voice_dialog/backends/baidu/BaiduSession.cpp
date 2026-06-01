@@ -1,7 +1,5 @@
 #include "voice_dialog/backends/baidu/BaiduSession.hpp"
 
-#include <boost/json/parse.hpp>
-#include <boost/json/serialize.hpp>
 #include <cstring>
 #include <iostream>
 #include <ng-log/logging.h>
@@ -70,21 +68,21 @@ std::vector<uint8_t> base64_decode(std::string const &input)
     return out;
 }
 
-std::string string_field(boost::json::object const &obj, char const *key)
+std::string string_field(JsonObject const &obj, char const *key)
 {
-    auto *value = obj.if_contains(key);
+    auto *value = json_find(obj, key);
     if (!value || !value->is_string())
         return {};
-    return std::string(value->as_string().c_str());
+    return value->get<std::string>();
 }
 
-boost::json::object object_field(boost::json::object const &obj,
+JsonObject object_field(JsonObject const &obj,
                                  char const *key)
 {
-    auto *value = obj.if_contains(key);
+    auto *value = json_find(obj, key);
     if (!value || !value->is_object())
         return {};
-    return value->as_object();
+    return *value;
 }
 
 void log_unsupported_client_operation(char const *operation,
@@ -96,7 +94,7 @@ void log_unsupported_client_operation(char const *operation,
 }
 } // namespace
 
-BaiduSession::BaiduSession(boost::json::value &connection_config,
+BaiduSession::BaiduSession(Json &connection_config,
                            voice_dialog::VoiceDialogSessionOptions options)
     : transport_(connection_config)
     , options_(std::move(options))
@@ -131,7 +129,7 @@ void BaiduSession::end_backend_connection()
 }
 
 void BaiduSession::begin_conversation(
-    boost::json::value &session_config,
+    Json &session_config,
     std::function<void()> on_user_barge_in)
 {
     on_user_barge_in_ = std::move(on_user_barge_in);
@@ -162,7 +160,7 @@ void BaiduSession::send_microphone_frame(int16_t *pcm, size_t sample_count)
     auto *bytes = reinterpret_cast<uint8_t const *>(pcm);
     std::string audio = base64_encode(bytes, sample_count * sizeof(int16_t));
 
-    boost::json::object event;
+    JsonObject event;
     event["type"] = "input_audio_buffer.append";
     event["audio"] = std::move(audio);
     uploaded_audio_frames_++;
@@ -199,18 +197,18 @@ void BaiduSession::notify_wake_word_detected(std::string keyword)
     log_unsupported_client_operation("notify_wake_word_detected", keyword);
 }
 
-boost::json::object BaiduSession::make_default_session_update(
-    boost::json::value &session_config) const
+JsonObject BaiduSession::make_default_session_update(
+    Json &session_config) const
 {
-    boost::json::object session;
+    JsonObject session;
     if (session_config.is_object()) {
-        auto const &root = session_config.as_object();
-        if (auto *baidu_session = root.if_contains("baidu_session");
+        auto const &root = session_config;
+        if (auto *baidu_session = json_find(root, "baidu_session");
             baidu_session && baidu_session->is_object()) {
-            session = baidu_session->as_object();
-        } else if (auto *baidu = root.if_contains("baidu");
+            session = *baidu_session;
+        } else if (auto *baidu = json_find(root, "baidu");
                    baidu && baidu->is_object()) {
-            session = baidu->as_object();
+            session = *baidu;
         }
     }
 
@@ -219,17 +217,17 @@ boost::json::object BaiduSession::make_default_session_update(
     if (!session.contains("output_audio_format"))
         session["output_audio_format"] = "pcm16";
     if (!session.contains("turn_detection")) {
-        boost::json::object turn_detection;
+        JsonObject turn_detection;
         turn_detection["type"] = "server_vad";
         session["turn_detection"] = std::move(turn_detection);
     }
     if (!session.contains("input_audio_transcription")) {
-        boost::json::object transcription;
+        JsonObject transcription;
         transcription["model"] = "default";
         session["input_audio_transcription"] = std::move(transcription);
     }
 
-    boost::json::object event;
+    JsonObject event;
     event["type"] = "session.update";
     event["session"] = std::move(session);
     return event;
@@ -238,10 +236,10 @@ boost::json::object BaiduSession::make_default_session_update(
 void BaiduSession::handle_message(std::string message)
 {
     try {
-        boost::json::value value = boost::json::parse(message);
+        Json value = Json::parse(message);
         if (!value.is_object())
             return;
-        auto const &obj = value.as_object();
+        auto const &obj = value;
         std::string type = string_field(obj, "type");
 
         if (type == "input_audio_buffer.speech_started") {
@@ -319,7 +317,7 @@ void BaiduSession::handle_message(std::string message)
             response_text_delivered_ = false;
             auto usage = object_field(obj, "usage");
             if (!usage.empty()) {
-                usage_report_ = boost::json::serialize(usage);
+                usage_report_ = usage.dump();
                 std::cout << "\n[消耗统计]" << std::endl
                           << usage_report_ << std::endl;
             }

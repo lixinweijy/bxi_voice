@@ -23,15 +23,16 @@ set(WITH_GTEST OFF CACHE BOOL "Disable ng-log tests" FORCE)
 set(WITH_GMOCK OFF CACHE BOOL "Disable ng-log mock tests" FORCE)
 set(WITH_UNWIND none CACHE STRING "Disable optional ng-log unwind dependency" FORCE)
 set(BUILD_TESTING OFF CACHE BOOL "Disable bundled third-party tests" FORCE)
-set(BOOST_INCLUDE_LIBRARIES
-    json
-    system
-    beast
-    uuid
-    circular_buffer
-    program_options
-    CACHE STRING "Only build Boost libraries used by this project" FORCE)
-set(BOOST_SKIP_INSTALL_RULES ON CACHE BOOL "Do not install Boost development files" FORCE)
+set(ENABLE_PROGRAMS OFF CACHE BOOL "Disable mbedTLS programs" FORCE)
+set(ENABLE_TESTING OFF CACHE BOOL "Disable mbedTLS tests" FORCE)
+set(GEN_FILES OFF CACHE BOOL "Use checked-in mbedTLS generated files" FORCE)
+set(MBEDTLS_FATAL_WARNINGS OFF CACHE BOOL "Do not treat mbedTLS warnings as errors" FORCE)
+set(USE_TLS ON CACHE BOOL "Enable IXWebSocket TLS" FORCE)
+set(USE_MBED_TLS ON CACHE BOOL "Use mbedTLS for IXWebSocket TLS" FORCE)
+set(USE_OPEN_SSL OFF CACHE BOOL "Disable IXWebSocket OpenSSL backend" FORCE)
+set(USE_ZLIB OFF CACHE BOOL "Disable IXWebSocket zlib dependency" FORCE)
+set(IXWEBSOCKET_INSTALL OFF CACHE BOOL "Disable IXWebSocket install rules" FORCE)
+set(BUILD_DEMO OFF CACHE BOOL "Disable IXWebSocket demos" FORCE)
 
 # 核心：部署相关的 RPATH 设置。安装目录可整体移动，程序只从自身旁边的 lib 找库。
 set(CMAKE_SKIP_BUILD_RPATH FALSE)
@@ -55,13 +56,19 @@ find_package(OpenMP REQUIRED)
 find_package(PkgConfig REQUIRED)
 pkg_check_modules(SNDFILE REQUIRED sndfile)
 pkg_check_modules(OPUS REQUIRED opus)
-find_package(OpenSSL REQUIRED)
 
 # 添加子项目
 add_subdirectory(thirdpart/webrtc_aec3)
-add_subdirectory(thirdpart/boost)
 add_subdirectory(thirdpart/portaudio)
 add_subdirectory(thirdpart/ng-log)
+add_library(awsome_nlohmann_json INTERFACE)
+target_include_directories(awsome_nlohmann_json INTERFACE
+    "${CMAKE_CURRENT_SOURCE_DIR}/thirdpart/json/include")
+add_subdirectory(thirdpart/mbedtls)
+set(MBEDTLS_FOUND TRUE)
+set(MBEDTLS_INCLUDE_DIRS "${CMAKE_CURRENT_SOURCE_DIR}/thirdpart/mbedtls/include")
+set(MBEDTLS_LIBRARIES MbedTLS::mbedtls)
+add_subdirectory(thirdpart/IXWebSocket)
 
 set(AWSOME_SHERPA_ONNX_ROOT
     "${CMAKE_CURRENT_SOURCE_DIR}/thirdpart/sherpa-onnx"
@@ -153,14 +160,9 @@ target_include_directories(core_lib PUBLIC "include")
 target_link_libraries(core_lib PUBLIC 
     ng-log::ng-log 
     webrtc_aec3 
-    OpenSSL::SSL 
-    OpenSSL::Crypto 
-    Boost::json 
-    Boost::system 
-    Boost::beast 
-    Boost::uuid 
-    Boost::circular_buffer 
-    Boost::program_options 
+    awsome_nlohmann_json
+    ixwebsocket::ixwebsocket
+    MbedTLS::mbedtls
     portaudio 
     OpenMP::OpenMP_CXX 
     ${SNDFILE_LIBRARIES}

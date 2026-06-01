@@ -1,9 +1,6 @@
 #include "voice_dialog/backends/xiaozhi/xiaozhi_realtime_transport.hpp"
 
 #include <arpa/inet.h>
-#include <boost/beast/http.hpp>
-#include <boost/json/parse.hpp>
-#include <boost/json/serialize.hpp>
 #include <cctype>
 #include <chrono>
 #include <cstdio>
@@ -12,19 +9,18 @@
 #include <iomanip>
 #include <ifaddrs.h>
 #include <iostream>
+#include <ixwebsocket/IXHttpClient.h>
+#include <ixwebsocket/IXSocketTLSOptions.h>
 #include <net/if.h>
 #include <netpacket/packet.h>
 #include <ng-log/logging.h>
-#include <openssl/err.h>
-#include <openssl/ssl.h>
 #include <sstream>
 #include <stdexcept>
+#include <unistd.h>
 #include <utility>
 
 namespace konodoki
 {
-
-namespace http = beast::http;
 
 namespace
 {
@@ -40,24 +36,22 @@ struct NetworkIdentity {
     std::string mac;
 };
 
-std::string json_string(boost::json::value const &value, char const *key,
+std::string json_string(Json const &value, char const *key,
                         std::string fallback = {})
 {
     if (!value.is_object())
         return fallback;
-    auto const &obj = value.as_object();
-    auto *found = obj.if_contains(key);
+    auto *found = json_find(value, key);
     if (!found || !found->is_string())
         return fallback;
-    return std::string(found->as_string().c_str());
+    return found->get<std::string>();
 }
 
-boost::json::value const &xiaozhi_config(boost::json::value const &config)
+Json const &xiaozhi_config(Json const &config)
 {
     if (!config.is_object())
         return config;
-    auto const &obj = config.as_object();
-    auto *nested = obj.if_contains("xiaozhi");
+    auto *nested = json_find(config, "xiaozhi");
     return nested && nested->is_object() ? *nested : config;
 }
 
@@ -92,6 +86,12 @@ UrlParts parse_url(std::string const &url, std::string default_port)
     if (parts.target.empty())
         parts.target = "/";
     return parts;
+}
+
+std::string full_url(UrlParts const &parts)
+{
+    return parts.scheme + "://" + parts.host + ":" + parts.port +
+           parts.target;
 }
 
 std::string form_url_encode(std::string const &value)
@@ -186,11 +186,11 @@ std::string current_compile_time()
     return oss.str();
 }
 
-boost::json::object make_ota_payload(std::string const &ip,
-                                     std::string const &mac,
-                                     std::string const &client_id)
+JsonObject make_ota_payload(std::string const &ip,
+                            std::string const &mac,
+                            std::string const &client_id)
 {
-    boost::json::object application;
+    JsonObject application;
     application["name"] = client_id;
     application["version"] = "1.0.0";
     application["compile_time"] = current_compile_time();
@@ -198,10 +198,10 @@ boost::json::object make_ota_payload(std::string const &ip,
     application["elf_sha256"] =
         "1234567890abcdef1234567890abcdef1234567890abcdef";
 
-    boost::json::object ota;
+    JsonObject ota;
     ota["label"] = client_id;
 
-    boost::json::object board;
+    JsonObject board;
     board["type"] = client_id;
     board["ssid"] = client_id;
     board["rssi"] = 0;
@@ -209,23 +209,23 @@ boost::json::object make_ota_payload(std::string const &ip,
     board["ip"] = ip;
     board["mac"] = mac;
 
-    boost::json::object chip_info;
+    JsonObject chip_info;
     chip_info["model"] = 0;
     chip_info["cores"] = 0;
     chip_info["revision"] = 0;
     chip_info["features"] = 0;
 
-    boost::json::object partition;
+    JsonObject partition;
     partition["label"] = "";
     partition["type"] = 0;
     partition["subtype"] = 0;
     partition["address"] = 0;
     partition["size"] = 0;
 
-    boost::json::array partition_table;
+    JsonArray partition_table;
     partition_table.emplace_back(std::move(partition));
 
-    boost::json::object payload;
+    JsonObject payload;
     payload["version"] = 0;
     payload["uuid"] = client_id;
     payload["application"] = std::move(application);
@@ -240,113 +240,59 @@ boost::json::object make_ota_payload(std::string const &ip,
     return payload;
 }
 
-boost::json::value post_ota_request(UrlParts const &ota_url,
-                                    std::string const &device_id,
-                                    std::string const &client_id,
-                                    std::string const &ip)
+Json post_ota_request(UrlParts const &ota_url,
+                      std::string const &device_id,
+                      std::string const &client_id,
+                      std::string const &ip)
 {
-    // 修改 scheme 检查，现在支持 http 和 https
     if (ota_url.scheme != "http" && ota_url.scheme != "https") {
         throw std::runtime_error(
             "xiaozhi ota_host currently supports http:// or https:// URLs");
     }
 
-    net::io_context ioc;
-    tcp::resolver resolver{ ioc };
-    
-    bool is_https = (ota_url.scheme == "https");
-    
-    // 构建请求体
-    auto body = boost::json::serialize(
-        make_ota_payload(ip, device_id, client_id));
+    ix::HttpClient client;
+    ix::SocketTLSOptions tls_options;
+    tls_options.caFile = "NONE";
+    tls_options.disable_hostname_validation = true;
+    client.setTLSOptions(tls_options);
 
-    http::request<http::string_body> req{ http::verb::post, ota_url.target, 11 };
-    req.set(http::field::host, ota_url.host);
-    req.set(http::field::accept, "*/*");
-    req.set(http::field::accept_language, "zh-CN,zh;q=0.9");
-    req.set(http::field::connection, "keep-alive");
-    req.set(http::field::content_type, "application/json");
-    req.set(http::field::user_agent,
-            "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 "
-            "(KHTML, like Gecko) Chrome/147.0.0.0 Safari/537.36");
-    req.set("Device-Id", device_id);
-    req.set("Client-Id", client_id);
-    req.body() = std::move(body);
-    req.prepare_payload();
+    auto args = client.createRequest();
+    args->connectTimeout = 20;
+    args->transferTimeout = 60;
+    args->compress = false;
+    args->extraHeaders["Accept"] = "*/*";
+    args->extraHeaders["Accept-Language"] = "zh-CN,zh;q=0.9";
+    args->extraHeaders["Connection"] = "keep-alive";
+    args->extraHeaders["Content-Type"] = "application/json";
+    args->extraHeaders["User-Agent"] =
+        "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 "
+        "(KHTML, like Gecko) Chrome/147.0.0.0 Safari/537.36";
+    args->extraHeaders["Device-Id"] = device_id;
+    args->extraHeaders["Client-Id"] = client_id;
 
-    if (is_https) {
-        // HTTPS 实现
-        ssl::context ctx(ssl::context::tlsv12_client);
-        
-        // 配置 SSL，生产环境建议验证证书
-        // ctx.set_verify_mode(ssl::verify_none);  // 跳过证书验证（测试用）
-        ctx.set_verify_mode(ssl::verify_peer);  // 生产环境用这个
-        ctx.set_default_verify_paths();  // 使用系统证书
-        
-        beast::ssl_stream<beast::tcp_stream> stream(ioc, ctx);
-        
-        try {
-            auto const results = resolver.resolve(ota_url.host, ota_url.port);
-            beast::get_lowest_layer(stream).connect(results);
-            
-            // SSL 握手
-            stream.handshake(ssl::stream_base::client);
-            
-            // 发送请求
-            http::write(stream, req);
-            
-            // 读取响应
-            beast::flat_buffer buffer;
-            http::response<http::string_body> res;
-            http::read(stream, buffer, res);
-            
-            // 关闭 SSL 连接
-            beast::error_code ec;
-            stream.shutdown(ec);
-            
-            if (res.result_int() < 200 || res.result_int() >= 300) {
-                throw std::runtime_error("xiaozhi OTA request failed: HTTP " +
-                                         std::to_string(res.result_int()) + " " +
-                                         res.body());
-            }
-            
-            return boost::json::parse(res.body());
-            
-        } catch (std::exception const& e) {
-            throw std::runtime_error("HTTPS request failed: " + std::string(e.what()));
-        }
-        
-    } else {
-        // HTTP 实现（原有代码）
-        beast::tcp_stream stream{ ioc };
-        stream.connect(resolver.resolve(ota_url.host, ota_url.port));
-        
-        http::write(stream, req);
-        
-        beast::flat_buffer buffer;
-        http::response<http::string_body> res;
-        http::read(stream, buffer, res);
-        
-        beast::error_code ec;
-        stream.socket().shutdown(tcp::socket::shutdown_both, ec);
-        
-        if (res.result_int() < 200 || res.result_int() >= 300) {
-            throw std::runtime_error("xiaozhi OTA request failed: HTTP " +
-                                     std::to_string(res.result_int()) + " " +
-                                     res.body());
-        }
-        
-        return boost::json::parse(res.body());
+    auto body = make_ota_payload(ip, device_id, client_id).dump();
+    auto response = client.post(full_url(ota_url), body, args);
+    if (!response || response->errorCode != ix::HttpErrorCode::Ok) {
+        throw std::runtime_error("xiaozhi OTA request failed: " +
+                                 (response ? response->errorMsg
+                                           : "no response"));
     }
+    if (response->statusCode < 200 || response->statusCode >= 300) {
+        throw std::runtime_error("xiaozhi OTA request failed: HTTP " +
+                                 std::to_string(response->statusCode) + " " +
+                                 response->body);
+    }
+
+    return Json::parse(response->body);
 }
 
-void wait_for_activation_if_needed(boost::json::object const &ota_obj)
+void wait_for_activation_if_needed(JsonObject const &ota_obj)
 {
-    auto *activation = ota_obj.if_contains("activation");
+    auto *activation = json_find(ota_obj, "activation");
     if (!activation || !activation->is_object())
         return;
 
-    auto const &activation_obj = activation->as_object();
+    auto const &activation_obj = *activation;
     std::string code = json_string(activation_obj, "code");
     std::string message = json_string(activation_obj, "message");
     std::string challenge = json_string(activation_obj, "challenge");
@@ -366,17 +312,17 @@ void wait_for_activation_if_needed(boost::json::object const &ota_obj)
 }
 
 std::pair<std::string, std::string>
-read_websocket_info(boost::json::value const &ota_response)
+read_websocket_info(Json const &ota_response)
 {
     if (!ota_response.is_object())
         throw std::runtime_error("xiaozhi OTA response is not a JSON object");
-    auto const &root = ota_response.as_object();
-    auto *websocket = root.if_contains("websocket");
+    auto const &root = ota_response;
+    auto *websocket = json_find(root, "websocket");
     if (!websocket || !websocket->is_object()) {
         throw std::runtime_error(
             "xiaozhi OTA response missing websocket object");
     }
-    auto const &ws_obj = websocket->as_object();
+    auto const &ws_obj = *websocket;
     std::string url = json_string(ws_obj, "url");
     std::string token = json_string(ws_obj, "token");
     if (url.empty() || token.empty()) {
@@ -387,12 +333,20 @@ read_websocket_info(boost::json::value const &ota_response)
 }
 } // namespace
 
-XiaozhiRealtimeTransport::XiaozhiRealtimeTransport(
-    boost::json::value &config_jv)
-    : ctx_(ssl::context::tlsv12_client)
+XiaozhiRealtimeTransport::XiaozhiRealtimeTransport(Json &config_jv)
+    : client_("小智")
 {
+    client_.set_text_handler([this](std::string message) {
+        if (text_message_handler_) {
+            text_message_handler_(std::move(message));
+        }
+    });
+    client_.set_binary_handler([this](std::vector<uint8_t> payload) {
+        if (binary_message_handler_) {
+            binary_message_handler_(std::move(payload));
+        }
+    });
     connect(config_jv);
-    read_loop();
 }
 
 void XiaozhiRealtimeTransport::set_text_message_handler(
@@ -417,12 +371,12 @@ std::string const &XiaozhiRealtimeTransport::client_id() const noexcept
     return client_id_;
 }
 
-void XiaozhiRealtimeTransport::connect(boost::json::value &config_jv)
+void XiaozhiRealtimeTransport::connect(Json &config_jv)
 {
     auto const &cfg = xiaozhi_config(config_jv);
     std::string ota_host = json_string(cfg, "ota_host");
     std::string ota_port = json_string(cfg, "ota_port");
-    char hostname[256];
+    char hostname[256]{};
     if (gethostname(hostname, sizeof(hostname)) != 0) {
         perror("gethostname 失败");
     }
@@ -445,215 +399,54 @@ void XiaozhiRealtimeTransport::connect(boost::json::value &config_jv)
     device_id_ = device_id;
     client_id_ = client_id;
 
-    try {
-        auto ota_url = parse_url(ota_host, ota_port);
-        auto ota_response =
-            post_ota_request(ota_url, device_id, client_id, ip);
-        if (!ota_response.is_object()) {
-            throw std::runtime_error(
-                "xiaozhi OTA response is not a JSON object");
-        }
-        wait_for_activation_if_needed(ota_response.as_object());
-        auto [websocket_url, token] = read_websocket_info(ota_response);
-
-        auto ws_url = parse_url(
-            websocket_url, websocket_url.rfind("wss://", 0) == 0 ? "443"
-                                                                  : "80");
-        std::string query =
-            "authorization=" + form_url_encode("Bearer " + token) +
-            "&device-id=" + form_url_encode(device_id) +
-            "&client-id=" + form_url_encode(client_id);
-        std::string target = append_query(ws_url.target, query);
-
-        std::cout << "正在连接小智实时语音对话" << std::endl;
-        tcp::resolver resolver{ ioc_ };
-        auto const results = resolver.resolve(ws_url.host, ws_url.port);
-
-        struct HeaderDecorator {
-            std::string protocol_version;
-            void operator()(websocket::request_type &req) const
-            {
-                req.set(boost::beast::http::field::user_agent,
-                        "BoostBeastClient");
-                req.set("Protocol-Version", protocol_version);
-            }
-        };
-
-        if (ws_url.scheme == "ws") {
-            plain_ws_ =
-                std::make_unique<websocket::stream<beast::tcp_stream>>(ioc_);
-            beast::get_lowest_layer(*plain_ws_).connect(results);
-            plain_ws_->set_option(websocket::stream_base::decorator(
-                HeaderDecorator{ protocol_version }));
-            plain_ws_->handshake(ws_url.host, target);
-        } else if (ws_url.scheme == "wss") {
-            ssl_ws_ = std::make_unique<
-                websocket::stream<beast::ssl_stream<beast::tcp_stream>>>(
-                ioc_, ctx_);
-            beast::get_lowest_layer(*ssl_ws_).connect(results);
-            if (!SSL_set_tlsext_host_name(
-                    ssl_ws_->next_layer().native_handle(),
-                    ws_url.host.c_str())) {
-                throw boost::system::system_error(
-                    static_cast<int>(::ERR_get_error()),
-                    boost::asio::error::get_ssl_category());
-            }
-            ssl_ws_->next_layer().handshake(ssl::stream_base::client);
-            ssl_ws_->set_option(websocket::stream_base::decorator(
-                HeaderDecorator{ protocol_version }));
-            ssl_ws_->handshake(ws_url.host, target);
-        } else {
-            throw std::runtime_error("unsupported xiaozhi websocket scheme: " +
-                                     ws_url.scheme);
-        }
-
-        std::cout << "成功连接小智实时语音对话" << std::endl;
-    } catch (std::exception const &e) {
-        LOG(ERROR) << "小智 WebSocket 握手失败: " << e.what();
-        throw;
+    auto ota_url = parse_url(ota_host, ota_port);
+    auto ota_response = post_ota_request(ota_url, device_id, client_id, ip);
+    if (!ota_response.is_object()) {
+        throw std::runtime_error("xiaozhi OTA response is not a JSON object");
     }
+    wait_for_activation_if_needed(ota_response);
+    auto [websocket_url, token] = read_websocket_info(ota_response);
+
+    auto ws_url = parse_url(
+        websocket_url, websocket_url.rfind("wss://", 0) == 0 ? "443" : "80");
+    std::string query =
+        "authorization=" + form_url_encode("Bearer " + token) +
+        "&device-id=" + form_url_encode(device_id) +
+        "&client-id=" + form_url_encode(client_id);
+    ws_url.target = append_query(ws_url.target, query);
+
+    RealtimeWsClient::Headers headers;
+    headers["User-Agent"] = "bxi-voice";
+    headers["Protocol-Version"] = protocol_version;
+
+    std::cout << "正在连接小智实时语音对话" << std::endl;
+    client_.connect(full_url(ws_url), std::move(headers));
+    std::cout << "成功连接小智实时语音对话" << std::endl;
 }
 
 void XiaozhiRealtimeTransport::run()
 {
-    try {
-        ioc_.run();
-    } catch (std::exception const &e) {
-        LOG(ERROR) << "小智 IO 上下文运行异常: " << e.what();
-    }
+    client_.run();
 }
 
 void XiaozhiRealtimeTransport::stop()
 {
-    beast::error_code ec;
-    if (plain_ws_) {
-        plain_ws_->close(websocket::close_code::normal, ec);
-        beast::get_lowest_layer(*plain_ws_).socket().close(ec);
-    } else if (ssl_ws_) {
-        ssl_ws_->close(websocket::close_code::normal, ec);
-        ssl_ws_->next_layer().next_layer().socket().close(ec);
-    }
-    if (ec) {
-        LOG(ERROR) << "小智 WebSocket 关闭失败: " << ec.message();
-    }
-    ioc_.stop();
-    thread_pool_.join();
+    client_.stop();
 }
 
-void XiaozhiRealtimeTransport::write_json(boost::json::value const &message)
+void XiaozhiRealtimeTransport::write_json(Json const &message)
 {
-    write_text(boost::json::serialize(message));
+    write_text(message.dump());
 }
 
 void XiaozhiRealtimeTransport::write_text(std::string message)
 {
-    boost::asio::post(ioc_, [this, message = std::move(message)]() mutable {
-        beast::error_code ec;
-        if (plain_ws_) {
-            plain_ws_->text(true);
-            plain_ws_->write(boost::asio::buffer(message), ec);
-        } else if (ssl_ws_) {
-            ssl_ws_->text(true);
-            ssl_ws_->write(boost::asio::buffer(message), ec);
-        } else {
-            ec = websocket::error::closed;
-        }
-        if (ec) {
-            LOG(ERROR) << "小智 WebSocket 文本发送失败: " << ec.message();
-        }
-    });
+    client_.send_text(std::move(message));
 }
 
 void XiaozhiRealtimeTransport::write_binary(std::vector<uint8_t> payload)
 {
-    boost::asio::post(ioc_, [this, payload = std::move(payload)]() mutable {
-        beast::error_code ec;
-        if (plain_ws_) {
-            plain_ws_->binary(true);
-            plain_ws_->write(boost::asio::buffer(payload), ec);
-        } else if (ssl_ws_) {
-            ssl_ws_->binary(true);
-            ssl_ws_->write(boost::asio::buffer(payload), ec);
-        } else {
-            ec = websocket::error::closed;
-        }
-        if (ec) {
-            LOG(ERROR) << "小智 WebSocket 二进制发送失败: " << ec.message();
-        }
-    });
-}
-
-void XiaozhiRealtimeTransport::read_loop()
-{
-    if (plain_ws_) {
-        read_loop_plain();
-    } else if (ssl_ws_) {
-        read_loop_ssl();
-    }
-}
-
-void XiaozhiRealtimeTransport::read_loop_plain()
-{
-    plain_ws_->async_read(buffer_, [this](beast::error_code ec,
-                                          std::size_t /*bytes_transferred*/) {
-        if (ec) {
-            LOG(ERROR) << "小智 WebSocket 连接断开: " << ec.message();
-            return;
-        }
-
-        bool is_text = plain_ws_->got_text();
-        if (is_text) {
-            std::string message = beast::buffers_to_string(buffer_.data());
-            buffer_.consume(buffer_.size());
-            read_loop_plain();
-            net::post(strand_, [this, message = std::move(message)]() mutable {
-                if (text_message_handler_)
-                    text_message_handler_(std::move(message));
-            });
-            return;
-        }
-
-        std::string bytes = beast::buffers_to_string(buffer_.data());
-        std::vector<uint8_t> payload(bytes.begin(), bytes.end());
-        buffer_.consume(buffer_.size());
-        read_loop_plain();
-        net::post(strand_, [this, payload = std::move(payload)]() mutable {
-            if (binary_message_handler_)
-                binary_message_handler_(std::move(payload));
-        });
-    });
-}
-
-void XiaozhiRealtimeTransport::read_loop_ssl()
-{
-    ssl_ws_->async_read(buffer_, [this](beast::error_code ec,
-                                        std::size_t /*bytes_transferred*/) {
-        if (ec) {
-            LOG(ERROR) << "小智 WebSocket 连接断开: " << ec.message();
-            return;
-        }
-
-        bool is_text = ssl_ws_->got_text();
-        if (is_text) {
-            std::string message = beast::buffers_to_string(buffer_.data());
-            buffer_.consume(buffer_.size());
-            read_loop_ssl();
-            net::post(strand_, [this, message = std::move(message)]() mutable {
-                if (text_message_handler_)
-                    text_message_handler_(std::move(message));
-            });
-            return;
-        }
-
-        std::string bytes = beast::buffers_to_string(buffer_.data());
-        std::vector<uint8_t> payload(bytes.begin(), bytes.end());
-        buffer_.consume(buffer_.size());
-        read_loop_ssl();
-        net::post(strand_, [this, payload = std::move(payload)]() mutable {
-            if (binary_message_handler_)
-                binary_message_handler_(std::move(payload));
-        });
-    });
+    client_.send_binary(std::move(payload));
 }
 
 } // namespace konodoki

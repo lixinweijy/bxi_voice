@@ -3,7 +3,7 @@
 #include "voice_dialog/IVoiceDialogSession.hpp"
 #include <AudioDevice.hpp>
 #include <atomic>
-#include <boost/json.hpp>
+#include "voice_dialog/json.hpp"
 #include <chrono>
 #include <condition_variable>
 #include <cstddef>
@@ -55,8 +55,8 @@ class VoiceDialog {
 private:
     std::string config_file_path;
     std::string session_file_path;
-    boost::json::value config_json;
-    boost::json::value session_json;
+    Json config_json;
+    Json session_json;
     std::shared_ptr<AudioDeviceFrameType[]> tts_frame_buf_;
     AudioDevice audio_device_;
     int tts_audio_sample_rate_{ 16000 };
