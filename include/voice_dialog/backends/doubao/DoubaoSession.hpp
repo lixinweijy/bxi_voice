@@ -1,6 +1,12 @@
 #pragma once
 
+#include <atomic>
+#include <cstddef>
 #include <cstdint>
+#include <deque>
+#include <mutex>
+#include <thread>
+#include <vector>
 
 #include "voice_dialog/backends/doubao/doubao_event_processor.hpp"
 #include "voice_dialog/backends/doubao/doubao_ws_transport.hpp"
@@ -16,6 +22,7 @@ namespace konodoki
 class DoubaoSession : public voice_dialog::IVoiceDialogSession {
 public:
     DoubaoSession(boost::json::value &config_jv, DoubaoSessionOptions opts);
+    ~DoubaoSession() override;
 
     void run() override;
     void stop() override;
@@ -51,8 +58,18 @@ public:
     void LostOneSentence();
 
 private:
+    void cache_microphone_frame(int16_t *pcm, size_t sample_count);
+    void flush_cached_microphone_frames();
+    void join_reconnect_thread();
+
     DoubaoWsTransport transport_;
     DoubaoEventProcessor processor_;
+    std::atomic_bool reconnecting_after_wake_{ false };
+    std::mutex reconnect_thread_mtx_;
+    std::thread reconnect_thread_;
+    std::mutex cached_audio_mtx_;
+    std::deque<std::vector<int16_t>> cached_audio_frames_;
+    size_t cached_audio_samples_{ 0 };
 };
 
 } // namespace konodoki

@@ -48,6 +48,7 @@ public:
 
     void handle_error(const DoubaoBinaryPacket &p);
     void StartConnection();
+    void RestartConnectionAndSession();
     void FinishConnection();
     void StartSession(boost::json::value &session_jv,
                       std::function<void(void)> interrup_speaker_fuc);

@@ -2,7 +2,9 @@
 
 #include "voice_dialog/IVoiceDialogSession.hpp"
 #include <AudioDevice.hpp>
+#include <atomic>
 #include <boost/json.hpp>
+#include <chrono>
 #include <condition_variable>
 #include <cstddef>
 #include <functional>
@@ -12,6 +14,7 @@
 #include <queue>
 #include <sndfile.h>
 #include <string>
+#include <thread>
 #include <utility>
 #include <vector>
 
@@ -69,8 +72,20 @@ private:
     void Micro_upload(bool isSpeech, AudioDeviceFrameType *micro,
                       size_t frameSize);
     void ClearSpeakerBuf();
+    void StartAudioKeepalive();
+    void StopAudioKeepalive();
+    void NotifyAudioUploaded();
+    void AudioKeepaliveLoop();
     SNDFILE *output_sndfile{};
     bool save_result{};
+    bool audio_keepalive_enabled_{ false };
+    int audio_keepalive_interval_ms_{ 0 };
+    size_t audio_keepalive_frame_size_{ 320 };
+    std::atomic_bool audio_keepalive_stop_{ false };
+    std::thread audio_keepalive_thread_;
+    std::mutex audio_keepalive_mtx_;
+    std::condition_variable audio_keepalive_cv_;
+    std::chrono::steady_clock::time_point last_audio_upload_at_{};
 
 public:
     /** 当前语音对话后端。 */

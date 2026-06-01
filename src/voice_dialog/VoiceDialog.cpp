@@ -5,6 +5,7 @@
 #include "voice_dialog/IVoiceDialogSessionFactory.hpp"
 #include "voice_dialog/mcp/McpPluginLoader.hpp"
 #include <algorithm>
+#include <chrono>
 #include <cctype>
 #include <cstdint>
 #include <cstring>
@@ -32,6 +33,12 @@ struct TtsAudioConfig {
     int sample_rate{ kInternalPcmSampleRate };
     int channels{ kInternalPcmChannels };
     std::string format{ kInternalPcmFormat };
+};
+
+struct AudioKeepaliveConfig {
+    bool enabled{ false };
+    int interval_ms{ 0 };
+    int frame_samples{ kInternalFrameSize };
 };
 
 boost::json::value load_json_file(std::string const &path)
@@ -117,6 +124,13 @@ int int_field(boost::json::object const &obj, char const *key, int fallback)
     if (value->is_uint64())
         return static_cast<int>(value->as_uint64());
     return fallback;
+}
+
+int positive_int_field(boost::json::object const &obj, char const *key,
+                       int fallback)
+{
+    int value = int_field(obj, key, fallback);
+    return value > 0 ? value : fallback;
 }
 
 float float_field(boost::json::object const &obj, char const *key,
@@ -231,6 +245,60 @@ AudioDeviceConfig read_audio_device_config(boost::json::value const &config)
                      string_field(audio_obj, "output_device",
                                   string_field(audio_obj, "output",
                                                cfg.output_device_name)));
+    return cfg;
+}
+
+AudioKeepaliveConfig read_audio_keepalive_config(
+    boost::json::value const &config)
+{
+    AudioKeepaliveConfig cfg;
+    if (!config.is_object())
+        return cfg;
+
+    auto const &root = config.as_object();
+    bool configured = false;
+    if (auto *value = root.if_contains("audio_keepalive")) {
+        configured = true;
+        if (value->is_bool()) {
+            cfg.enabled = value->as_bool();
+        } else if (value->is_object()) {
+            auto const &obj = value->as_object();
+            cfg.enabled = bool_field(obj, "enabled", true);
+            cfg.interval_ms = positive_int_field(obj, "interval_ms",
+                                                 cfg.interval_ms);
+            int interval_seconds =
+                positive_int_field(obj, "interval_seconds", 0);
+            if (cfg.interval_ms <= 0 && interval_seconds > 0)
+                cfg.interval_ms = interval_seconds * 1000;
+            cfg.frame_samples = positive_int_field(obj, "frame_samples",
+                                                   cfg.frame_samples);
+        }
+    }
+
+    if (auto *value = root.if_contains("audio_keepalive_interval_ms")) {
+        configured = true;
+        if (value->is_int64() && value->as_int64() > 0) {
+            cfg.enabled = true;
+            cfg.interval_ms = static_cast<int>(value->as_int64());
+        } else if (value->is_uint64() && value->as_uint64() > 0) {
+            cfg.enabled = true;
+            cfg.interval_ms = static_cast<int>(value->as_uint64());
+        }
+    }
+
+    if (!configured) {
+        auto session = object_field(root, "session");
+        auto dialog = object_field(session, "dialog");
+        auto extra = object_field(dialog, "extra");
+        if (string_field(extra, "input_mod") == "keep_alive") {
+            cfg.enabled = true;
+            cfg.interval_ms = 5000;
+        }
+    }
+
+    if (cfg.interval_ms <= 0) {
+        cfg.enabled = false;
+    }
     return cfg;
 }
 
@@ -351,6 +419,11 @@ VoiceDialog::VoiceDialog(std::string config_file, VoiceDialogOptions options)
     tts_audio_sample_rate_ = tts_audio_config.sample_rate;
     tts_audio_channels_ = tts_audio_config.channels;
     tts_audio_format_ = std::move(tts_audio_config.format);
+    auto audio_keepalive_config = read_audio_keepalive_config(config_json);
+    audio_keepalive_enabled_ = audio_keepalive_config.enabled;
+    audio_keepalive_interval_ms_ = audio_keepalive_config.interval_ms;
+    audio_keepalive_frame_size_ =
+        static_cast<size_t>(audio_keepalive_config.frame_samples);
     sample_conver_rate =
         static_cast<float>(tts_audio_sample_rate_) / kInternalPcmSampleRate;
     LOG(INFO) << "内部音频格式固定为 " << kInternalPcmSampleRate
@@ -390,6 +463,7 @@ VoiceDialog::VoiceDialog(std::string config_file, VoiceDialogOptions options)
     session->begin_backend_connection();
     session->begin_conversation(session_json,
                                 [this]() { ClearSpeakerBuf(); });
+    StartAudioKeepalive();
     std::thread([this]() {
         while (true) {
             std::vector<AudioDeviceFrameType> buffer;
@@ -460,6 +534,11 @@ VoiceDialog::VoiceDialog(std::string config_file, std::string session_file,
     tts_audio_sample_rate_ = tts_audio_config.sample_rate;
     tts_audio_channels_ = tts_audio_config.channels;
     tts_audio_format_ = std::move(tts_audio_config.format);
+    auto audio_keepalive_config = read_audio_keepalive_config(config_json);
+    audio_keepalive_enabled_ = audio_keepalive_config.enabled;
+    audio_keepalive_interval_ms_ = audio_keepalive_config.interval_ms;
+    audio_keepalive_frame_size_ =
+        static_cast<size_t>(audio_keepalive_config.frame_samples);
     sample_conver_rate =
         static_cast<float>(tts_audio_sample_rate_) / kInternalPcmSampleRate;
     LOG(INFO) << "内部音频格式固定为 " << kInternalPcmSampleRate
@@ -499,6 +578,7 @@ VoiceDialog::VoiceDialog(std::string config_file, std::string session_file,
     session->begin_backend_connection();
     session->begin_conversation(session_json,
                                 [this]() { ClearSpeakerBuf(); });
+    StartAudioKeepalive();
     std::thread([this]() {
         while (true) {
             std::vector<AudioDeviceFrameType> buffer;
@@ -589,6 +669,76 @@ void VoiceDialog::Micro_upload(bool isSpeech, AudioDeviceFrameType *micro,
             sf_write_short(output_sndfile, micro, frameSize);
         }
         session->send_microphone_frame(micro, frameSize);
+        NotifyAudioUploaded();
+    }
+}
+
+void VoiceDialog::StartAudioKeepalive()
+{
+    if (!audio_keepalive_enabled_ || audio_keepalive_interval_ms_ <= 0 ||
+        audio_keepalive_thread_.joinable()) {
+        return;
+    }
+
+    {
+        std::lock_guard<std::mutex> lock(audio_keepalive_mtx_);
+        last_audio_upload_at_ = std::chrono::steady_clock::now();
+    }
+    audio_keepalive_stop_.store(false);
+    audio_keepalive_thread_ =
+        std::thread([this]() { AudioKeepaliveLoop(); });
+}
+
+void VoiceDialog::StopAudioKeepalive()
+{
+    audio_keepalive_stop_.store(true);
+    audio_keepalive_cv_.notify_all();
+    if (audio_keepalive_thread_.joinable()) {
+        audio_keepalive_thread_.join();
+    }
+}
+
+void VoiceDialog::NotifyAudioUploaded()
+{
+    if (!audio_keepalive_enabled_)
+        return;
+
+    {
+        std::lock_guard<std::mutex> lock(audio_keepalive_mtx_);
+        last_audio_upload_at_ = std::chrono::steady_clock::now();
+    }
+    audio_keepalive_cv_.notify_all();
+}
+
+void VoiceDialog::AudioKeepaliveLoop()
+{
+    using Clock = std::chrono::steady_clock;
+    auto const interval =
+        std::chrono::milliseconds(audio_keepalive_interval_ms_);
+    std::vector<AudioDeviceFrameType> silence(audio_keepalive_frame_size_, 0);
+
+    std::unique_lock<std::mutex> lock(audio_keepalive_mtx_);
+    while (!audio_keepalive_stop_.load()) {
+        auto const observed_last_upload = last_audio_upload_at_;
+        auto const due = observed_last_upload + interval;
+        bool woke_for_state_change = audio_keepalive_cv_.wait_until(
+            lock, due, [this, observed_last_upload]() {
+                return audio_keepalive_stop_.load() ||
+                       last_audio_upload_at_ != observed_last_upload;
+            });
+        if (audio_keepalive_stop_.load()) {
+            break;
+        }
+        if (woke_for_state_change) {
+            continue;
+        }
+
+        lock.unlock();
+        if (session && !silence.empty()) {
+            session->send_microphone_frame(silence.data(), silence.size());
+        }
+        lock.lock();
+        last_audio_upload_at_ = Clock::now();
     }
 }
 
@@ -608,6 +758,7 @@ void VoiceDialog::Run()
 
 void VoiceDialog::Stop()
 {
+    StopAudioKeepalive();
     session->end_conversation();
     session->end_backend_connection();
     session->stop();
@@ -617,6 +768,7 @@ VoiceDialog::~VoiceDialog()
 {
     if (!session)
         return;
+    StopAudioKeepalive();
     session->end_conversation();
     session->end_backend_connection();
 }

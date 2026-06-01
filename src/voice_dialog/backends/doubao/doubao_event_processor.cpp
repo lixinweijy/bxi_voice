@@ -442,6 +442,24 @@ void DoubaoEventProcessor::StartConnection()
         send_sync_(bytes);
 }
 
+void DoubaoEventProcessor::RestartConnectionAndSession()
+{
+    LOG(WARNING) << "[豆包] WebSocket 已重连，重新 StartConnection/StartSession";
+
+    std::stringstream().swap(ASR_stream_);
+    std::stringstream().swap(ChatResponse_stream_);
+    sentence_wait_ = 0;
+
+    StartConnection();
+    if (!has_session_config_snapshot_) {
+        LOG(ERROR) << "[豆包] 没有可用于重启的 session 配置，跳过 StartSession";
+        return;
+    }
+
+    boost::json::value restart_config = session_config_snapshot_;
+    StartSession(restart_config, restart_interrup_speaker_fuc_);
+}
+
 void DoubaoEventProcessor::FinishConnection()
 {
     DoubaoBinaryPacket finish_connection_packet = {

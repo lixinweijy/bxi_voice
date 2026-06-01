@@ -300,8 +300,7 @@ std::string rsa_public_encrypt_base64(std::string const &public_key_file,
     std::unique_ptr<EVP_PKEY_CTX, decltype(&EVP_PKEY_CTX_free)> ctx(
         EVP_PKEY_CTX_new(pkey.get(), nullptr), EVP_PKEY_CTX_free);
     if (!ctx || EVP_PKEY_encrypt_init(ctx.get()) <= 0 ||
-        EVP_PKEY_CTX_set_rsa_padding(ctx.get(), RSA_PKCS1_OAEP_PADDING) <=
-            0 ||
+        EVP_PKEY_CTX_set_rsa_padding(ctx.get(), RSA_PKCS1_OAEP_PADDING) <= 0 ||
         EVP_PKEY_CTX_set_rsa_oaep_md(ctx.get(), EVP_sha256()) <= 0 ||
         EVP_PKEY_CTX_set_rsa_mgf1_md(ctx.get(), EVP_sha256()) <= 0) {
         throw std::runtime_error("failed to initialize RSA public encrypt: " +
@@ -405,48 +404,78 @@ struct HeaderDecorator {
 } // namespace
 
 DoubaoWsTransport::DoubaoWsTransport(boost::json::value &config_jv)
-    : ctx_(ssl::context::tlsv12_client)
+    : config_jv_(config_jv)
+    , work_guard_(net::make_work_guard(ioc_))
+    , ctx_(ssl::context::tlsv12_client)
 {
     try {
-        boost::json::value ws_connect_config =
-            config_jv.at("ws_connect_config");
-        boost::json::value header = ws_connect_config.at("headers");
-        generate_doubao_auth_headers(header, config_jv);
+        load_connect_config();
+        reconnecting_.store(true);
+        connected_.store(connect_websocket());
+        reconnecting_.store(false);
+    } catch (std::exception const &e) {
+        LOG(ERROR) << "握手失败，错误信息: " << e.what() << std::endl;
+        connected_.store(false);
+        reconnecting_.store(false);
+    }
+    if (connected_.load()) {
+        read_loop();
+    }
+}
 
-        std::string host = json_string(ws_connect_config, "host");
-        std::string port = json_string(ws_connect_config, "port");
-        std::string target = json_string(ws_connect_config, "target", "/");
-        std::string scheme = json_string(ws_connect_config, "scheme");
-        if (scheme.empty()) {
-            scheme = json_string(ws_connect_config, "protocol");
+void DoubaoWsTransport::load_connect_config()
+{
+    ws_connect_config_ = config_jv_.at("ws_connect_config");
+    base_header_ = ws_connect_config_.at("headers");
+
+    host_ = json_string(ws_connect_config_, "host");
+    port_ = json_string(ws_connect_config_, "port");
+    target_ = json_string(ws_connect_config_, "target", "/");
+    scheme_ = json_string(ws_connect_config_, "scheme");
+    if (scheme_.empty()) {
+        scheme_ = json_string(ws_connect_config_, "protocol");
+    }
+    scheme_ = infer_scheme(scheme_, port_);
+    if (host_.empty() || port_.empty()) {
+        throw std::runtime_error(
+            "doubao ws_connect_config.host/port is required");
+    }
+    if (target_.empty()) {
+        target_ = "/";
+    }
+}
+
+bool DoubaoWsTransport::connect_websocket()
+{
+    std::lock_guard<std::mutex> lock(write_mtx_);
+    try {
+        close_streams();
+        buffer_.consume(buffer_.size());
+        if (ioc_.stopped()) {
+            ioc_.restart();
         }
-        scheme = infer_scheme(scheme, port);
-        if (host.empty() || port.empty()) {
-            throw std::runtime_error(
-                "doubao ws_connect_config.host/port is required");
-        }
-        if (target.empty()) {
-            target = "/";
-        }
+
+        boost::json::value header = base_header_;
+        generate_doubao_auth_headers(header, config_jv_);
 
         tcp::resolver resolver{ ioc_ };
-        auto const results = resolver.resolve(host, port);
+        auto const results = resolver.resolve(host_, port_);
 
         std::string logid;
-        if (scheme == "ws") {
+        if (scheme_ == "ws") {
             plain_ws_ =
                 std::make_unique<websocket::stream<beast::tcp_stream>>(ioc_);
             beast::get_lowest_layer(*plain_ws_).connect(results);
             plain_ws_->set_option(websocket::stream_base::decorator(
                 HeaderDecorator{ header, logid }));
-            plain_ws_->handshake(host, target);
-        } else if (scheme == "wss") {
+            plain_ws_->handshake(host_, target_);
+        } else if (scheme_ == "wss") {
             ssl_ws_ = std::make_unique<
                 websocket::stream<beast::ssl_stream<beast::tcp_stream>>>(ioc_,
                                                                          ctx_);
             beast::get_lowest_layer(*ssl_ws_).connect(results);
             if (!SSL_set_tlsext_host_name(ssl_ws_->next_layer().native_handle(),
-                                          host.c_str())) {
+                                          host_.c_str())) {
                 throw boost::system::system_error(
                     static_cast<int>(::ERR_get_error()),
                     boost::asio::error::get_ssl_category());
@@ -454,18 +483,59 @@ DoubaoWsTransport::DoubaoWsTransport(boost::json::value &config_jv)
             ssl_ws_->next_layer().handshake(ssl::stream_base::client);
             ssl_ws_->set_option(websocket::stream_base::decorator(
                 HeaderDecorator{ header, logid }));
-            ssl_ws_->handshake(host, target);
+            ssl_ws_->handshake(host_, target_);
         } else {
             throw std::runtime_error("unsupported doubao websocket scheme: " +
-                                     scheme);
+                                     scheme_);
         }
 
-        LOG(INFO) << "成功连接至" << (scheme == "wss" ? "wss" : "ws")
+        LOG(INFO) << "成功连接至" << (scheme_ == "wss" ? "wss" : "ws")
                   << "服务器，LogID: " << logid << std::endl;
+        return true;
     } catch (std::exception const &e) {
         LOG(ERROR) << "握手失败，错误信息: " << e.what() << std::endl;
+        close_streams();
+        return false;
     }
-    read_loop();
+}
+
+void DoubaoWsTransport::close_streams()
+{
+    beast::error_code ec;
+    if (plain_ws_) {
+        try {
+            beast::get_lowest_layer(*plain_ws_).cancel();
+        } catch (const std::exception &) {
+        }
+        plain_ws_->next_layer().socket().shutdown(tcp::socket::shutdown_both,
+                                                  ec);
+        ec.clear();
+        plain_ws_->next_layer().socket().close(ec);
+        plain_ws_.reset();
+    }
+    if (ssl_ws_) {
+        try {
+            beast::get_lowest_layer(*ssl_ws_).cancel();
+        } catch (const std::exception &) {
+        }
+        ssl_ws_->next_layer().next_layer().socket().shutdown(
+            tcp::socket::shutdown_both, ec);
+        ec.clear();
+        ssl_ws_->next_layer().next_layer().socket().close(ec);
+        ssl_ws_.reset();
+    }
+}
+
+void DoubaoWsTransport::mark_disconnected(beast::error_code const &ec)
+{
+    if (!connected_.exchange(false)) {
+        return;
+    }
+
+    std::cerr << "连接断开: " << ec.message() << std::endl;
+    LOG(WARNING) << "WebSocket 连接断开: " << ec.message();
+    std::lock_guard<std::mutex> lock(write_mtx_);
+    close_streams();
 }
 
 void DoubaoWsTransport::set_packet_handler(
@@ -490,25 +560,23 @@ void DoubaoWsTransport::stop()
         return;
     }
 
-    beast::error_code ec;
-    if (plain_ws_) {
-        try {
-            beast::get_lowest_layer(*plain_ws_).cancel();
-        } catch (const std::exception &) {
+    connected_.store(false);
+    reconnecting_.store(false);
+    work_guard_.reset();
+    {
+        std::lock_guard<std::mutex> lock(write_mtx_);
+        if (plain_ws_) {
+            try {
+                beast::get_lowest_layer(*plain_ws_).cancel();
+            } catch (const std::exception &) {
+            }
+        } else if (ssl_ws_) {
+            try {
+                beast::get_lowest_layer(*ssl_ws_).cancel();
+            } catch (const std::exception &) {
+            }
         }
-        plain_ws_->next_layer().socket().shutdown(tcp::socket::shutdown_both,
-                                                  ec);
-        ec.clear();
-        plain_ws_->next_layer().socket().close(ec);
-    } else if (ssl_ws_) {
-        try {
-            beast::get_lowest_layer(*ssl_ws_).cancel();
-        } catch (const std::exception &) {
-        }
-        ssl_ws_->next_layer().next_layer().socket().shutdown(
-            tcp::socket::shutdown_both, ec);
-        ec.clear();
-        ssl_ws_->next_layer().next_layer().socket().close(ec);
+        close_streams();
     }
 
     ioc_.stop();
@@ -518,35 +586,13 @@ void DoubaoWsTransport::stop()
 
 void DoubaoWsTransport::write_sync(const std::vector<uint8_t> &bytes)
 {
-    if (stopped_.load()) {
+    if (stopped_.load() || reconnecting_.load() || !connected_.load()) {
         return;
     }
 
     beast::error_code ec;
-    if (plain_ws_) {
-        plain_ws_->write(boost::asio::buffer(bytes), ec);
-    } else if (ssl_ws_) {
-        ssl_ws_->write(boost::asio::buffer(bytes), ec);
-    } else {
-        return;
-    }
-    if (ec && !stopped_.load()) {
-        LOG(ERROR) << "WebSocket 同步发送失败: " << ec.message();
-    }
-}
-
-void DoubaoWsTransport::write_async(std::vector<uint8_t> bytes)
-{
-    if (stopped_.load()) {
-        return;
-    }
-
-    boost::asio::post(ioc_, [this, bytes = std::move(bytes)]() mutable {
-        if (stopped_.load()) {
-            return;
-        }
-
-        beast::error_code ec;
+    {
+        std::lock_guard<std::mutex> lock(write_mtx_);
         if (plain_ws_) {
             plain_ws_->write(boost::asio::buffer(bytes), ec);
         } else if (ssl_ws_) {
@@ -554,15 +600,66 @@ void DoubaoWsTransport::write_async(std::vector<uint8_t> bytes)
         } else {
             return;
         }
+    }
+    if (ec && !stopped_.load()) {
+        LOG(ERROR) << "WebSocket 同步发送失败: " << ec.message();
+        mark_disconnected(ec);
+    }
+}
+
+void DoubaoWsTransport::write_async(std::vector<uint8_t> bytes)
+{
+    if (stopped_.load() || reconnecting_.load() || !connected_.load()) {
+        return;
+    }
+
+    boost::asio::post(ioc_, [this, bytes = std::move(bytes)]() mutable {
+        if (stopped_.load() || reconnecting_.load() || !connected_.load()) {
+            return;
+        }
+
+        beast::error_code ec;
+        {
+            std::lock_guard<std::mutex> lock(write_mtx_);
+            if (plain_ws_) {
+                plain_ws_->write(boost::asio::buffer(bytes), ec);
+            } else if (ssl_ws_) {
+                ssl_ws_->write(boost::asio::buffer(bytes), ec);
+            } else {
+                return;
+            }
+        }
         if (ec && !stopped_.load()) {
             LOG(ERROR) << "异步发送失败: " << ec.message();
+            mark_disconnected(ec);
         }
     });
 }
 
+bool DoubaoWsTransport::reconnect_if_disconnected()
+{
+    if (stopped_.load() || connected_.load()) {
+        return false;
+    }
+
+    std::unique_lock<std::mutex> lock(reconnect_mtx_, std::try_to_lock);
+    if (!lock.owns_lock() || connected_.load()) {
+        return false;
+    }
+
+    reconnecting_.store(true);
+    bool ok = connect_websocket();
+    connected_.store(ok);
+    reconnecting_.store(false);
+    if (ok) {
+        read_loop();
+    }
+    return ok;
+}
+
 void DoubaoWsTransport::read_loop()
 {
-    if (stopped_.load()) {
+    if (stopped_.load() || !connected_.load()) {
         return;
     }
     if (plain_ws_) {
@@ -580,7 +677,7 @@ void DoubaoWsTransport::read_loop_plain()
             return;
         }
         if (ec) {
-            std::cerr << "连接断开: " << ec.message() << std::endl;
+            mark_disconnected(ec);
             return;
         }
         DoubaoBinaryPacket p = parse_doubao_packet(buffer_);
@@ -601,7 +698,7 @@ void DoubaoWsTransport::read_loop_ssl()
             return;
         }
         if (ec) {
-            std::cerr << "连接断开: " << ec.message() << std::endl;
+            mark_disconnected(ec);
             return;
         }
         DoubaoBinaryPacket p = parse_doubao_packet(buffer_);
