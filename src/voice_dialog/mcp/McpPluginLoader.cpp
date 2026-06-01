@@ -398,8 +398,6 @@ load_mcp_tools_from_plugin_file(std::filesystem::path const &path)
         return {};
     }
 
-    LOG(INFO) << "MCP 插件已加载: " << path.string()
-              << " tools=" << context.tools.size();
     return std::move(context.tools);
 }
 
@@ -492,18 +490,14 @@ load_mcp_tools_from_stdio_server(StdioServerConfig config)
 {
     try {
         std::string name = config.name.empty() ? config.command : config.name;
-        LOG(INFO) << "正在启动 MCP stdio server: " << name;
         std::cout << "正在启动 MCP stdio server: " << name << std::endl;
         auto client = std::make_shared<StdioMcpClient>(std::move(config));
         auto tools = client->list_tools();
-        LOG(INFO) << "MCP stdio server 已加载 tools=" << tools.size();
         std::cout << "MCP stdio server 已加载 tools=" << tools.size()
                   << std::endl;
         return tools;
     } catch (std::exception const &e) {
         LOG(ERROR) << "MCP stdio server 加载失败: " << e.what();
-        std::cout << "MCP stdio server 加载失败: " << e.what()
-                  << std::endl;
         return {};
     }
 }
@@ -573,7 +567,6 @@ load_mcp_tools_from_config(boost::json::value const &config)
         tools.insert(tools.end(), std::make_move_iterator(loaded.begin()),
                      std::make_move_iterator(loaded.end()));
     }
-    LOG(INFO) << "MCP 工具加载完成，总数: " << tools.size();
     std::cout << "MCP 工具加载完成，总数: " << tools.size() << std::endl;
     return tools;
 }

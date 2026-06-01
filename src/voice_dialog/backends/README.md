@@ -120,7 +120,7 @@ public:
 
 `begin_backend_connection()`
 
-发送服务商级别的连接初始化请求。例如豆包的 StartConnection。
+发送服务商级别的连接初始化请求。
 
 `end_backend_connection()`
 

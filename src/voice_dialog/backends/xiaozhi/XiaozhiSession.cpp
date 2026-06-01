@@ -88,8 +88,6 @@ void log_unsupported_client_operation(char const *operation,
     LOG(WARNING) << "[小智] 当前 WebSocket 协议未定义客户端 " << operation
                  << " 事件，已忽略"
                  << (payload.empty() ? "" : ": ") << payload;
-    std::cout << "[小智] 当前 WebSocket 协议未定义客户端 " << operation
-              << " 事件，已忽略" << std::endl;
 }
 } // namespace
 
@@ -140,22 +138,16 @@ std::string XiaozhiSession::usage_report() const
 void XiaozhiSession::begin_backend_connection()
 {
     if (hello_sent_) {
-        LOG(INFO) << "[小智] hello 已发送，忽略重复发送";
         return;
     }
 
     auto event = make_hello_event();
-    std::string message = boost::json::serialize(event);
-    LOG(INFO) << "[小智] 发送 hello" << std::endl << message;
-    std::cout << "[小智] 发送 hello" << std::endl
-              << message << std::endl;
     transport_.write_json(event);
     hello_sent_ = true;
 }
 
 void XiaozhiSession::end_backend_connection()
 {
-    LOG(INFO) << "[小智] 后端连接结束";
     std::cout << "[小智] 后端连接结束" << std::endl;
 }
 
@@ -187,13 +179,10 @@ void XiaozhiSession::end_conversation()
 {
     if (!listen_started_) {
         conversation_requested_ = false;
-        LOG(INFO) << "[小智] 尚未开始监听，忽略 listen stop";
         return;
     }
 
     auto event = make_listen_event("stop");
-    LOG(INFO) << "[小智] 发送 listen stop" << std::endl
-              << boost::json::serialize(event);
     std::cout << "[小智] 停止监听" << std::endl;
     transport_.write_json(event);
     listen_started_ = false;
@@ -235,11 +224,6 @@ void XiaozhiSession::send_microphone_frame(int16_t *pcm, size_t sample_count)
 
         packet.resize(static_cast<size_t>(encoded_bytes));
         uploaded_opus_frames_++;
-        if (uploaded_opus_frames_ % 50 == 1) {
-            LOG(INFO) << "[小智] 上传 OPUS 音频帧: "
-                      << uploaded_opus_frames_
-                      << " 字节数: " << packet.size();
-        }
         transport_.write_binary(std::move(packet));
         pcm_encode_buffer_.erase(
             pcm_encode_buffer_.begin(),
@@ -268,8 +252,6 @@ void XiaozhiSession::push_external_context(std::string context_text)
 void XiaozhiSession::notify_drop_current_tts_sentence()
 {
     auto event = make_abort_event("user_interrupted");
-    LOG(INFO) << "[小智] 发送 abort" << std::endl
-              << boost::json::serialize(event);
     std::cout << "[小智] 中止当前回复" << std::endl;
     transport_.write_json(event);
 }
@@ -277,8 +259,6 @@ void XiaozhiSession::notify_drop_current_tts_sentence()
 void XiaozhiSession::notify_wake_word_detected(std::string keyword)
 {
     auto event = make_abort_event("wake_word_detected");
-    LOG(INFO) << "[小智] 发送 abort" << std::endl
-              << boost::json::serialize(event);
     std::cout << "[小智] 唤醒词触发"
               << (keyword.empty() ? "" : ": ") << keyword << std::endl;
     transport_.write_json(event);
@@ -314,10 +294,6 @@ void XiaozhiSession::init_opus_encoder()
     opus_encoder_ctl(opus_encoder_, OPUS_SET_BITRATE(OPUS_AUTO));
     opus_encoder_ctl(opus_encoder_, OPUS_SET_COMPLEXITY(5));
 
-    LOG(INFO) << "[小智] OPUS 编码器初始化完成: " << opus_sample_rate_
-              << "Hz, channels=" << opus_channels_
-              << ", frame_duration_ms=" << opus_frame_duration_ms_
-              << ", frame_samples=" << opus_frame_samples_;
 }
 
 int XiaozhiSession::configured_tts_sample_rate() const
@@ -360,10 +336,6 @@ void XiaozhiSession::init_opus_decoder(int sample_rate, int channels)
     opus_decode_channels_ = channels;
     opus_decode_max_frame_samples_ = sample_rate * 120 / 1000;
 
-    LOG(INFO) << "[小智] OPUS 解码器初始化完成: "
-              << opus_decode_sample_rate_
-              << "Hz, channels=" << opus_decode_channels_
-              << ", max_frame_samples=" << opus_decode_max_frame_samples_;
 }
 
 boost::json::object XiaozhiSession::make_hello_event() const
@@ -394,20 +366,14 @@ boost::json::object XiaozhiSession::make_hello_event() const
 void XiaozhiSession::send_start_listen_if_ready()
 {
     if (!conversation_requested_ || !hello_confirmed_ || listen_started_) {
-        if (conversation_requested_ && !hello_confirmed_) {
-            LOG(INFO) << "[小智] 等待服务端 hello 后再发送 listen start";
-        }
         return;
     }
 
     if (should_wait_for_mcp_initialize()) {
-        LOG(INFO) << "[小智] 等待 MCP initialize 后再发送 listen start";
         return;
     }
 
     auto event = make_listen_event("start", listen_mode_);
-    LOG(INFO) << "[小智] 发送 listen start" << std::endl
-              << boost::json::serialize(event);
     std::cout << "[小智] 开始监听，模式: " << listen_mode_ << std::endl;
     transport_.write_json(event);
     listen_started_ = true;
@@ -455,8 +421,6 @@ void XiaozhiSession::send_mcp_tools_if_ready(boost::json::value id, bool force)
     event["type"] = "mcp";
     event["payload"] = std::move(payload);
 
-    LOG(INFO) << "[小智] 发送 MCP tools 列表" << std::endl
-              << boost::json::serialize(event);
     std::cout << "[小智] 发送 MCP tools 列表，数量: "
               << options_.mcp_tools.size() << std::endl;
     transport_.write_json(event);
@@ -504,17 +468,11 @@ void XiaozhiSession::handle_text_message(std::string message)
 
         auto const &obj = value.as_object();
         std::string type = string_field(obj, "type");
-        LOG(INFO) << std::endl
-                  << "[小智收到文本消息] 类型: "
-                  << (type.empty() ? "未知" : type);
-        LOG(INFO) << std::endl << message;
 
         if (type == "hello") {
             hello_confirmed_ = true;
             auto audio_params = object_field(obj, "audio_params");
             if (!audio_params.empty()) {
-                LOG(INFO) << "[小智] 服务端音频参数: "
-                          << boost::json::serialize(audio_params);
                 int server_sample_rate =
                     int_field(audio_params, "sample_rate",
                               opus_decode_sample_rate_);
@@ -541,15 +499,11 @@ void XiaozhiSession::handle_text_message(std::string message)
         if (type == "tts") {
             std::string state = string_field(obj, "state");
             std::string text = string_field(obj, "text");
-            LOG(INFO) << "[小智] TTS 状态: " << state;
             if (state == "start") {
                 std::cout << "[小智] TTS 开始" << std::endl;
             } else if (state == "stop") {
                 std::cout << "[小智] TTS 停止" << std::endl;
             } else if (state == "sentence_start") {
-                LOG(INFO) << std::endl
-                          << "[模型回复]" << std::endl
-                          << text << std::endl;
                 std::cout << "\n[模型回复]" << std::endl
                           << text << std::endl;
                 if (!text.empty() && options_.on_model_response)
@@ -559,8 +513,6 @@ void XiaozhiSession::handle_text_message(std::string message)
         }
 
         if (type == "llm") {
-            std::string emotion = string_field(obj, "emotion");
-            LOG(INFO) << "[小智] 情感状态: " << emotion;
             return;
         }
 
@@ -573,8 +525,6 @@ void XiaozhiSession::handle_text_message(std::string message)
 
         if (type == "error") {
             LOG(ERROR) << "小智实时语音错误: " << message;
-            std::cout << "[小智实时语音错误]" << std::endl
-                      << message << std::endl;
         }
     } catch (std::exception const &e) {
         LOG(ERROR) << "小智实时语音文本消息解析失败: " << e.what()
@@ -599,7 +549,6 @@ void XiaozhiSession::handle_mcp_message(boost::json::object const &payload)
     }
 
     if (method != "tools/call") {
-        LOG(INFO) << "[小智] 忽略非 tools/call MCP 消息: " << method;
         return;
     }
 
@@ -625,7 +574,6 @@ void XiaozhiSession::handle_mcp_message(boost::json::object const &payload)
     }
 
     try {
-        LOG(INFO) << "[小智] 调用 MCP tool: " << name;
         auto result = it->handler(make_tool_arguments(arguments));
         send_mcp_result(std::move(id), std::move(result));
     } catch (std::exception const &e) {
@@ -644,8 +592,6 @@ void XiaozhiSession::handle_mcp_initialize(
         if (auto *vision = runtime_capabilities_.if_contains("vision");
             vision && vision->is_object()) {
             auto const &vision_obj = vision->as_object();
-            LOG(INFO) << "[小智] 收到 vision capability: "
-                      << boost::json::serialize(*vision);
             std::cout << "[小智] 收到 vision capability: "
                       << string_field(vision_obj, "url") << std::endl;
         }
@@ -699,8 +645,6 @@ void XiaozhiSession::send_mcp_result(boost::json::value id,
     event["type"] = "mcp";
     event["payload"] = std::move(payload);
 
-    LOG(INFO) << "[小智] MCP tool 调用成功" << std::endl
-              << boost::json::serialize(event);
     transport_.write_json(event);
 }
 
@@ -732,10 +676,6 @@ void XiaozhiSession::handle_binary_message(std::vector<uint8_t> payload)
         return;
 
     received_binary_frames_++;
-    if (received_binary_frames_ % 50 == 1) {
-        LOG(INFO) << "[小智] 收到 OPUS TTS 二进制帧，字节数: "
-                  << payload.size();
-    }
 
     std::vector<int16_t> pcm(static_cast<size_t>(
         opus_decode_max_frame_samples_ * opus_decode_channels_));
@@ -755,10 +695,6 @@ void XiaozhiSession::handle_binary_message(std::vector<uint8_t> payload)
     std::vector<uint8_t> pcm_bytes(byte_count);
     std::memcpy(pcm_bytes.data(), pcm.data(), byte_count);
 
-    if (received_binary_frames_ % 50 == 1) {
-        LOG(INFO) << "[小智] OPUS TTS 已解码为 PCM，采样点数: "
-                  << sample_count << " 字节数: " << byte_count;
-    }
     if (options_.on_tts_audio)
         options_.on_tts_audio(std::move(pcm_bytes));
 }

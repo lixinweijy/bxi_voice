@@ -1,5 +1,6 @@
 #pragma once
 
+#include "voice_dialog/backends/doubao/doubao_config.hpp"
 #include "voice_dialog/backends/doubao/doubao_protocol.hpp"
 #include <boost/asio.hpp>
 #include <boost/beast.hpp>
@@ -7,11 +8,11 @@
 #include <boost/beast/ssl.hpp>
 #include <boost/beast/websocket.hpp>
 #include <boost/beast/websocket/ssl.hpp>
-#include <boost/json.hpp>
 #include <atomic>
 #include <functional>
 #include <memory>
 #include <mutex>
+#include <string>
 #include <vector>
 
 namespace konodoki
@@ -26,7 +27,7 @@ using tcp = net::ip::tcp;
 /** WebSocket 传输：支持 ws/wss，读写二进制帧，上行交给回调解析后的 DoubaoBinaryPacket。 */
 class DoubaoWsTransport {
 public:
-    explicit DoubaoWsTransport(boost::json::value &config_jv);
+    explicit DoubaoWsTransport(DoubaoConnectConfig config);
 
     void set_packet_handler(
         std::function<void(DoubaoBinaryPacket)> on_packet_on_strand);
@@ -43,7 +44,6 @@ public:
     net::io_context &ioc() { return ioc_; }
 
 private:
-    void load_connect_config();
     bool connect_websocket();
     void close_streams();
     void mark_disconnected(beast::error_code const &ec);
@@ -54,13 +54,7 @@ private:
     std::atomic_bool stopped_{ false };
     std::atomic_bool connected_{ false };
     std::atomic_bool reconnecting_{ false };
-    boost::json::value config_jv_;
-    boost::json::value ws_connect_config_;
-    boost::json::value base_header_;
-    std::string host_;
-    std::string port_;
-    std::string target_;
-    std::string scheme_;
+    DoubaoConnectConfig config_;
     mutable std::mutex reconnect_mtx_;
     mutable std::mutex write_mtx_;
     net::io_context ioc_;

@@ -104,7 +104,6 @@ void signal_handler(int signal)
     if (signal == SIGINT) {
         voice_dialog->Stop();
         std::cout << "程序结束!" << std::endl;
-        LOG(INFO) << voice_dialog->session->usage_report();
         std::cout << voice_dialog->session->usage_report() << std::endl;
     }
 }
@@ -142,7 +141,7 @@ int main(int argc, char **argv)
     }
     std::string config_file = vm["config"].as<std::string>();
     //日志
-    FLAGS_minloglevel = 0;
+    FLAGS_minloglevel = 1;
     FLAGS_stderrthreshold = 2;
     FLAGS_logtostderr = false;
     FLAGS_alsologtostderr = false;

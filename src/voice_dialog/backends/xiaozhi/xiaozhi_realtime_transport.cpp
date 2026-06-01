@@ -274,9 +274,6 @@ boost::json::value post_ota_request(UrlParts const &ota_url,
     req.body() = std::move(body);
     req.prepare_payload();
 
-    LOG(INFO) << "[小智] 发送 OTA 请求: " << ota_url.scheme << "://" 
-              << ota_url.host << ota_url.target;
-
     if (is_https) {
         // HTTPS 实现
         ssl::context ctx(ssl::context::tlsv12_client);
@@ -313,7 +310,6 @@ boost::json::value post_ota_request(UrlParts const &ota_url,
                                          res.body());
             }
             
-            LOG(INFO) << "[小智] OTA 响应: " << res.body();
             return boost::json::parse(res.body());
             
         } catch (std::exception const& e) {
@@ -340,7 +336,6 @@ boost::json::value post_ota_request(UrlParts const &ota_url,
                                      res.body());
         }
         
-        LOG(INFO) << "[小智] OTA 响应: " << res.body();
         return boost::json::parse(res.body());
     }
 }
@@ -356,8 +351,6 @@ void wait_for_activation_if_needed(boost::json::object const &ota_obj)
     std::string message = json_string(activation_obj, "message");
     std::string challenge = json_string(activation_obj, "challenge");
 
-    LOG(WARNING) << "[小智] 设备需要激活，code=" << code
-                 << " challenge=" << challenge;
     std::cout << "\n[小智] 设备需要激活" << std::endl;
     if (!code.empty())
         std::cout << "激活码: " << code << std::endl;
@@ -430,9 +423,7 @@ void XiaozhiRealtimeTransport::connect(boost::json::value &config_jv)
     std::string ota_host = json_string(cfg, "ota_host");
     std::string ota_port = json_string(cfg, "ota_port");
     char hostname[256];
-    if (gethostname(hostname, sizeof(hostname)) == 0) {
-        printf("主机名: %s\n", hostname);
-    } else {
+    if (gethostname(hostname, sizeof(hostname)) != 0) {
         perror("gethostname 失败");
     }
     std::string client_id = hostname;
@@ -472,10 +463,8 @@ void XiaozhiRealtimeTransport::connect(boost::json::value &config_jv)
             "authorization=" + form_url_encode("Bearer " + token) +
             "&device-id=" + form_url_encode(device_id) +
             "&client-id=" + form_url_encode(client_id);
-            "&client-id=" + form_url_encode(client_id);
         std::string target = append_query(ws_url.target, query);
 
-        LOG(INFO) << "正在连接小智实时语音对话: " << ws_url.host << target;
         std::cout << "正在连接小智实时语音对话" << std::endl;
         tcp::resolver resolver{ ioc_ };
         auto const results = resolver.resolve(ws_url.host, ws_url.port);
@@ -518,11 +507,9 @@ void XiaozhiRealtimeTransport::connect(boost::json::value &config_jv)
                                      ws_url.scheme);
         }
 
-        LOG(INFO) << "成功连接小智实时语音对话: " << ws_url.host << target;
         std::cout << "成功连接小智实时语音对话" << std::endl;
     } catch (std::exception const &e) {
         LOG(ERROR) << "小智 WebSocket 握手失败: " << e.what();
-        std::cout << "小智 WebSocket 握手失败: " << e.what() << std::endl;
         throw;
     }
 }
@@ -548,8 +535,6 @@ void XiaozhiRealtimeTransport::stop()
     }
     if (ec) {
         LOG(ERROR) << "小智 WebSocket 关闭失败: " << ec.message();
-    } else {
-        LOG(INFO) << "小智 WebSocket 已关闭";
     }
     ioc_.stop();
     thread_pool_.join();
@@ -575,8 +560,6 @@ void XiaozhiRealtimeTransport::write_text(std::string message)
         }
         if (ec) {
             LOG(ERROR) << "小智 WebSocket 文本发送失败: " << ec.message();
-        } else {
-            LOG(INFO) << "[小智发送文本消息]" << std::endl << message;
         }
     });
 }
@@ -596,8 +579,6 @@ void XiaozhiRealtimeTransport::write_binary(std::vector<uint8_t> payload)
         }
         if (ec) {
             LOG(ERROR) << "小智 WebSocket 二进制发送失败: " << ec.message();
-        } else {
-            LOG(INFO) << "[小智发送二进制音频] 字节数: " << payload.size();
         }
     });
 }
@@ -617,8 +598,6 @@ void XiaozhiRealtimeTransport::read_loop_plain()
                                           std::size_t /*bytes_transferred*/) {
         if (ec) {
             LOG(ERROR) << "小智 WebSocket 连接断开: " << ec.message();
-            std::cerr << "小智 WebSocket 连接断开: " << ec.message()
-                      << std::endl;
             return;
         }
 
@@ -651,8 +630,6 @@ void XiaozhiRealtimeTransport::read_loop_ssl()
                                         std::size_t /*bytes_transferred*/) {
         if (ec) {
             LOG(ERROR) << "小智 WebSocket 连接断开: " << ec.message();
-            std::cerr << "小智 WebSocket 连接断开: " << ec.message()
-                      << std::endl;
             return;
         }
 

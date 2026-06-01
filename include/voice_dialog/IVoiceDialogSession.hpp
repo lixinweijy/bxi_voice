@@ -59,7 +59,7 @@ public:
     /** 用量/计费摘要；不支持的后端可返回空字符串。 */
     virtual std::string usage_report() const = 0;
 
-    /** 建立传输后的首包业务握手（如豆包 StartConnection）。 */
+    /** 建立传输后的首包业务握手。 */
     virtual void begin_backend_connection() = 0;
     virtual void end_backend_connection() = 0;
 

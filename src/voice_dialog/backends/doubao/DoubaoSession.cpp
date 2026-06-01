@@ -10,16 +10,15 @@ constexpr size_t kMaxReconnectCachedAudioSamples = 16000 * 30;
 
 DoubaoSession::DoubaoSession(boost::json::value &config_jv,
                              DoubaoSessionOptions opts)
-    : transport_(config_jv)
-    , processor_(std::move(opts))
+    : config_(read_doubao_config(config_jv))
+    , transport_(config_.websocket)
+    , tts_cb_(std::move(opts.on_tts))
+    , custom_reply_(std::move(opts.on_custom_reply))
+    , response_cb_(std::move(opts.on_response))
+    , hello_text_(std::move(opts.hello_text))
 {
-    processor_.bind_send(
-        [this](const std::vector<uint8_t> &b) { transport_.write_sync(b); },
-        [this](std::vector<uint8_t> b) {
-            transport_.write_async(std::move(b));
-        });
     transport_.set_packet_handler([this](DoubaoBinaryPacket p) {
-        processor_.handle_incoming_packet(std::move(p));
+        handle_incoming_packet(std::move(p));
     });
 }
 
@@ -39,41 +38,48 @@ void DoubaoSession::stop()
     transport_.stop();
 }
 
-std::string DoubaoSession::getUsage() const
-{
-    return processor_.getUsage();
-}
-
 std::string DoubaoSession::usage_report() const
 {
-    return getUsage();
+    std::stringstream ss;
+    ss << std::endl
+       << "[消耗统计]" << std::endl
+       << "输入: 文本(" << in_text_token_sum_ << ") 音频("
+       << in_audio_token_sum_ << ")" << std::endl
+       << "输出: 文本(" << out_text_token_sum_ << ") 音频("
+       << out_audio_token_sum_ << ")" << std::endl
+       << "总共消耗Tokens:"
+       << in_text_token_sum_ + in_audio_token_sum_ + out_text_token_sum_ +
+              out_audio_token_sum_
+       << std::endl;
+    ss << "缓存命中: " << cached_text_token_sum_;
+    return ss.str();
 }
 
 void DoubaoSession::begin_backend_connection()
 {
-    StartConnection();
+    start_connection();
 }
 
 void DoubaoSession::end_backend_connection()
 {
-    FinishConnection();
+    finish_connection();
 }
 
 void DoubaoSession::begin_conversation(
     boost::json::value &session_config,
     std::function<void()> on_user_barge_in)
 {
-    StartSession(session_config, std::move(on_user_barge_in));
+    start_session(session_config, std::move(on_user_barge_in));
 }
 
 void DoubaoSession::end_conversation()
 {
-    FinishSession();
+    finish_session();
 }
 
 void DoubaoSession::send_greeting(std::string text)
 {
-    SayHello(std::move(text));
+    send_hello(std::move(text));
 }
 
 void DoubaoSession::send_microphone_frame(int16_t *pcm, size_t sample_count)
@@ -84,28 +90,28 @@ void DoubaoSession::send_microphone_frame(int16_t *pcm, size_t sample_count)
         return;
     }
 
-    TaskRequest(pcm, sample_count);
+    send_task_audio(pcm, sample_count);
 }
 
 void DoubaoSession::push_tts_text(bool first_chunk, bool last_chunk,
                                   std::string text)
 {
-    ChatTTSText(first_chunk, last_chunk, std::move(text));
+    send_tts_text(first_chunk, last_chunk, std::move(text));
 }
 
 void DoubaoSession::push_text_query(std::string text)
 {
-    ChatTextQuery(std::move(text));
+    send_text_query(std::move(text));
 }
 
 void DoubaoSession::push_external_context(std::string context_text)
 {
-    ChatRAGText(std::move(context_text));
+    send_external_context(std::move(context_text));
 }
 
 void DoubaoSession::notify_drop_current_tts_sentence()
 {
-    LostOneSentence();
+    drop_current_tts_sentence();
 }
 
 void DoubaoSession::notify_wake_word_detected(std::string keyword)
@@ -124,19 +130,19 @@ void DoubaoSession::notify_wake_word_detected(std::string keyword)
             std::thread([this, keyword = std::move(keyword)]() mutable {
                 bool const reconnected = transport_.reconnect_if_disconnected();
                 if (reconnected) {
-                    processor_.RestartConnectionAndSession();
+                    restart_connection_and_session();
                     flush_cached_microphone_frames();
                 }
                 reconnecting_after_wake_.store(false);
 
                 if (transport_.is_connected()) {
-                    ChatTextQuery(std::move(keyword));
+                    send_text_query(std::move(keyword));
                 }
             });
         return;
     }
 
-    ChatTextQuery(std::move(keyword));
+    send_text_query(std::move(keyword));
 }
 
 void DoubaoSession::cache_microphone_frame(int16_t *pcm, size_t sample_count)
@@ -173,7 +179,7 @@ void DoubaoSession::flush_cached_microphone_frames()
 
         for (auto &frame : frames) {
             if (!frame.empty()) {
-                TaskRequest(frame.data(), frame.size());
+                send_task_audio(frame.data(), frame.size());
             }
         }
     }
@@ -185,57 +191,6 @@ void DoubaoSession::join_reconnect_thread()
     if (reconnect_thread_.joinable()) {
         reconnect_thread_.join();
     }
-}
-
-void DoubaoSession::StartConnection()
-{
-    processor_.StartConnection();
-}
-
-void DoubaoSession::FinishConnection()
-{
-    processor_.FinishConnection();
-}
-
-void DoubaoSession::StartSession(boost::json::value &session_jv,
-                                 std::function<void(void)> interrup_speaker_fuc)
-{
-    processor_.StartSession(session_jv, std::move(interrup_speaker_fuc));
-}
-
-void DoubaoSession::FinishSession()
-{
-    processor_.FinishSession();
-}
-
-void DoubaoSession::SayHello(std::string hello)
-{
-    processor_.SayHello(std::move(hello));
-}
-
-void DoubaoSession::TaskRequest(int16_t *data, size_t size)
-{
-    processor_.TaskRequest(data, size);
-}
-
-void DoubaoSession::ChatTTSText(bool start, bool end, std::string str)
-{
-    processor_.ChatTTSText(start, end, std::move(str));
-}
-
-void DoubaoSession::ChatTextQuery(std::string str)
-{
-    processor_.ChatTextQuery(std::move(str));
-}
-
-void DoubaoSession::ChatRAGText(std::string str)
-{
-    processor_.ChatRAGText(std::move(str));
-}
-
-void DoubaoSession::LostOneSentence()
-{
-    processor_.LostOneSentence();
 }
 
 } // namespace konodoki

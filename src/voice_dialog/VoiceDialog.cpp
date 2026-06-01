@@ -426,12 +426,6 @@ VoiceDialog::VoiceDialog(std::string config_file, VoiceDialogOptions options)
         static_cast<size_t>(audio_keepalive_config.frame_samples);
     sample_conver_rate =
         static_cast<float>(tts_audio_sample_rate_) / kInternalPcmSampleRate;
-    LOG(INFO) << "内部音频格式固定为 " << kInternalPcmSampleRate
-              << "Hz/" << kInternalPcmChannels
-              << "ch/pcm_s16le，后端 TTS 按配置解释为 "
-              << tts_audio_sample_rate_ << "Hz/" << tts_audio_channels_
-              << "ch/" << tts_audio_format_;
-
     VoiceDialogSessionOptions vopts;
     vopts.on_tts_audio =
         [this](std::vector<uint8_t> ttsdata) { Tts_Callback(ttsdata); };
@@ -541,12 +535,6 @@ VoiceDialog::VoiceDialog(std::string config_file, std::string session_file,
         static_cast<size_t>(audio_keepalive_config.frame_samples);
     sample_conver_rate =
         static_cast<float>(tts_audio_sample_rate_) / kInternalPcmSampleRate;
-    LOG(INFO) << "内部音频格式固定为 " << kInternalPcmSampleRate
-              << "Hz/" << kInternalPcmChannels
-              << "ch/pcm_s16le，后端 TTS 按配置解释为 "
-              << tts_audio_sample_rate_ << "Hz/" << tts_audio_channels_
-              << "ch/" << tts_audio_format_;
-
     VoiceDialogSessionOptions vopts;
     vopts.on_tts_audio =
         [this](std::vector<uint8_t> ttsdata) { Tts_Callback(ttsdata); };

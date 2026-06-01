@@ -8,18 +8,18 @@ namespace konodoki
 {
 
 const std::unordered_map<int, std::string> DOUBAO_EVENT_MAP = {
-    { 1, "开始连接 (StartConnection)" },
-    { 2, "结束连接 (FinishConnection)" },
+    { 1, "开始连接" },
+    { 2, "结束连接" },
     { 15, "请求错误 (Error)" },
-    { 100, "开始会话 (StartSession)" },
-    { 102, "结束会话 (FinishSession)" },
-    { 200, "上传音频 (TaskRequest)" },
+    { 100, "开始会话" },
+    { 102, "结束会话" },
+    { 200, "上传音频" },
     { 201, "更新配置 (UpdateConfig)" },
-    { 300, "打招呼 (SayHello)" },
+    { 300, "打招呼" },
     { 400, "音频输入结束 (EndASR)" },
-    { 500, "文本转语音 (ChatTTSText)" },
-    { 501, "文本查询 (ChatTextQuery)" },
-    { 502, "外部RAG输入 (ChatRAGText)" },
+    { 500, "文本转语音" },
+    { 501, "文本查询" },
+    { 502, "外部RAG输入" },
     { 510, "创建上下文 (ConversationCreate)" },
     { 511, "更新上下文 (ConversationUpdate)" },
     { 512, "查询上下文 (ConversationRetrieve)" },
@@ -42,7 +42,7 @@ const std::unordered_map<int, std::string> DOUBAO_EVENT_MAP = {
     { 451, "识别文本结果 (ASRResponse)" },
     { 459, "识别结束 (ASREnded)" },
     { 550, "模型文本回复 (ChatResponse)" },
-    { 553, "文本查询确认 (ChatTextQueryConfirmed)" },
+    { 553, "文本查询确认" },
     { 559, "文本回复结束 (ChatEnded)" },
     { 567, "上下文创建确认 (ConversationCreated)" },
     { 568, "上下文更新确认 (ConversationUpdated)" },
@@ -134,11 +134,6 @@ DoubaoBinaryPacket parse_doubao_packet(boost::beast::flat_buffer &data)
         }
     } else {
         packet.payload_size = 0;
-    }
-
-    if (packet.header.MessageType == 15) {
-        LOG(ERROR) << "请求出错了哦"
-                   << std::string(packet.payload.begin(), packet.payload.end());
     }
 
     return packet;

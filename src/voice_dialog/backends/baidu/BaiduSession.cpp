@@ -93,8 +93,6 @@ void log_unsupported_client_operation(char const *operation,
     LOG(WARNING) << "[百度] 当前实时语音文档未定义客户端 " << operation
                  << " 事件，已忽略"
                  << (payload.empty() ? "" : ": ") << payload;
-    std::cout << "[百度] 当前实时语音文档未定义客户端 " << operation
-              << " 事件，已忽略" << std::endl;
 }
 } // namespace
 
@@ -124,13 +122,11 @@ std::string BaiduSession::usage_report() const
 
 void BaiduSession::begin_backend_connection()
 {
-    LOG(INFO) << "[百度] 后端连接已建立";
     std::cout << "[百度] 后端连接已建立" << std::endl;
 }
 
 void BaiduSession::end_backend_connection()
 {
-    LOG(INFO) << "[百度] 后端连接结束";
     std::cout << "[百度] 后端连接结束" << std::endl;
 }
 
@@ -144,8 +140,6 @@ void BaiduSession::begin_conversation(
     response_text_delivered_ = false;
 
     auto event = make_default_session_update(session_config);
-    LOG(INFO) << "[百度] 发送 session.update" << std::endl
-              << boost::json::serialize(event);
     std::cout << "[百度] 会话配置已发送" << std::endl;
     transport_.write_json(event);
     if (!options_.hello_text.empty()) {
@@ -172,9 +166,6 @@ void BaiduSession::send_microphone_frame(int16_t *pcm, size_t sample_count)
     event["type"] = "input_audio_buffer.append";
     event["audio"] = std::move(audio);
     uploaded_audio_frames_++;
-    if (uploaded_audio_frames_ % 50 == 0) {
-        LOG(INFO) << "[百度] 已上传麦克风音频帧: " << uploaded_audio_frames_;
-    }
     transport_.write_json(event);
 }
 
@@ -252,9 +243,6 @@ void BaiduSession::handle_message(std::string message)
             return;
         auto const &obj = value.as_object();
         std::string type = string_field(obj, "type");
-        LOG(INFO) << std::endl
-                  << "[百度收到事件] 类型: " << (type.empty() ? "未知" : type);
-        LOG(INFO) << std::endl << message;
 
         if (type == "input_audio_buffer.speech_started") {
             std::cout << "[用户开始说话]" << std::endl;
@@ -264,7 +252,6 @@ void BaiduSession::handle_message(std::string message)
         }
 
         if (type == "input_audio_buffer.speech_stopped") {
-            LOG(INFO) << "[百度] 用户停止说话";
             std::cout << "[用户停止说话]" << std::endl;
             return;
         }
@@ -272,9 +259,6 @@ void BaiduSession::handle_message(std::string message)
         if (type == "conversation.item.input_audio_transcription.completed") {
             std::string transcript = string_field(obj, "transcript");
             if (!transcript.empty()) {
-                LOG(INFO) << std::endl
-                          << "[用户问题]" << std::endl
-                          << transcript << std::endl;
                 std::cout << "\n[用户问题]" << std::endl
                           << transcript << std::endl;
             }
@@ -287,15 +271,12 @@ void BaiduSession::handle_message(std::string message)
             std::string delta = string_field(obj, "delta");
             if (!delta.empty() && options_.on_tts_audio) {
                 auto audio = base64_decode(delta);
-                LOG(INFO) << "[百度] 收到 TTS 音频分片，字节数: "
-                          << audio.size();
                 options_.on_tts_audio(std::move(audio));
             }
             return;
         }
 
         if (type == "response.audio.done") {
-            LOG(INFO) << "[百度] 合成音频结束";
             std::cout << "[合成音频分句结束]" << std::endl;
             return;
         }
@@ -318,9 +299,6 @@ void BaiduSession::handle_message(std::string message)
             if (!text.empty()) {
                 last_response_text_ = text;
                 response_text_delivered_ = true;
-                LOG(INFO) << std::endl
-                          << "[模型回复]" << std::endl
-                          << text << std::endl;
                 std::cout << "\n[模型回复]" << std::endl
                           << text << std::endl;
             }
@@ -332,9 +310,6 @@ void BaiduSession::handle_message(std::string message)
         if (type == "response.done") {
             if (!response_text_buffer_.empty() && !response_text_delivered_) {
                 last_response_text_ = response_text_buffer_;
-                LOG(INFO) << std::endl
-                          << "[模型回复]" << std::endl
-                          << response_text_buffer_ << std::endl;
                 std::cout << "\n[模型回复]" << std::endl
                           << response_text_buffer_ << std::endl;
                 if (options_.on_model_response)
@@ -345,9 +320,6 @@ void BaiduSession::handle_message(std::string message)
             auto usage = object_field(obj, "usage");
             if (!usage.empty()) {
                 usage_report_ = boost::json::serialize(usage);
-                LOG(INFO) << std::endl
-                          << "[消耗统计]" << std::endl
-                          << usage_report_ << std::endl;
                 std::cout << "\n[消耗统计]" << std::endl
                           << usage_report_ << std::endl;
             }
@@ -356,8 +328,6 @@ void BaiduSession::handle_message(std::string message)
 
         if (type == "error") {
             LOG(ERROR) << "百度实时语音错误: " << message;
-            std::cout << "[百度实时语音错误]" << std::endl
-                      << message << std::endl;
         }
     } catch (std::exception const &e) {
         LOG(ERROR) << "百度实时语音事件解析失败: " << e.what()
