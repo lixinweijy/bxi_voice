@@ -11,7 +11,7 @@ std::string DoubaoVoiceDialogFactory::backend_id() const
 }
 
 std::shared_ptr<IVoiceDialogSession>
-DoubaoVoiceDialogFactory::create(Json &connection_config,
+DoubaoVoiceDialogFactory::create(nlohmann::json &connection_config,
                                  VoiceDialogSessionOptions options)
 {
     DoubaoSessionOptions doubao_opts;

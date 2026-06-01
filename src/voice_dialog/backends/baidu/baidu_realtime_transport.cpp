@@ -11,26 +11,26 @@ namespace konodoki
 
 namespace
 {
-std::string json_string(Json const &value, char const *key,
+std::string json_string(nlohmann::json const &value, char const *key,
                         std::string fallback = {})
 {
     if (!value.is_object())
         return fallback;
-    auto *found = json_find(value, key);
-    if (!found || !found->is_string())
+    auto found = value.find(key);
+    if (found == value.end() || !found->is_string())
         return fallback;
     return found->get<std::string>();
 }
 
-Json const &baidu_config(Json const &config)
+nlohmann::json const &baidu_config(nlohmann::json const &config)
 {
     if (!config.is_object())
         return config;
-    auto *nested = json_find(config, "baidu");
-    return nested && nested->is_object() ? *nested : config;
+    auto nested = config.find("baidu");
+    return nested != config.end() && nested->is_object() ? *nested : config;
 }
 
-std::string make_target(Json const &cfg)
+std::string make_target(nlohmann::json const &cfg)
 {
     std::string target =
         json_string(cfg, "target", "/ws/2.0/speech/v1/realtime");
@@ -51,7 +51,7 @@ std::string make_url(std::string const &host, std::string const &port,
 }
 } // namespace
 
-BaiduRealtimeTransport::BaiduRealtimeTransport(Json &config_jv)
+BaiduRealtimeTransport::BaiduRealtimeTransport(nlohmann::json &config_jv)
     : client_("百度")
 {
     client_.set_text_handler([this](std::string message) {
@@ -68,7 +68,7 @@ void BaiduRealtimeTransport::set_message_handler(
     message_handler_ = std::move(on_message);
 }
 
-void BaiduRealtimeTransport::connect(Json &config_jv)
+void BaiduRealtimeTransport::connect(nlohmann::json &config_jv)
 {
     auto const &cfg = baidu_config(config_jv);
     std::string host = json_string(cfg, "host", "aip.baidubce.com");
@@ -77,7 +77,7 @@ void BaiduRealtimeTransport::connect(Json &config_jv)
     std::string api_key = json_string(cfg, "api_key");
     std::string authorization = json_string(cfg, "authorization");
 
-    RealtimeWsClient::Headers headers;
+    voice_dialog::RealtimeWsClient::Headers headers;
     headers["User-Agent"] = "bxi-voice";
     if (!authorization.empty()) {
         headers["Authorization"] = authorization;
@@ -100,7 +100,7 @@ void BaiduRealtimeTransport::stop()
     client_.stop();
 }
 
-void BaiduRealtimeTransport::write_json(Json const &message)
+void BaiduRealtimeTransport::write_json(nlohmann::json const &message)
 {
     write_text(message.dump());
 }

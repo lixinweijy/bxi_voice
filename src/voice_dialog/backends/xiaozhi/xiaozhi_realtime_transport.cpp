@@ -36,23 +36,23 @@ struct NetworkIdentity {
     std::string mac;
 };
 
-std::string json_string(Json const &value, char const *key,
+std::string json_string(nlohmann::json const &value, char const *key,
                         std::string fallback = {})
 {
     if (!value.is_object())
         return fallback;
-    auto *found = json_find(value, key);
-    if (!found || !found->is_string())
+    auto found = value.find(key);
+    if (found == value.end() || !found->is_string())
         return fallback;
     return found->get<std::string>();
 }
 
-Json const &xiaozhi_config(Json const &config)
+nlohmann::json const &xiaozhi_config(nlohmann::json const &config)
 {
     if (!config.is_object())
         return config;
-    auto *nested = json_find(config, "xiaozhi");
-    return nested && nested->is_object() ? *nested : config;
+    auto nested = config.find("xiaozhi");
+    return nested != config.end() && nested->is_object() ? *nested : config;
 }
 
 UrlParts parse_url(std::string const &url, std::string default_port)
@@ -186,11 +186,11 @@ std::string current_compile_time()
     return oss.str();
 }
 
-JsonObject make_ota_payload(std::string const &ip,
+nlohmann::json make_ota_payload(std::string const &ip,
                             std::string const &mac,
                             std::string const &client_id)
 {
-    JsonObject application;
+    nlohmann::json application;
     application["name"] = client_id;
     application["version"] = "1.0.0";
     application["compile_time"] = current_compile_time();
@@ -198,10 +198,10 @@ JsonObject make_ota_payload(std::string const &ip,
     application["elf_sha256"] =
         "1234567890abcdef1234567890abcdef1234567890abcdef";
 
-    JsonObject ota;
+    nlohmann::json ota;
     ota["label"] = client_id;
 
-    JsonObject board;
+    nlohmann::json board;
     board["type"] = client_id;
     board["ssid"] = client_id;
     board["rssi"] = 0;
@@ -209,23 +209,23 @@ JsonObject make_ota_payload(std::string const &ip,
     board["ip"] = ip;
     board["mac"] = mac;
 
-    JsonObject chip_info;
+    nlohmann::json chip_info;
     chip_info["model"] = 0;
     chip_info["cores"] = 0;
     chip_info["revision"] = 0;
     chip_info["features"] = 0;
 
-    JsonObject partition;
+    nlohmann::json partition;
     partition["label"] = "";
     partition["type"] = 0;
     partition["subtype"] = 0;
     partition["address"] = 0;
     partition["size"] = 0;
 
-    JsonArray partition_table;
+    nlohmann::json partition_table;
     partition_table.emplace_back(std::move(partition));
 
-    JsonObject payload;
+    nlohmann::json payload;
     payload["version"] = 0;
     payload["uuid"] = client_id;
     payload["application"] = std::move(application);
@@ -240,7 +240,7 @@ JsonObject make_ota_payload(std::string const &ip,
     return payload;
 }
 
-Json post_ota_request(UrlParts const &ota_url,
+nlohmann::json post_ota_request(UrlParts const &ota_url,
                       std::string const &device_id,
                       std::string const &client_id,
                       std::string const &ip)
@@ -283,13 +283,15 @@ Json post_ota_request(UrlParts const &ota_url,
                                  response->body);
     }
 
-    return Json::parse(response->body);
+    return nlohmann::json::parse(response->body);
 }
 
-void wait_for_activation_if_needed(JsonObject const &ota_obj)
+void wait_for_activation_if_needed(nlohmann::json const &ota_obj)
 {
-    auto *activation = json_find(ota_obj, "activation");
-    if (!activation || !activation->is_object())
+    if (!ota_obj.is_object())
+        return;
+    auto activation = ota_obj.find("activation");
+    if (activation == ota_obj.end() || !activation->is_object())
         return;
 
     auto const &activation_obj = *activation;
@@ -312,13 +314,13 @@ void wait_for_activation_if_needed(JsonObject const &ota_obj)
 }
 
 std::pair<std::string, std::string>
-read_websocket_info(Json const &ota_response)
+read_websocket_info(nlohmann::json const &ota_response)
 {
     if (!ota_response.is_object())
         throw std::runtime_error("xiaozhi OTA response is not a JSON object");
     auto const &root = ota_response;
-    auto *websocket = json_find(root, "websocket");
-    if (!websocket || !websocket->is_object()) {
+    auto websocket = root.find("websocket");
+    if (websocket == root.end() || !websocket->is_object()) {
         throw std::runtime_error(
             "xiaozhi OTA response missing websocket object");
     }
@@ -333,7 +335,7 @@ read_websocket_info(Json const &ota_response)
 }
 } // namespace
 
-XiaozhiRealtimeTransport::XiaozhiRealtimeTransport(Json &config_jv)
+XiaozhiRealtimeTransport::XiaozhiRealtimeTransport(nlohmann::json &config_jv)
     : client_("小智")
 {
     client_.set_text_handler([this](std::string message) {
@@ -371,7 +373,7 @@ std::string const &XiaozhiRealtimeTransport::client_id() const noexcept
     return client_id_;
 }
 
-void XiaozhiRealtimeTransport::connect(Json &config_jv)
+void XiaozhiRealtimeTransport::connect(nlohmann::json &config_jv)
 {
     auto const &cfg = xiaozhi_config(config_jv);
     std::string ota_host = json_string(cfg, "ota_host");
@@ -415,7 +417,7 @@ void XiaozhiRealtimeTransport::connect(Json &config_jv)
         "&client-id=" + form_url_encode(client_id);
     ws_url.target = append_query(ws_url.target, query);
 
-    RealtimeWsClient::Headers headers;
+    voice_dialog::RealtimeWsClient::Headers headers;
     headers["User-Agent"] = "bxi-voice";
     headers["Protocol-Version"] = protocol_version;
 
@@ -434,7 +436,7 @@ void XiaozhiRealtimeTransport::stop()
     client_.stop();
 }
 
-void XiaozhiRealtimeTransport::write_json(Json const &message)
+void XiaozhiRealtimeTransport::write_json(nlohmann::json const &message)
 {
     write_text(message.dump());
 }

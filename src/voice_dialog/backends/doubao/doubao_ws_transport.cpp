@@ -94,7 +94,7 @@ void DoubaoWsTransport::connect_websocket()
     }
 
     auto headers_json = config_.make_headers();
-    RealtimeWsClient::Headers headers;
+    voice_dialog::RealtimeWsClient::Headers headers;
     headers["User-Agent"] = "bxi-voice";
     if (headers_json.is_object()) {
         for (auto const &item : headers_json.items()) {

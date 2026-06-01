@@ -8,7 +8,7 @@ namespace
 constexpr size_t kMaxReconnectCachedAudioSamples = 16000 * 30;
 }
 
-DoubaoSession::DoubaoSession(Json &config_jv,
+DoubaoSession::DoubaoSession(nlohmann::json &config_jv,
                              DoubaoSessionOptions opts)
     : config_(read_doubao_config(config_jv))
     , transport_(config_.websocket)
@@ -66,7 +66,7 @@ void DoubaoSession::end_backend_connection()
 }
 
 void DoubaoSession::begin_conversation(
-    Json &session_config,
+    nlohmann::json &session_config,
     std::function<void()> on_user_barge_in)
 {
     start_session(session_config, std::move(on_user_barge_in));

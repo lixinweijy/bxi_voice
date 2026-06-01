@@ -17,63 +17,71 @@ constexpr int kPublicPcmSampleRate = 16000;
 constexpr int kPublicPcmChannels = 1;
 constexpr int kMaxOpusPacketBytes = 4000;
 
-std::string string_field(JsonObject const &obj, char const *key,
+std::string string_field(nlohmann::json const &obj, char const *key,
                          std::string fallback = {})
 {
-    auto *value = json_find(obj, key);
-    if (!value || !value->is_string())
+    if (!obj.is_object())
+        return fallback;
+    auto value = obj.find(key);
+    if (value == obj.end() || !value->is_string())
         return fallback;
     return value->get<std::string>();
 }
 
-int int_field(JsonObject const &obj, char const *key, int fallback)
+int int_field(nlohmann::json const &obj, char const *key, int fallback)
 {
-    auto *value = json_find(obj, key);
-    if (!value || !value->is_number_integer())
+    if (!obj.is_object())
+        return fallback;
+    auto value = obj.find(key);
+    if (value == obj.end() || !value->is_number_integer())
         return fallback;
     return value->get<int>();
 }
 
-bool bool_field(JsonObject const &obj, char const *key, bool fallback)
+bool bool_field(nlohmann::json const &obj, char const *key, bool fallback)
 {
-    auto *value = json_find(obj, key);
-    if (!value || !value->is_boolean())
+    if (!obj.is_object())
+        return fallback;
+    auto value = obj.find(key);
+    if (value == obj.end() || !value->is_boolean())
         return fallback;
     return value->get<bool>();
 }
 
-JsonObject object_field(JsonObject const &obj,
+nlohmann::json object_field(nlohmann::json const &obj,
                                  char const *key)
 {
-    auto *value = json_find(obj, key);
-    if (!value || !value->is_object())
+    if (!obj.is_object())
+        return {};
+    auto value = obj.find(key);
+    if (value == obj.end() || !value->is_object())
         return {};
     return *value;
 }
 
-JsonObject xiaozhi_session_config(Json const &config)
+nlohmann::json xiaozhi_session_config(nlohmann::json const &config)
 {
     if (!config.is_object())
         return {};
 
     auto const &root = config;
-    if (auto *session = json_find(root, "session");
-        session && session->is_object()) {
+    if (auto session = root.find("session");
+        session != root.end() && session->is_object()) {
         auto const &session_obj = *session;
-        if (auto *xiaozhi_session =
-                json_find(session_obj, "xiaozhi_session");
-            xiaozhi_session && xiaozhi_session->is_object()) {
+        if (auto xiaozhi_session = session_obj.find("xiaozhi_session");
+            xiaozhi_session != session_obj.end() &&
+            xiaozhi_session->is_object()) {
             return *xiaozhi_session;
         }
     }
 
-    if (auto *xiaozhi_session = json_find(root, "xiaozhi_session");
-        xiaozhi_session && xiaozhi_session->is_object()) {
+    if (auto xiaozhi_session = root.find("xiaozhi_session");
+        xiaozhi_session != root.end() && xiaozhi_session->is_object()) {
         return *xiaozhi_session;
     }
 
-    if (auto *xiaozhi = json_find(root, "xiaozhi");
-        xiaozhi && xiaozhi->is_object()) {
+    if (auto xiaozhi = root.find("xiaozhi");
+        xiaozhi != root.end() && xiaozhi->is_object()) {
         return *xiaozhi;
     }
 
@@ -90,7 +98,7 @@ void log_unsupported_client_operation(char const *operation,
 } // namespace
 
 XiaozhiSession::XiaozhiSession(
-    Json &connection_config,
+    nlohmann::json &connection_config,
     voice_dialog::VoiceDialogSessionOptions options)
     : config_(connection_config)
     , transport_(connection_config)
@@ -150,15 +158,15 @@ void XiaozhiSession::end_backend_connection()
 }
 
 void XiaozhiSession::begin_conversation(
-    Json &session_config,
+    nlohmann::json &session_config,
     std::function<void()> on_user_barge_in)
 {
     on_user_barge_in_ = std::move(on_user_barge_in);
 
     if (session_config.is_object()) {
         auto const &root = session_config;
-        if (auto *xiaozhi_session = json_find(root, "xiaozhi_session");
-            xiaozhi_session && xiaozhi_session->is_object()) {
+        if (auto xiaozhi_session = root.find("xiaozhi_session");
+            xiaozhi_session != root.end() && xiaozhi_session->is_object()) {
             auto const &obj = *xiaozhi_session;
             session_id_ = string_field(obj, "session_id", session_id_);
             listen_mode_ = string_field(obj, "listen_mode", listen_mode_);
@@ -299,14 +307,14 @@ int XiaozhiSession::configured_tts_sample_rate() const
     if (!config_.is_object())
         return 24000;
     auto const &root = config_;
-    auto *session = json_find(root, "session");
-    if (!session || !session->is_object())
+    auto session = root.find("session");
+    if (session == root.end() || !session->is_object())
         return 24000;
-    auto *tts = json_find(*session, "tts");
-    if (!tts || !tts->is_object())
+    auto tts = session->find("tts");
+    if (tts == session->end() || !tts->is_object())
         return 24000;
-    auto *audio = json_find(*tts, "audio_config");
-    if (!audio || !audio->is_object())
+    auto audio = tts->find("audio_config");
+    if (audio == tts->end() || !audio->is_object())
         return 24000;
     return int_field(*audio, "sample_rate", 24000);
 }
@@ -336,23 +344,23 @@ void XiaozhiSession::init_opus_decoder(int sample_rate, int channels)
 
 }
 
-JsonObject XiaozhiSession::make_hello_event() const
+nlohmann::json XiaozhiSession::make_hello_event() const
 {
     auto cfg = xiaozhi_session_config(config_);
     auto audio_cfg = object_field(cfg, "audio_params");
     auto features_cfg = object_field(cfg, "features");
 
-    JsonObject features;
+    nlohmann::json features;
     features["mcp"] = bool_field(features_cfg, "mcp", true);
 
-    JsonObject audio_params;
+    nlohmann::json audio_params;
     audio_params["format"] = string_field(audio_cfg, "format", "opus");
     audio_params["sample_rate"] = int_field(audio_cfg, "sample_rate", 16000);
     audio_params["channels"] = int_field(audio_cfg, "channels", 1);
     audio_params["frame_duration"] =
         int_field(audio_cfg, "frame_duration", 60);
 
-    JsonObject event;
+    nlohmann::json event;
     event["type"] = "hello";
     event["version"] = int_field(cfg, "version", 1);
     event["transport"] = string_field(cfg, "transport", "websocket");
@@ -378,23 +386,23 @@ void XiaozhiSession::send_start_listen_if_ready()
     pcm_encode_buffer_.clear();
 }
 
-void XiaozhiSession::send_mcp_tools_if_ready(Json id, bool force)
+void XiaozhiSession::send_mcp_tools_if_ready(nlohmann::json id, bool force)
 {
     if (!force && mcp_tools_sent_)
         return;
 
-    JsonArray tools;
+    nlohmann::json tools;
     for (auto const &tool : options_.mcp_tools) {
         if (tool.name.empty())
             continue;
 
-        JsonObject item;
+        nlohmann::json item;
         item["name"] = tool.name;
         item["description"] = tool.description;
         if (tool.input_schema.is_null()) {
-            JsonObject schema;
+            nlohmann::json schema;
             schema["type"] = "object";
-            JsonObject properties;
+            nlohmann::json properties;
             schema["properties"] = std::move(properties);
             item["inputSchema"] = std::move(schema);
         } else {
@@ -406,15 +414,15 @@ void XiaozhiSession::send_mcp_tools_if_ready(Json id, bool force)
     if (tools.empty() && !force)
         return;
 
-    JsonObject result;
+    nlohmann::json result;
     result["tools"] = std::move(tools);
 
-    JsonObject payload;
+    nlohmann::json payload;
     payload["jsonrpc"] = "2.0";
     payload["id"] = std::move(id);
     payload["result"] = std::move(result);
 
-    JsonObject event;
+    nlohmann::json event;
     event["session_id"] = session_id_;
     event["type"] = "mcp";
     event["payload"] = std::move(payload);
@@ -435,10 +443,10 @@ bool XiaozhiSession::should_wait_for_mcp_initialize() const
     return bool_field(features_cfg, "mcp", true);
 }
 
-JsonObject XiaozhiSession::make_listen_event(std::string state,
+nlohmann::json XiaozhiSession::make_listen_event(std::string state,
                                                       std::string mode) const
 {
-    JsonObject event;
+    nlohmann::json event;
     event["session_id"] = session_id_;
     event["type"] = "listen";
     event["state"] = std::move(state);
@@ -447,9 +455,9 @@ JsonObject XiaozhiSession::make_listen_event(std::string state,
     return event;
 }
 
-JsonObject XiaozhiSession::make_abort_event(std::string reason) const
+nlohmann::json XiaozhiSession::make_abort_event(std::string reason) const
 {
-    JsonObject event;
+    nlohmann::json event;
     event["session_id"] = session_id_;
     event["type"] = "abort";
     if (!reason.empty())
@@ -460,7 +468,7 @@ JsonObject XiaozhiSession::make_abort_event(std::string reason) const
 void XiaozhiSession::handle_text_message(std::string message)
 {
     try {
-        Json value = Json::parse(message);
+        nlohmann::json value = nlohmann::json::parse(message);
         if (!value.is_object())
             return;
 
@@ -530,12 +538,15 @@ void XiaozhiSession::handle_text_message(std::string message)
     }
 }
 
-void XiaozhiSession::handle_mcp_message(JsonObject const &payload)
+void XiaozhiSession::handle_mcp_message(nlohmann::json const &payload)
 {
     std::string method = string_field(payload, "method");
-    Json id;
-    if (auto *id_value = json_find(payload, "id"))
-        id = *id_value;
+    nlohmann::json id;
+    if (payload.is_object()) {
+        auto id_value = payload.find("id");
+        if (id_value != payload.end())
+            id = *id_value;
+    }
     if (method == "initialize") {
         handle_mcp_initialize(std::move(id), object_field(payload, "params"));
         return;
@@ -581,14 +592,14 @@ void XiaozhiSession::handle_mcp_message(JsonObject const &payload)
 }
 
 void XiaozhiSession::handle_mcp_initialize(
-    Json id, JsonObject const &params)
+    nlohmann::json id, nlohmann::json const &params)
 {
     runtime_capabilities_.clear();
     auto capabilities = object_field(params, "capabilities");
     if (!capabilities.empty()) {
         runtime_capabilities_ = capabilities;
-        if (auto *vision = json_find(runtime_capabilities_, "vision");
-            vision && vision->is_object()) {
+        if (auto vision = runtime_capabilities_.find("vision");
+            vision != runtime_capabilities_.end() && vision->is_object()) {
             auto const &vision_obj = *vision;
             std::cout << "[小智] 收到 vision capability: "
                       << string_field(vision_obj, "url") << std::endl;
@@ -599,46 +610,46 @@ void XiaozhiSession::handle_mcp_initialize(
     if (!transport_.client_id().empty())
         runtime_capabilities_["client_id"] = transport_.client_id();
 
-    JsonObject server_info;
+    nlohmann::json server_info;
     server_info["name"] = "bxi-voice";
     server_info["version"] = "1.0.0";
 
-    JsonObject capabilities_result;
-    JsonObject tools;
+    nlohmann::json capabilities_result;
+    nlohmann::json tools;
     capabilities_result["tools"] = std::move(tools);
 
-    JsonObject result;
+    nlohmann::json result;
     result["protocolVersion"] = "2024-11-05";
     result["capabilities"] = std::move(capabilities_result);
     result["serverInfo"] = std::move(server_info);
 
     send_mcp_result(std::move(id), std::move(result));
     mcp_initialized_ = true;
-    send_mcp_tools_if_ready(Json(2));
+    send_mcp_tools_if_ready(nlohmann::json(2));
     send_start_listen_if_ready();
 }
 
-JsonObject XiaozhiSession::make_tool_arguments(
-    JsonObject const &arguments) const
+nlohmann::json XiaozhiSession::make_tool_arguments(
+    nlohmann::json const &arguments) const
 {
-    JsonObject merged = arguments;
+    nlohmann::json merged = arguments;
     if (!runtime_capabilities_.empty()) {
-        JsonObject runtime;
+        nlohmann::json runtime;
         runtime["capabilities"] = runtime_capabilities_;
         merged["_runtime"] = std::move(runtime);
     }
     return merged;
 }
 
-void XiaozhiSession::send_mcp_result(Json id,
-                                     Json result)
+void XiaozhiSession::send_mcp_result(nlohmann::json id,
+                                     nlohmann::json result)
 {
-    JsonObject payload;
+    nlohmann::json payload;
     payload["jsonrpc"] = "2.0";
     payload["id"] = std::move(id);
     payload["result"] = std::move(result);
 
-    JsonObject event;
+    nlohmann::json event;
     event["session_id"] = session_id_;
     event["type"] = "mcp";
     event["payload"] = std::move(payload);
@@ -646,19 +657,19 @@ void XiaozhiSession::send_mcp_result(Json id,
     transport_.write_json(event);
 }
 
-void XiaozhiSession::send_mcp_error(Json id, int code,
+void XiaozhiSession::send_mcp_error(nlohmann::json id, int code,
                                     std::string message)
 {
-    JsonObject error;
+    nlohmann::json error;
     error["code"] = code;
     error["message"] = std::move(message);
 
-    JsonObject payload;
+    nlohmann::json payload;
     payload["jsonrpc"] = "2.0";
     payload["id"] = std::move(id);
     payload["error"] = std::move(error);
 
-    JsonObject event;
+    nlohmann::json event;
     event["session_id"] = session_id_;
     event["type"] = "mcp";
     event["payload"] = std::move(payload);

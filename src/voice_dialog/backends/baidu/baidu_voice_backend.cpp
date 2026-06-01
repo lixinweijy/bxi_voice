@@ -11,7 +11,7 @@ std::string BaiduVoiceDialogFactory::backend_id() const
 }
 
 std::shared_ptr<IVoiceDialogSession>
-BaiduVoiceDialogFactory::create(Json &connection_config,
+BaiduVoiceDialogFactory::create(nlohmann::json &connection_config,
                                 VoiceDialogSessionOptions options)
 {
     return std::make_shared<BaiduSession>(connection_config,

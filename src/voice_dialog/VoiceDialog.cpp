@@ -40,7 +40,7 @@ struct AudioKeepaliveConfig {
     int frame_samples{ kInternalFrameSize };
 };
 
-Json load_json_file(std::string const &path)
+nlohmann::json load_json_file(std::string const &path)
 {
     std::ifstream ifs(path);
     if (!ifs) {
@@ -48,7 +48,7 @@ Json load_json_file(std::string const &path)
     }
     std::string content((std::istreambuf_iterator<char>(ifs)),
                         std::istreambuf_iterator<char>());
-    return Json::parse(content);
+    return nlohmann::json::parse(content);
 }
 
 std::string dirname(std::string const &path)
@@ -63,7 +63,7 @@ std::string dirname(std::string const &path)
     return path.substr(0, pos);
 }
 
-void annotate_config_dir(Json &config,
+void annotate_config_dir(nlohmann::json &config,
                          std::string const &config_file_path)
 {
     if (!config.is_object()) {
@@ -76,65 +76,75 @@ void annotate_config_dir(Json &config,
     }
 }
 
-Json extract_session_config(Json const &config)
+nlohmann::json extract_session_config(nlohmann::json const &config)
 {
     if (config.is_object()) {
-        auto const &obj = config;
-        if (auto *session = json_find(obj, "session")) {
+        auto session = config.find("session");
+        if (session != config.end()) {
             return *session;
         }
     }
     return config;
 }
 
-JsonObject object_field(JsonObject const &obj,
+nlohmann::json object_field(nlohmann::json const &obj,
                                  char const *key)
 {
-    auto *value = json_find(obj, key);
-    if (!value || !value->is_object())
+    if (!obj.is_object())
+        return {};
+    auto value = obj.find(key);
+    if (value == obj.end() || !value->is_object())
         return {};
     return *value;
 }
 
-std::string string_field(JsonObject const &obj, char const *key,
+std::string string_field(nlohmann::json const &obj, char const *key,
                          std::string fallback = {})
 {
-    auto *value = json_find(obj, key);
-    if (!value || !value->is_string())
+    if (!obj.is_object())
+        return fallback;
+    auto value = obj.find(key);
+    if (value == obj.end() || !value->is_string())
         return fallback;
     return value->get<std::string>();
 }
 
-bool bool_field(JsonObject const &obj, char const *key, bool fallback)
+bool bool_field(nlohmann::json const &obj, char const *key, bool fallback)
 {
-    auto *value = json_find(obj, key);
-    if (!value || !value->is_boolean())
+    if (!obj.is_object())
+        return fallback;
+    auto value = obj.find(key);
+    if (value == obj.end() || !value->is_boolean())
         return fallback;
     return value->get<bool>();
 }
 
-int int_field(JsonObject const &obj, char const *key, int fallback)
+int int_field(nlohmann::json const &obj, char const *key, int fallback)
 {
-    auto *value = json_find(obj, key);
-    if (!value)
+    if (!obj.is_object())
+        return fallback;
+    auto value = obj.find(key);
+    if (value == obj.end())
         return fallback;
     if (value->is_number_integer() || value->is_number_unsigned())
         return value->get<int>();
     return fallback;
 }
 
-int positive_int_field(JsonObject const &obj, char const *key,
+int positive_int_field(nlohmann::json const &obj, char const *key,
                        int fallback)
 {
     int value = int_field(obj, key, fallback);
     return value > 0 ? value : fallback;
 }
 
-float float_field(JsonObject const &obj, char const *key,
+float float_field(nlohmann::json const &obj, char const *key,
                   float fallback)
 {
-    auto *value = json_find(obj, key);
-    if (!value)
+    if (!obj.is_object())
+        return fallback;
+    auto value = obj.find(key);
+    if (value == obj.end())
         return fallback;
     if (value->is_number())
         return value->get<float>();
@@ -156,7 +166,7 @@ bool is_supported_pcm16_format(std::string const &format)
            format == "s16le";
 }
 
-WakeWordConfig read_wake_word_config(Json const &config)
+WakeWordConfig read_wake_word_config(nlohmann::json const &config)
 {
     WakeWordConfig cfg;
     if (!config.is_object())
@@ -209,7 +219,7 @@ WakeWordConfig read_wake_word_config(Json const &config)
     return cfg;
 }
 
-AudioDeviceConfig read_audio_device_config(Json const &config)
+AudioDeviceConfig read_audio_device_config(nlohmann::json const &config)
 {
     AudioDeviceConfig cfg;
     if (!config.is_object())
@@ -242,7 +252,7 @@ AudioDeviceConfig read_audio_device_config(Json const &config)
 }
 
 AudioKeepaliveConfig read_audio_keepalive_config(
-    Json const &config)
+    nlohmann::json const &config)
 {
     AudioKeepaliveConfig cfg;
     if (!config.is_object())
@@ -250,7 +260,7 @@ AudioKeepaliveConfig read_audio_keepalive_config(
 
     auto const &root = config;
     bool configured = false;
-    if (auto *value = json_find(root, "audio_keepalive")) {
+    if (auto value = root.find("audio_keepalive"); value != root.end()) {
         configured = true;
         if (value->is_boolean()) {
             cfg.enabled = value->get<bool>();
@@ -268,7 +278,8 @@ AudioKeepaliveConfig read_audio_keepalive_config(
         }
     }
 
-    if (auto *value = json_find(root, "audio_keepalive_interval_ms")) {
+    if (auto value = root.find("audio_keepalive_interval_ms");
+        value != root.end()) {
         configured = true;
         if ((value->is_number_integer() || value->is_number_unsigned()) &&
             value->get<int>() > 0) {
@@ -293,15 +304,16 @@ AudioKeepaliveConfig read_audio_keepalive_config(
     return cfg;
 }
 
-TtsAudioConfig read_tts_audio_config(Json const &session_config)
+TtsAudioConfig read_tts_audio_config(nlohmann::json const &session_config)
 {
     TtsAudioConfig cfg;
     if (session_config.is_object()) {
         auto const &root = session_config;
-        if (auto *tts = json_find(root, "tts"); tts && tts->is_object()) {
+        if (auto tts = root.find("tts");
+            tts != root.end() && tts->is_object()) {
             auto const &tts_obj = *tts;
-            if (auto *audio = json_find(tts_obj, "audio_config");
-                audio && audio->is_object()) {
+            if (auto audio = tts_obj.find("audio_config");
+                audio != tts_obj.end() && audio->is_object()) {
                 auto const &audio_obj = *audio;
                 cfg.sample_rate =
                     int_field(audio_obj, "sample_rate", cfg.sample_rate);
@@ -380,7 +392,7 @@ VoiceDialog::VoiceDialog(std::string config_file, VoiceDialogOptions options)
     std::string backend_id = "doubao";
     if (config_json.is_object()) {
         auto const &root = config_json;
-        if (auto *v = json_find(root, "voice_provider")) {
+        if (auto v = root.find("voice_provider"); v != root.end()) {
             if (v->is_string())
                 backend_id = v->get<std::string>();
         }
@@ -489,7 +501,7 @@ VoiceDialog::VoiceDialog(std::string config_file, std::string session_file,
     std::string backend_id = "doubao";
     if (config_json.is_object()) {
         auto const &root = config_json;
-        if (auto *v = json_find(root, "voice_provider")) {
+        if (auto v = root.find("voice_provider"); v != root.end()) {
             if (v->is_string())
                 backend_id = v->get<std::string>();
         }

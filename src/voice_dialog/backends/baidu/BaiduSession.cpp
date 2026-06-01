@@ -68,19 +68,23 @@ std::vector<uint8_t> base64_decode(std::string const &input)
     return out;
 }
 
-std::string string_field(JsonObject const &obj, char const *key)
+std::string string_field(nlohmann::json const &obj, char const *key)
 {
-    auto *value = json_find(obj, key);
-    if (!value || !value->is_string())
+    if (!obj.is_object())
+        return {};
+    auto value = obj.find(key);
+    if (value == obj.end() || !value->is_string())
         return {};
     return value->get<std::string>();
 }
 
-JsonObject object_field(JsonObject const &obj,
+nlohmann::json object_field(nlohmann::json const &obj,
                                  char const *key)
 {
-    auto *value = json_find(obj, key);
-    if (!value || !value->is_object())
+    if (!obj.is_object())
+        return {};
+    auto value = obj.find(key);
+    if (value == obj.end() || !value->is_object())
         return {};
     return *value;
 }
@@ -94,7 +98,7 @@ void log_unsupported_client_operation(char const *operation,
 }
 } // namespace
 
-BaiduSession::BaiduSession(Json &connection_config,
+BaiduSession::BaiduSession(nlohmann::json &connection_config,
                            voice_dialog::VoiceDialogSessionOptions options)
     : transport_(connection_config)
     , options_(std::move(options))
@@ -129,7 +133,7 @@ void BaiduSession::end_backend_connection()
 }
 
 void BaiduSession::begin_conversation(
-    Json &session_config,
+    nlohmann::json &session_config,
     std::function<void()> on_user_barge_in)
 {
     on_user_barge_in_ = std::move(on_user_barge_in);
@@ -160,7 +164,7 @@ void BaiduSession::send_microphone_frame(int16_t *pcm, size_t sample_count)
     auto *bytes = reinterpret_cast<uint8_t const *>(pcm);
     std::string audio = base64_encode(bytes, sample_count * sizeof(int16_t));
 
-    JsonObject event;
+    nlohmann::json event;
     event["type"] = "input_audio_buffer.append";
     event["audio"] = std::move(audio);
     uploaded_audio_frames_++;
@@ -197,17 +201,17 @@ void BaiduSession::notify_wake_word_detected(std::string keyword)
     log_unsupported_client_operation("notify_wake_word_detected", keyword);
 }
 
-JsonObject BaiduSession::make_default_session_update(
-    Json &session_config) const
+nlohmann::json BaiduSession::make_default_session_update(
+    nlohmann::json &session_config) const
 {
-    JsonObject session;
+    nlohmann::json session;
     if (session_config.is_object()) {
         auto const &root = session_config;
-        if (auto *baidu_session = json_find(root, "baidu_session");
-            baidu_session && baidu_session->is_object()) {
+        if (auto baidu_session = root.find("baidu_session");
+            baidu_session != root.end() && baidu_session->is_object()) {
             session = *baidu_session;
-        } else if (auto *baidu = json_find(root, "baidu");
-                   baidu && baidu->is_object()) {
+        } else if (auto baidu = root.find("baidu");
+                   baidu != root.end() && baidu->is_object()) {
             session = *baidu;
         }
     }
@@ -217,17 +221,17 @@ JsonObject BaiduSession::make_default_session_update(
     if (!session.contains("output_audio_format"))
         session["output_audio_format"] = "pcm16";
     if (!session.contains("turn_detection")) {
-        JsonObject turn_detection;
+        nlohmann::json turn_detection;
         turn_detection["type"] = "server_vad";
         session["turn_detection"] = std::move(turn_detection);
     }
     if (!session.contains("input_audio_transcription")) {
-        JsonObject transcription;
+        nlohmann::json transcription;
         transcription["model"] = "default";
         session["input_audio_transcription"] = std::move(transcription);
     }
 
-    JsonObject event;
+    nlohmann::json event;
     event["type"] = "session.update";
     event["session"] = std::move(session);
     return event;
@@ -236,7 +240,7 @@ JsonObject BaiduSession::make_default_session_update(
 void BaiduSession::handle_message(std::string message)
 {
     try {
-        Json value = Json::parse(message);
+        nlohmann::json value = nlohmann::json::parse(message);
         if (!value.is_object())
             return;
         auto const &obj = value;

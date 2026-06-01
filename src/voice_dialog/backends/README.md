@@ -74,7 +74,7 @@ namespace konodoki
 
 class MyApiSession : public voice_dialog::IVoiceDialogSession {
 public:
-    MyApiSession(Json &connection_config,
+    MyApiSession(nlohmann::json &connection_config,
                  voice_dialog::VoiceDialogSessionOptions options);
 
     void run() override;
@@ -85,7 +85,7 @@ public:
     void end_backend_connection() override;
 
     void begin_conversation(
-        Json &session_config,
+        nlohmann::json &session_config,
         std::function<void()> on_user_barge_in) override;
     void end_conversation() override;
 
@@ -224,7 +224,7 @@ public:
     std::string backend_id() const override;
 
     std::shared_ptr<IVoiceDialogSession>
-    create(Json &connection_config,
+    create(nlohmann::json &connection_config,
            VoiceDialogSessionOptions options) override;
 };
 
@@ -249,7 +249,7 @@ std::string MyApiVoiceDialogFactory::backend_id() const
 }
 
 std::shared_ptr<IVoiceDialogSession>
-MyApiVoiceDialogFactory::create(Json &connection_config,
+MyApiVoiceDialogFactory::create(nlohmann::json &connection_config,
                                 VoiceDialogSessionOptions options)
 {
     return std::make_shared<MyApiSession>(connection_config,
@@ -335,7 +335,7 @@ void register_builtin_voice_backends()
 ```cpp
 class MyApiSession : public voice_dialog::IVoiceDialogSession {
 public:
-    MyApiSession(Json &config,
+    MyApiSession(nlohmann::json &config,
                  voice_dialog::VoiceDialogSessionOptions options)
         : options_(std::move(options))
     {
@@ -349,7 +349,7 @@ public:
     void begin_backend_connection() override {}
     void end_backend_connection() override {}
 
-    void begin_conversation(Json &session_config,
+    void begin_conversation(nlohmann::json &session_config,
                             std::function<void()> on_user_barge_in) override
     {
         (void)session_config;

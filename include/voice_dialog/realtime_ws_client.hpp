@@ -61,8 +61,3 @@ private:
 };
 
 } // namespace konodoki::voice_dialog
-
-namespace konodoki
-{
-using RealtimeWsClient = voice_dialog::RealtimeWsClient;
-}

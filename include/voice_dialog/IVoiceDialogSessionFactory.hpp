@@ -1,7 +1,7 @@
 #pragma once
 
 #include "voice_dialog/IVoiceDialogSession.hpp"
-#include "voice_dialog/json.hpp"
+#include <nlohmann/json.hpp>
 #include <memory>
 #include <mutex>
 #include <string>
@@ -23,7 +23,7 @@ public:
     virtual std::string backend_id() const = 0;
 
     virtual std::shared_ptr<IVoiceDialogSession>
-    create(Json &connection_config,
+    create(nlohmann::json &connection_config,
            VoiceDialogSessionOptions options) = 0;
 };
 

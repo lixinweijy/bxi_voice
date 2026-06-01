@@ -9,7 +9,7 @@ class DoubaoVoiceDialogFactory final : public IVoiceDialogSessionFactory {
 public:
     std::string backend_id() const override;
     std::shared_ptr<IVoiceDialogSession>
-    create(Json &connection_config,
+    create(nlohmann::json &connection_config,
            VoiceDialogSessionOptions options) override;
 };
 

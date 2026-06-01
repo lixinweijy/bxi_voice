@@ -155,18 +155,18 @@ python.echo
 
 ```cpp
 #include "voice_dialog/VoiceDialog.hpp"
-#include "voice_dialog/json.hpp"
+#include <nlohmann/json.hpp>
 
-Json make_text_result(std::string text, bool is_error = false)
+nlohmann::json make_text_result(std::string text, bool is_error = false)
 {
-    JsonObject item;
+    nlohmann::json item;
     item["type"] = "text";
     item["text"] = std::move(text);
 
-    JsonArray content;
+    nlohmann::json content;
     content.emplace_back(std::move(item));
 
-    JsonObject result;
+    nlohmann::json result;
     result["content"] = std::move(content);
     result["isError"] = is_error;
     return result;
@@ -179,8 +179,8 @@ konodoki::VoiceDialogMcpTool status_tool;
 status_tool.name = "self.get_device_status";
 status_tool.description = "Get current device status.";
 status_tool.input_schema =
-    Json::parse(R"({"type":"object","properties":{}})");
-status_tool.handler = [](JsonObject const &arguments) {
+    nlohmann::json::parse(R"({"type":"object","properties":{}})");
+status_tool.handler = [](nlohmann::json const &arguments) {
     (void)arguments;
     return make_text_result(
         R"({"audio_speaker":{"volume":50},"screen":{"brightness":80}})");
@@ -194,7 +194,7 @@ auto voice_dialog = std::make_shared<konodoki::VoiceDialog>(
 
 手动注册和插件注册可以同时使用。`VoiceDialog` 会先加载配置里的插件目录，再合并 `VoiceDialogOptions::mcp_tools` 中手动注册的工具。
 
-手动注册的 handler 直接返回 `Json`，也必须是标准 MCP `CallToolResult`：
+手动注册的 handler 直接返回 `nlohmann::json`，也必须是标准 MCP `CallToolResult`：
 
 ```json
 {

@@ -1,6 +1,6 @@
 #pragma once
 
-#include "voice_dialog/json.hpp"
+#include <nlohmann/json.hpp>
 #include "voice_dialog/realtime_ws_client.hpp"
 #include <cstdint>
 #include <functional>
@@ -12,7 +12,7 @@ namespace konodoki
 
 class XiaozhiRealtimeTransport {
 public:
-    explicit XiaozhiRealtimeTransport(Json &config_jv);
+    explicit XiaozhiRealtimeTransport(nlohmann::json &config_jv);
 
     void set_text_message_handler(
         std::function<void(std::string)> on_message);
@@ -22,7 +22,7 @@ public:
     void run();
     void stop();
 
-    void write_json(Json const &message);
+    void write_json(nlohmann::json const &message);
     void write_text(std::string message);
     void write_binary(std::vector<uint8_t> payload);
 
@@ -30,9 +30,9 @@ public:
     std::string const &client_id() const noexcept;
 
 private:
-    void connect(Json &config_jv);
+    void connect(nlohmann::json &config_jv);
 
-    RealtimeWsClient client_;
+    voice_dialog::RealtimeWsClient client_;
 
     std::string device_id_;
     std::string client_id_;

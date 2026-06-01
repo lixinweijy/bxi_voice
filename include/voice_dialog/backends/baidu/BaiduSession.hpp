@@ -2,7 +2,7 @@
 
 #include "voice_dialog/IVoiceDialogSession.hpp"
 #include "voice_dialog/backends/baidu/baidu_realtime_transport.hpp"
-#include "voice_dialog/json.hpp"
+#include <nlohmann/json.hpp>
 #include <cstdint>
 #include <functional>
 #include <string>
@@ -12,7 +12,7 @@ namespace konodoki
 
 class BaiduSession : public voice_dialog::IVoiceDialogSession {
 public:
-    BaiduSession(Json &connection_config,
+    BaiduSession(nlohmann::json &connection_config,
                  voice_dialog::VoiceDialogSessionOptions options);
 
     void run() override;
@@ -21,7 +21,7 @@ public:
 
     void begin_backend_connection() override;
     void end_backend_connection() override;
-    void begin_conversation(Json &session_config,
+    void begin_conversation(nlohmann::json &session_config,
                             std::function<void()> on_user_barge_in) override;
     void end_conversation() override;
     void send_greeting(std::string text) override;
@@ -35,8 +35,8 @@ public:
 
 private:
     void handle_message(std::string message);
-    JsonObject make_default_session_update(
-        Json &session_config) const;
+    nlohmann::json make_default_session_update(
+        nlohmann::json &session_config) const;
 
     BaiduRealtimeTransport transport_;
     voice_dialog::VoiceDialogSessionOptions options_;

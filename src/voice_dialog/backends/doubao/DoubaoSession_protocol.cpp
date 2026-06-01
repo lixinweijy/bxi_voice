@@ -102,7 +102,7 @@ void DoubaoSession::handle_error(const DoubaoBinaryPacket &p)
     try {
         LOG(WARNING) << "[豆包] 发生错误，关闭当前会话后重新启动";
 
-        Json restart_config = session_config_snapshot_;
+        nlohmann::json restart_config = session_config_snapshot_;
         auto restart_on_user_barge_in = restart_on_user_barge_in_;
 
         if (!session_id_.empty()) {
@@ -127,7 +127,7 @@ void DoubaoSession::handle_session_started(const DoubaoBinaryPacket &p)
     session_started_ = true;
     try {
         std::string json_str(p.payload.begin(), p.payload.end());
-        Json jv = Json::parse(json_str);
+        nlohmann::json jv = nlohmann::json::parse(json_str);
         if (jv.is_object()) {
             auto const &obj = jv;
             if (obj.contains("dialog_id")) {
@@ -157,7 +157,7 @@ void DoubaoSession::handle_usage_response(const DoubaoBinaryPacket &p)
 {
     try {
         std::string json_str(p.payload.begin(), p.payload.end());
-        auto jv = Json::parse(json_str);
+        auto jv = nlohmann::json::parse(json_str);
         auto const &obj = jv;
         if (obj.contains("usage")) {
             auto const &usage = obj.at("usage");
@@ -208,17 +208,19 @@ void DoubaoSession::handle_tts_sentence_start(
     };
     try {
         std::string json_str(p.payload.begin(), p.payload.end());
-        Json jv = Json::parse(json_str);
+        nlohmann::json jv = nlohmann::json::parse(json_str);
         if (!jv.is_object()) {
             throw std::runtime_error("JSON is not an object");
         }
         auto const &obj = jv;
         std::string type_raw = "unknown";
-        if (auto *val = json_find(obj, "tts_type")) {
+        if (auto val = obj.find("tts_type");
+            val != obj.end() && val->is_string()) {
             type_raw = val->get<std::string>();
         }
         std::string text_preview = "unknown";
-        if (auto *val = json_find(obj, "text")) {
+        if (auto val = obj.find("text");
+            val != obj.end() && val->is_string()) {
             text_preview = val->get<std::string>();
         }
         std::string type_text;
@@ -272,7 +274,7 @@ void DoubaoSession::handle_asr_response(const DoubaoBinaryPacket &p)
 {
     try {
         std::string json_str(p.payload.begin(), p.payload.end());
-        Json jv = Json::parse(json_str);
+        nlohmann::json jv = nlohmann::json::parse(json_str);
         if (jv.is_object()) {
             auto const &obj = jv;
             if (obj.contains("results")) {
@@ -308,7 +310,7 @@ void DoubaoSession::handle_chat_response(const DoubaoBinaryPacket &p)
 {
     try {
         std::string json_str(p.payload.begin(), p.payload.end());
-        Json jv = Json::parse(json_str);
+        nlohmann::json jv = nlohmann::json::parse(json_str);
         if (jv.is_object()) {
             auto const &obj = jv;
             if (obj.contains("content")) {
@@ -368,7 +370,7 @@ void DoubaoSession::restart_connection_and_session()
         return;
     }
 
-    Json restart_config = session_config_snapshot_;
+    nlohmann::json restart_config = session_config_snapshot_;
     start_session(restart_config, restart_on_user_barge_in_);
 }
 
@@ -391,19 +393,23 @@ void DoubaoSession::finish_connection()
 }
 
 void DoubaoSession::start_session(
-    Json &session_jv,
+    nlohmann::json &session_jv,
     std::function<void()> on_user_barge_in)
 {
     //判断之前是否连接过了dialog，是的话继承上下文
+    if (!session_jv.is_object()) {
+        session_jv = nlohmann::json::object();
+    }
     auto &obj = session_jv;
-    auto *dialog_value = json_find(obj, "dialog_id");
+    auto dialog_value = obj.find("dialog_id");
     bool should_inherit_dialog =
         !dialog_id_.empty() &&
-        (!dialog_value ||
-         (dialog_value->is_string() && dialog_value->get<std::string>().empty()));
+        (dialog_value == obj.end() ||
+         (dialog_value->is_string() &&
+          dialog_value->get<std::string>().empty()));
     if (should_inherit_dialog) {
         obj["dialog_id"] = dialog_id_;
-    } else if (!dialog_value) {
+    } else if (dialog_value == obj.end()) {
         obj["dialog_id"] = dialog_id_;
     }
 
@@ -484,7 +490,7 @@ void DoubaoSession::send_hello(std::string hello)
                                               session_id_.end());
     say_hello_packet.option.session_id_size =
         static_cast<uint32_t>(say_hello_packet.option.session_id.size());
-    Json jv = { { "content", hello } };
+    nlohmann::json jv = { { "content", hello } };
     std::string json = jv.dump();
     say_hello_packet.payload.assign(json.begin(), json.end());
     say_hello_packet.payload_size =
@@ -544,7 +550,7 @@ void DoubaoSession::send_tts_text(bool start, bool end, std::string str)
                                              session_id_.end());
     chat_tts_packet.option.session_id_size =
         static_cast<uint32_t>(chat_tts_packet.option.session_id.size());
-    Json jv = { { "start", start },
+    nlohmann::json jv = { { "start", start },
                               { "content", str },
                               { "end", end } };
     std::string json = jv.dump();
@@ -577,7 +583,7 @@ void DoubaoSession::send_text_query(std::string str)
                                              session_id_.end());
     chat_tts_packet.option.session_id_size =
         static_cast<uint32_t>(chat_tts_packet.option.session_id.size());
-    Json jv = { { "content", str } };
+    nlohmann::json jv = { { "content", str } };
     std::string json = jv.dump();
     chat_tts_packet.payload.assign(json.begin(), json.end());
     chat_tts_packet.payload_size =
@@ -608,7 +614,7 @@ void DoubaoSession::send_external_context(std::string str)
                                              session_id_.end());
     chat_rag_packet.option.session_id_size =
         static_cast<uint32_t>(chat_rag_packet.option.session_id.size());
-    Json jv = { { "external_rag", str } };
+    nlohmann::json jv = { { "external_rag", str } };
     std::string json = jv.dump();
     chat_rag_packet.payload.assign(json.begin(), json.end());
     chat_rag_packet.payload_size =

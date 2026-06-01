@@ -11,7 +11,7 @@ std::string XiaozhiVoiceDialogFactory::backend_id() const
 }
 
 std::shared_ptr<IVoiceDialogSession>
-XiaozhiVoiceDialogFactory::create(Json &connection_config,
+XiaozhiVoiceDialogFactory::create(nlohmann::json &connection_config,
                                   VoiceDialogSessionOptions options)
 {
     return std::make_shared<XiaozhiSession>(connection_config,

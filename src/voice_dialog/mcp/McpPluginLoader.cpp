@@ -46,23 +46,24 @@ struct StdioServerConfig {
     std::vector<std::string> args;
 };
 
-std::string json_string(Json const &value, char const *key)
+std::string json_string(nlohmann::json const &value, char const *key)
 {
     if (!value.is_object())
         return {};
-    auto const &obj = value;
-    auto *found = json_find(obj, key);
-    if (!found || !found->is_string())
+    auto found = value.find(key);
+    if (found == value.end() || !found->is_string())
         return {};
     return found->get<std::string>();
 }
 
-std::vector<std::string> json_string_array(JsonObject const &obj,
+std::vector<std::string> json_string_array(nlohmann::json const &obj,
                                            char const *key)
 {
     std::vector<std::string> result;
-    auto *value = json_find(obj, key);
-    if (!value || !value->is_array())
+    if (!obj.is_object())
+        return result;
+    auto value = obj.find(key);
+    if (value == obj.end() || !value->is_array())
         return result;
     for (auto const &item : *value) {
         if (item.is_string())
@@ -113,7 +114,7 @@ std::string read_line(int fd)
     return line;
 }
 
-void validate_mcp_call_result(Json const &value);
+void validate_mcp_call_result(nlohmann::json const &value);
 
 class StdioMcpClient
     : public std::enable_shared_from_this<StdioMcpClient> {
@@ -140,14 +141,14 @@ public:
 
     std::vector<VoiceDialogMcpTool> list_tools()
     {
-        JsonObject params;
+        nlohmann::json params;
         auto response = request("tools/list", std::move(params));
         auto const &obj = response;
-        auto *result = json_find(obj, "result");
-        if (!result || !result->is_object())
+        auto result = obj.find("result");
+        if (result == obj.end() || !result->is_object())
             throw std::runtime_error("MCP tools/list missing result object");
-        auto *tools_value = json_find(*result, "tools");
-        if (!tools_value || !tools_value->is_array())
+        auto tools_value = result->find("tools");
+        if (tools_value == result->end() || !tools_value->is_array())
             return {};
 
         std::vector<VoiceDialogMcpTool> tools;
@@ -159,14 +160,15 @@ public:
             VoiceDialogMcpTool tool;
             tool.name = json_string(tool_value, "name");
             tool.description = json_string(tool_value, "description");
-            if (auto *schema = json_find(tool_obj, "inputSchema"))
+            if (auto schema = tool_obj.find("inputSchema");
+                schema != tool_obj.end())
                 tool.input_schema = *schema;
             if (tool.name.empty())
                 continue;
 
             std::string name = tool.name;
             tool.handler =
-                [self, name](JsonObject const &arguments) {
+                [self, name](nlohmann::json const &arguments) {
                     return self->call_tool(name, arguments);
                 };
             tools.push_back(std::move(tool));
@@ -174,20 +176,20 @@ public:
         return tools;
     }
 
-    Json call_tool(std::string const &name,
-                                 JsonObject const &arguments)
+    nlohmann::json call_tool(std::string const &name,
+                                 nlohmann::json const &arguments)
     {
-        JsonObject params;
+        nlohmann::json params;
         params["name"] = name;
         params["arguments"] = arguments;
         auto response = request("tools/call", std::move(params));
         auto const &obj = response;
-        if (auto *error = json_find(obj, "error")) {
+        if (auto error = obj.find("error"); error != obj.end()) {
             throw std::runtime_error("MCP stdio tools/call error: " +
                                      error->dump());
         }
-        auto *result = json_find(obj, "result");
-        if (!result)
+        auto result = obj.find("result");
+        if (result == obj.end())
             throw std::runtime_error("MCP stdio tools/call missing result");
         validate_mcp_call_result(*result);
         return *result;
@@ -233,27 +235,27 @@ private:
 
     void initialize()
     {
-        JsonObject params;
+        nlohmann::json params;
         params["protocolVersion"] = "2024-11-05";
-        JsonObject capabilities;
+        nlohmann::json capabilities;
         params["capabilities"] = std::move(capabilities);
-        JsonObject client_info;
+        nlohmann::json client_info;
         client_info["name"] = "bxi-voice";
         client_info["version"] = "1.0.0";
         params["clientInfo"] = std::move(client_info);
         request("initialize", std::move(params));
 
-        JsonObject notification;
+        nlohmann::json notification;
         notification["jsonrpc"] = "2.0";
         notification["method"] = "notifications/initialized";
         send(notification);
     }
 
-    Json request(std::string method, JsonObject params)
+    nlohmann::json request(std::string method, nlohmann::json params)
     {
         std::lock_guard<std::mutex> lock(mu_);
         int id = next_id_++;
-        JsonObject request;
+        nlohmann::json request;
         request["jsonrpc"] = "2.0";
         request["id"] = id;
         request["method"] = std::move(method);
@@ -265,8 +267,9 @@ private:
             if (!response.is_object())
                 continue;
             auto const &obj = response;
-            auto *response_id = json_find(obj, "id");
-            if (!response_id || !response_id->is_number_integer() ||
+            auto response_id = obj.find("id");
+            if (response_id == obj.end() ||
+                !response_id->is_number_integer() ||
                 response_id->get<int>() != id) {
                 continue;
             }
@@ -274,7 +277,7 @@ private:
         }
     }
 
-    void send(JsonObject const &message)
+    void send(nlohmann::json const &message)
     {
         std::string line = message.dump();
         line.push_back('\n');
@@ -282,10 +285,10 @@ private:
             throw std::runtime_error("failed to write MCP stdio message");
     }
 
-    Json read_message()
+    nlohmann::json read_message()
     {
         std::string line = read_line(stdout_fd_);
-        return Json::parse(line);
+        return nlohmann::json::parse(line);
     }
 
     StdioServerConfig config_;
@@ -296,18 +299,18 @@ private:
     int next_id_{ 1 };
 };
 
-void validate_mcp_call_result(Json const &value)
+void validate_mcp_call_result(nlohmann::json const &value)
 {
     if (!value.is_object())
         throw std::runtime_error("MCP tool result must be a JSON object");
     auto const &obj = value;
-    auto *content = json_find(obj, "content");
-    if (!content || !content->is_array()) {
+    auto content = obj.find("content");
+    if (content == obj.end() || !content->is_array()) {
         throw std::runtime_error(
             "MCP tool result must contain content array");
     }
-    if (auto *is_error = json_find(obj, "isError");
-        is_error && !is_error->is_boolean()) {
+    if (auto is_error = obj.find("isError");
+        is_error != obj.end() && !is_error->is_boolean()) {
         throw std::runtime_error("MCP tool result isError must be boolean");
     }
 }
@@ -327,7 +330,7 @@ int add_tool_callback(VoiceDialogMcpRegistrar *registrar,
     tool.name = definition->name;
     tool.description = definition->description ? definition->description : "";
     try {
-        tool.input_schema = Json::parse(definition->input_schema_json);
+        tool.input_schema = nlohmann::json::parse(definition->input_schema_json);
     } catch (std::exception const &e) {
         LOG(ERROR) << "MCP 插件工具 input_schema_json 解析失败: "
                    << tool.name << " error=" << e.what();
@@ -340,7 +343,7 @@ int add_tool_callback(VoiceDialogMcpRegistrar *registrar,
     auto user_data = definition->user_data;
     tool.handler =
         [plugin, call, free_result, user_data](
-            JsonObject const &arguments) -> Json {
+            nlohmann::json const &arguments) -> nlohmann::json {
         (void)plugin;
         std::string arguments_json = arguments.dump();
         char *raw_result = call(arguments_json.c_str(), user_data);
@@ -351,7 +354,7 @@ int add_tool_callback(VoiceDialogMcpRegistrar *registrar,
         if (free_result)
             free_result(raw_result, user_data);
 
-        Json result = Json::parse(result_json);
+        nlohmann::json result = nlohmann::json::parse(result_json);
         validate_mcp_call_result(result);
         return result;
     };
@@ -399,19 +402,19 @@ load_mcp_tools_from_plugin_file(std::filesystem::path const &path)
     return std::move(context.tools);
 }
 
-std::vector<std::string> plugin_dirs_from_config(Json const &config)
+std::vector<std::string> plugin_dirs_from_config(nlohmann::json const &config)
 {
     std::vector<std::string> dirs;
     if (!config.is_object())
         return dirs;
     auto const &root = config;
-    auto *mcp = json_find(root, "mcp");
-    if (!mcp || !mcp->is_object())
+    auto mcp = root.find("mcp");
+    if (mcp == root.end() || !mcp->is_object())
         return dirs;
 
     auto const &mcp_obj = *mcp;
-    auto *plugin_dirs = json_find(mcp_obj, "plugin_dirs");
-    if (plugin_dirs && plugin_dirs->is_array()) {
+    auto plugin_dirs = mcp_obj.find("plugin_dirs");
+    if (plugin_dirs != mcp_obj.end() && plugin_dirs->is_array()) {
         for (auto const &dir : *plugin_dirs) {
             if (dir.is_string())
                 dirs.emplace_back(dir.get<std::string>());
@@ -425,19 +428,19 @@ std::vector<std::string> plugin_dirs_from_config(Json const &config)
 }
 
 std::vector<std::string> plugin_files_from_config(
-    Json const &config)
+    nlohmann::json const &config)
 {
     std::vector<std::string> files;
     if (!config.is_object())
         return files;
     auto const &root = config;
-    auto *mcp = json_find(root, "mcp");
-    if (!mcp || !mcp->is_object())
+    auto mcp = root.find("mcp");
+    if (mcp == root.end() || !mcp->is_object())
         return files;
 
     auto const &mcp_obj = *mcp;
-    auto *plugins = json_find(mcp_obj, "plugins");
-    if (plugins && plugins->is_array()) {
+    auto plugins = mcp_obj.find("plugins");
+    if (plugins != mcp_obj.end() && plugins->is_array()) {
         for (auto const &plugin : *plugins) {
             if (plugin.is_string())
                 files.emplace_back(plugin.get<std::string>());
@@ -451,21 +454,21 @@ std::vector<std::string> plugin_files_from_config(
 }
 
 std::vector<StdioServerConfig> stdio_servers_from_config(
-    Json const &config)
+    nlohmann::json const &config)
 {
     std::vector<StdioServerConfig> servers;
     if (!config.is_object())
         return servers;
     auto const &root = config;
-    auto *mcp = json_find(root, "mcp");
-    if (!mcp || !mcp->is_object())
+    auto mcp = root.find("mcp");
+    if (mcp == root.end() || !mcp->is_object())
         return servers;
 
     auto const &mcp_obj = *mcp;
-    auto append_servers = [&servers](Json const *value) {
-        if (!value || !value->is_array())
+    auto append_servers = [&servers](nlohmann::json const &value) {
+        if (!value.is_array())
             return;
-        for (auto const &item : *value) {
+        for (auto const &item : value) {
             if (!item.is_object())
                 continue;
             auto const &obj = item;
@@ -478,8 +481,14 @@ std::vector<StdioServerConfig> stdio_servers_from_config(
         }
     };
 
-    append_servers(json_find(mcp_obj, "stdio_servers"));
-    append_servers(json_find(mcp_obj, "python_servers"));
+    if (auto stdio_servers = mcp_obj.find("stdio_servers");
+        stdio_servers != mcp_obj.end()) {
+        append_servers(*stdio_servers);
+    }
+    if (auto python_servers = mcp_obj.find("python_servers");
+        python_servers != mcp_obj.end()) {
+        append_servers(*python_servers);
+    }
     return servers;
 }
 
@@ -547,7 +556,7 @@ load_mcp_tools_from_plugin(std::string const &path)
 }
 
 std::vector<VoiceDialogMcpTool>
-load_mcp_tools_from_config(Json const &config)
+load_mcp_tools_from_config(nlohmann::json const &config)
 {
     std::vector<VoiceDialogMcpTool> tools;
     for (auto const &dir : plugin_dirs_from_config(config)) {

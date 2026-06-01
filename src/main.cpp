@@ -19,9 +19,7 @@
 #include <vector>
 #include <fstream>
 #include <unordered_map>
-#include "voice_dialog/json.hpp"
-
-using konodoki::Json;
+#include <nlohmann/json.hpp>
 
 namespace
 {
@@ -75,7 +73,7 @@ CliOptions parse_cli(int argc, char **argv)
 
 std::unordered_map<std::string, std::vector<std::string>> reply_map;
 std::unordered_map<std::string, std::vector<std::string>>
-tag_invoke(const Json &jv)
+tag_invoke(const nlohmann::json &jv)
 {
     std::unordered_map<std::string, std::vector<std::string>> result;
 
@@ -191,7 +189,7 @@ int main(int argc, char **argv)
     std::ifstream reply_ifs(reply_file);
     std::string content((std::istreambuf_iterator<char>(reply_ifs)),
                         std::istreambuf_iterator<char>());
-    auto reply_array = Json::parse(content);
+    auto reply_array = nlohmann::json::parse(content);
     reply_map = tag_invoke(reply_array);
     std::cout << "自定义回复大小: " << reply_map.size() << "\n";
     for (const auto &pair : reply_map) {

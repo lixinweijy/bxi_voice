@@ -27,14 +27,13 @@ namespace konodoki
 
 namespace
 {
-std::string json_string(Json const &value, char const *key,
+std::string json_string(nlohmann::json const &value, char const *key,
                         std::string fallback = {})
 {
     if (!value.is_object())
         return fallback;
-    auto const &obj = value;
-    auto *found = json_find(obj, key);
-    if (!found || !found->is_string())
+    auto found = value.find(key);
+    if (found == value.end() || !found->is_string())
         return fallback;
     return found->get<std::string>();
 }
@@ -287,7 +286,7 @@ std::string join_path(std::string const &dir, std::string const &filename)
     return dir + "/" + filename;
 }
 
-std::string default_public_key_path(Json const &config)
+std::string default_public_key_path(nlohmann::json const &config)
 {
     if (auto path = json_string(config, "public_key_path"); !path.empty()) {
         return path;
@@ -362,17 +361,24 @@ std::string rsa_public_encrypt_base64(std::string const &public_key_file,
     return base64_encode(encrypted.data(), encrypted.size());
 }
 
-void fill_generated_auth_headers(JsonObject &headers,
+void fill_generated_auth_headers(nlohmann::json &headers,
                                  std::string const &public_key_file)
 {
-    auto *access_key = json_find(headers, "X-Api-Access-Key");
-    auto *robot_key = json_find(headers, "X-Api-Robot-Key");
-    auto *connect_id = json_find(headers, "X-Api-Connect-Id");
-    auto const needs_access_key = access_key && access_key->is_string() &&
+    if (!headers.is_object()) {
+        return;
+    }
+
+    auto access_key = headers.find("X-Api-Access-Key");
+    auto robot_key = headers.find("X-Api-Robot-Key");
+    auto connect_id = headers.find("X-Api-Connect-Id");
+    auto const needs_access_key = access_key != headers.end() &&
+                                  access_key->is_string() &&
                                   access_key->get<std::string>().empty();
-    auto const needs_robot_key = robot_key && robot_key->is_string() &&
+    auto const needs_robot_key = robot_key != headers.end() &&
+                                 robot_key->is_string() &&
                                  robot_key->get<std::string>().empty();
-    auto const needs_connect_id = connect_id && connect_id->is_string() &&
+    auto const needs_connect_id = connect_id != headers.end() &&
+                                  connect_id->is_string() &&
                                   connect_id->get<std::string>().empty();
     if (!needs_access_key && !needs_robot_key && !needs_connect_id) {
         return;
@@ -394,16 +400,15 @@ void fill_generated_auth_headers(JsonObject &headers,
     }
 }
 
-Json const &required_object_field(Json const &root,
+nlohmann::json const &required_object_field(nlohmann::json const &root,
                                                 char const *key)
 {
     if (!root.is_object()) {
         throw std::runtime_error("doubao config must be a JSON object");
     }
 
-    auto const &obj = root;
-    auto *value = json_find(obj, key);
-    if (!value || !value->is_object()) {
+    auto value = root.find(key);
+    if (value == root.end() || !value->is_object()) {
         throw std::runtime_error(std::string("doubao ") + key +
                                  " must be a JSON object");
     }
@@ -411,14 +416,14 @@ Json const &required_object_field(Json const &root,
 }
 } // namespace
 
-JsonObject DoubaoConnectConfig::make_headers() const
+nlohmann::json DoubaoConnectConfig::make_headers() const
 {
     auto headers = header_template;
     fill_generated_auth_headers(headers, public_key_path);
     return headers;
 }
 
-DoubaoConfig read_doubao_config(Json const &config)
+DoubaoConfig read_doubao_config(nlohmann::json const &config)
 {
     auto const &ws_config = required_object_field(config, "ws_connect_config");
 
@@ -434,8 +439,8 @@ DoubaoConfig read_doubao_config(Json const &config)
         infer_scheme(cfg.websocket.scheme, cfg.websocket.port);
     cfg.websocket.public_key_path = default_public_key_path(config);
 
-    if (auto *headers = json_find(ws_config, "headers");
-        headers && headers->is_object()) {
+    if (auto headers = ws_config.find("headers");
+        headers != ws_config.end() && headers->is_object()) {
         cfg.websocket.header_template = *headers;
     }
 

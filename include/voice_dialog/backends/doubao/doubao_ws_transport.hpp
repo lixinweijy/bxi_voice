@@ -36,7 +36,7 @@ private:
     std::atomic_bool stopped_{ false };
     DoubaoConnectConfig config_;
     mutable std::mutex reconnect_mtx_;
-    RealtimeWsClient client_;
+    voice_dialog::RealtimeWsClient client_;
 
     std::function<void(DoubaoBinaryPacket)> packet_handler_;
 };
