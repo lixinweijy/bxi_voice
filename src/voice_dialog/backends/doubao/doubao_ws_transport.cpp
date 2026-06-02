@@ -9,7 +9,7 @@ namespace konodoki
 
 DoubaoWsTransport::DoubaoWsTransport(DoubaoConnectConfig config)
     : config_(std::move(config))
-    , client_("豆包")
+    , client_("BXI")
 {
     client_.set_tls_config({ config_.tls_version });
     client_.set_binary_handler([this](std::vector<uint8_t> payload) {
@@ -70,7 +70,7 @@ bool DoubaoWsTransport::reconnect_if_disconnected()
         connect_websocket();
         return client_.is_connected();
     } catch (std::exception const &e) {
-        LOG(ERROR) << "豆包 WebSocket 重连失败: " << e.what();
+        LOG(ERROR) << "BXI WebSocket 重连失败: " << e.what();
         return false;
     }
 }

@@ -60,9 +60,9 @@ voice_dialog::BackendCapabilities DoubaoBackendAdapter::capabilities() const
 void DoubaoBackendAdapter::connect()
 {
     if (!transport_.is_connected()) {
-        emit_status("[豆包] 正在连接实时语音 WebSocket");
+        emit_status("[BXI] 正在连接实时语音 WebSocket");
         transport_.connect();
-        emit_status("[豆包] WebSocket 连接已建立");
+        emit_status("[BXI] WebSocket 连接已建立");
     }
     start_connection();
 }
@@ -147,7 +147,7 @@ void DoubaoBackendAdapter::wake_word(std::string keyword)
                         send_text_query(std::move(keyword));
                     }
                 } catch (std::exception const &e) {
-                    LOG(ERROR) << "[豆包] 唤醒后重连恢复失败: " << e.what();
+                    LOG(ERROR) << "[BXI] 唤醒后重连恢复失败: " << e.what();
                 }
                 state_->reconnecting_after_wake.store(false);
             });

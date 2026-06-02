@@ -21,7 +21,7 @@ struct DoubaoBackendAdapterOptions {
     std::string hello_text;
 };
 
-/** 豆包协议栈上的 VoiceBackend 实现。 */
+/** BXI协议栈上的 VoiceBackend 实现。 */
 class DoubaoBackendAdapter : public voice_dialog::VoiceBackend {
 public:
     DoubaoBackendAdapter(DoubaoConfig config, DoubaoTurnConfig turn_config,

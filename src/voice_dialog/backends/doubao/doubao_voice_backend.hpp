@@ -20,7 +20,7 @@ private:
     std::string backend_id_;
 };
 
-/** 向 VoiceDialogBackendRegistry 注册豆包后端（幂等）。 */
+/** 向 VoiceDialogBackendRegistry 注册BXI后端（幂等）。 */
 void register_doubao_voice_backend();
 
 } // namespace konodoki::voice_dialog

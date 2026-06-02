@@ -86,22 +86,22 @@ void DoubaoBackendAdapter::drop_current_tts_sentence()
 void DoubaoBackendAdapter::handle_error(const DoubaoBinaryPacket &p)
 {
     std::string payload(p.payload.begin(), p.payload.end());
-    LOG(ERROR) << "[豆包错误] event=" << p.option.event
+    LOG(ERROR) << "[BXI错误] event=" << p.option.event
                << " code=" << p.option.code
                << (payload.empty() ? "" : " payload=") << payload;
 
     if (!state_->has_turn_config_snapshot) {
-        LOG(ERROR) << "[豆包] 没有可用于重启的 session 配置，跳过重启";
+        LOG(ERROR) << "[BXI] 没有可用于重启的 session 配置，跳过重启";
         return;
     }
     if (state_->restarting_session) {
-        LOG(WARNING) << "[豆包] 会话正在重启，忽略重复错误事件";
+        LOG(WARNING) << "[BXI] 会话正在重启，忽略重复错误事件";
         return;
     }
 
     state_->restarting_session = true;
     try {
-        LOG(WARNING) << "[豆包] 发生错误，关闭当前会话后重新启动";
+        LOG(WARNING) << "[BXI] 发生错误，关闭当前会话后重新启动";
 
         if (!state_->session_id.empty()) {
             finish_session();
@@ -113,7 +113,7 @@ void DoubaoBackendAdapter::handle_error(const DoubaoBinaryPacket &p)
 
         start_session(state_->turn_config_snapshot);
     } catch (const std::exception &e) {
-        LOG(ERROR) << "[豆包] session 重启失败: " << e.what();
+        LOG(ERROR) << "[BXI] session 重启失败: " << e.what();
     }
     state_->restarting_session = false;
 }
@@ -126,7 +126,7 @@ void DoubaoBackendAdapter::handle_session_started(const DoubaoBinaryPacket &p)
             DoubaoProtocolCodec::decode_session_started_dialog_id(p);
         if (dialog_id) {
             state_->dialog_id = *dialog_id;
-            emit_status("[豆包] 会话启动 dialog_id=" + *dialog_id);
+            emit_status("[BXI] 会话启动 dialog_id=" + *dialog_id);
         }
     } catch (const std::exception &e) {
         LOG(ERROR) << "异常: " << e.what();
@@ -139,7 +139,7 @@ void DoubaoBackendAdapter::handle_session_started(const DoubaoBinaryPacket &p)
 void DoubaoBackendAdapter::handle_session_finished(const DoubaoBinaryPacket &p)
 {
     (void)p;
-    emit_status("[豆包] 会话结束 dialog_id=" + state_->dialog_id);
+    emit_status("[BXI] 会话结束 dialog_id=" + state_->dialog_id);
     state_->session_started = false;
 }
 
@@ -155,7 +155,7 @@ void DoubaoBackendAdapter::handle_usage_response(const DoubaoBinaryPacket &p)
                           usage->output_text_tokens,
                           usage->output_audio_tokens);
         std::ostringstream usage_status;
-        usage_status << "[豆包] 消耗统计 输入: 文本("
+        usage_status << "[BXI] 消耗统计 输入: 文本("
                      << usage->input_text_tokens << ") 音频("
                      << usage->input_audio_tokens << ") 输出: 文本("
                      << usage->output_text_tokens << ") 音频("
@@ -165,7 +165,7 @@ void DoubaoBackendAdapter::handle_usage_response(const DoubaoBinaryPacket &p)
                             usage->output_audio_tokens;
         emit_status(usage_status.str());
         if (usage->has_cached_text_tokens) {
-            emit_status("[豆包] 缓存命中: " +
+            emit_status("[BXI] 缓存命中: " +
                         std::to_string(usage->cached_text_tokens));
             state_->usage.add_cached_text(usage->cached_text_tokens);
         }
@@ -211,7 +211,7 @@ void DoubaoBackendAdapter::handle_tts_sentence_start(
 void DoubaoBackendAdapter::handle_tts_sentence_end(const DoubaoBinaryPacket &p)
 {
     (void)p;
-    emit_status("[豆包] 合成音频分句结束");
+    emit_status("[BXI] 合成音频分句结束");
 }
 
 void DoubaoBackendAdapter::handle_tts_audio(const DoubaoBinaryPacket &p)
@@ -224,14 +224,14 @@ void DoubaoBackendAdapter::handle_tts_audio(const DoubaoBinaryPacket &p)
 void DoubaoBackendAdapter::handle_asr_info(const DoubaoBinaryPacket &p)
 {
     (void)p;
-    emit_status("[豆包] 用户开始说话");
+    emit_status("[BXI] 用户开始说话");
     if (event_handler_) {
         event_handler_(voice_dialog::BackendEvent::user_barge_in());
     }
     if (state_->chat_response_stream.str().size() > 0) {
         std::string is_blocked =
             (state_->sentence_wait == 1) ? "[被用户自定义回复拦截]" : "";
-        emit_status("[豆包] 模型回复" + is_blocked + ": " +
+        emit_status("[BXI] 模型回复" + is_blocked + ": " +
                     state_->chat_response_stream.str());
         std::stringstream().swap(state_->chat_response_stream);
     }
@@ -276,7 +276,7 @@ void DoubaoBackendAdapter::handle_chat_ended(const DoubaoBinaryPacket &p)
     (void)p;
     std::string is_blocked =
         (state_->sentence_wait == 1) ? "[被用户自定义回复拦截]" : "";
-    emit_status("[豆包] 模型回复" + is_blocked + ": " +
+    emit_status("[BXI] 模型回复" + is_blocked + ": " +
                 state_->chat_response_stream.str());
     if (event_handler_) {
         event_handler_(voice_dialog::BackendEvent::model_response(
@@ -292,13 +292,13 @@ void DoubaoBackendAdapter::start_connection()
 
 void DoubaoBackendAdapter::restart_connection_and_session()
 {
-    LOG(WARNING) << "[豆包] WebSocket 已重连，重新握手并恢复会话";
+    LOG(WARNING) << "[BXI] WebSocket 已重连，重新握手并恢复会话";
 
     state_->reset_response_streams();
 
     start_connection();
     if (!state_->has_turn_config_snapshot) {
-        LOG(ERROR) << "[豆包] 没有可用于重启的 session 配置，跳过恢复会话";
+        LOG(ERROR) << "[BXI] 没有可用于重启的 session 配置，跳过恢复会话";
         return;
     }
 
