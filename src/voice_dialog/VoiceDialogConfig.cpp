@@ -221,13 +221,25 @@ std::string config_api_tls_version(nlohmann::json const &connection_json)
 std::string config_api_robot_key(std::string const &backend_id,
                                  nlohmann::json const &connection_json)
 {
-    if (backend_id == "bxi") {
+    if (backend_id == "bxi" || backend_id == "doubao") {
         return ::konodoki::make_doubao_config_robot_key(connection_json);
     }
 
     auto const ws_config = object_field(connection_json, "ws_connect_config");
     auto const headers = object_field(ws_config, "headers");
     return string_field(headers, "X-Api-Robot-Key");
+}
+
+std::string config_api_access_key(std::string const &backend_id,
+                                  nlohmann::json const &connection_json)
+{
+    if (backend_id == "bxi" || backend_id == "doubao") {
+        return ::konodoki::make_doubao_config_access_key(connection_json);
+    }
+
+    auto const ws_config = object_field(connection_json, "ws_connect_config");
+    auto const headers = object_field(ws_config, "headers");
+    return string_field(headers, "X-Api-Access-Key");
 }
 
 void merge_json_override(nlohmann::json &base, nlohmann::json const &patch)
@@ -363,15 +375,21 @@ bool apply_cloud_config_override(std::string const &config_file_path,
     }
 
     std::string robot_key;
+    std::string access_key;
     try {
         robot_key = config_api_robot_key(backend_id, connection_json);
+        access_key = config_api_access_key(backend_id, connection_json);
     } catch (std::exception const &e) {
-        LOG(WARNING) << "云端配置跳过：生成 Robot-Key 失败: "
+        LOG(WARNING) << "云端配置跳过：生成认证 header 失败: "
                      << e.what();
         return false;
     }
     if (robot_key.empty()) {
         LOG(WARNING) << "云端配置跳过：X-Api-Robot-Key 为空";
+        return false;
+    }
+    if (access_key.empty()) {
+        LOG(WARNING) << "云端配置跳过：X-Api-Access-Key 为空";
         return false;
     }
 
@@ -382,7 +400,10 @@ bool apply_cloud_config_override(std::string const &config_file_path,
         headers["User-Agent"] = "bxi-voice-config-client/1.0";
 
         nlohmann::json request;
-        request["robot_key"] = std::move(robot_key);
+        request["robot_key"] = robot_key;
+        request["access_key"] = access_key;
+        request["headers"]["X-Api-Robot-Key"] = std::move(robot_key);
+        request["headers"]["X-Api-Access-Key"] = std::move(access_key);
 
         MbedTlsHttpClient client(config_api_tls_version(connection_json));
         auto response = client.post(url, std::move(headers), request.dump());
