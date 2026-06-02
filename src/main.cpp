@@ -164,7 +164,9 @@ std::string reply_file = "config/custom_reply.json";
 void signal_handler(int signal)
 {
     if (signal == SIGINT) {
-        voice_dialog->Stop();
+        if (voice_dialog) {
+            voice_dialog->Stop();
+        }
         std::cout << "程序结束!" << std::endl;
     }
 }
@@ -216,13 +218,18 @@ int main(int argc, char **argv)
                                          response_cb, cli.hello);
     options.status_cb = status_cb;
     options.wait_for_user_cb = wait_for_user_cb;
-    if (!cli.session_file.empty()) {
-        voice_dialog = std::make_shared<konodoki::VoiceDialog>(
-            cli.config_file, cli.session_file, std::move(options));
-    } else {
-        voice_dialog = std::make_shared<konodoki::VoiceDialog>(
-            cli.config_file, std::move(options));
+    try {
+        if (!cli.session_file.empty()) {
+            voice_dialog = std::make_shared<konodoki::VoiceDialog>(
+                cli.config_file, cli.session_file, std::move(options));
+        } else {
+            voice_dialog = std::make_shared<konodoki::VoiceDialog>(
+                cli.config_file, std::move(options));
+        }
+        voice_dialog->Run();
+    } catch (std::exception const &e) {
+        std::cerr << "运行失败: " << e.what() << std::endl;
+        return 1;
     }
-    voice_dialog->Run();
     return 0;
 }

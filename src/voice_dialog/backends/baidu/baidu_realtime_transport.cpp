@@ -29,6 +29,7 @@ BaiduRealtimeTransport::BaiduRealtimeTransport(BaiduConnectionConfig config)
     : config_(std::move(config))
     , client_("百度")
 {
+    client_.set_tls_config({ config_.tls_version });
     client_.set_text_handler([this](std::string message) {
         if (message_handler_) {
             message_handler_(std::move(message));

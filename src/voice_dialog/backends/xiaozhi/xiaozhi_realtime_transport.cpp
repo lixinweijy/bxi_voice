@@ -1,5 +1,7 @@
 #include "xiaozhi_realtime_transport.hpp"
 
+#include "mbedtls_http_client.hpp"
+
 #include <arpa/inet.h>
 #include <cerrno>
 #include <cctype>
@@ -9,8 +11,6 @@
 #include <cstring>
 #include <iomanip>
 #include <ifaddrs.h>
-#include <ixwebsocket/IXHttpClient.h>
-#include <ixwebsocket/IXSocketTLSOptions.h>
 #include <net/if.h>
 #include <netpacket/packet.h>
 #include <ng-log/logging.h>
@@ -235,47 +235,35 @@ nlohmann::json make_ota_payload(std::string const &ip,
 nlohmann::json post_ota_request(UrlParts const &ota_url,
                       std::string const &device_id,
                       std::string const &client_id,
-                      std::string const &ip)
+                      std::string const &ip,
+                      std::string const &tls_version)
 {
     if (ota_url.scheme != "http" && ota_url.scheme != "https") {
         throw std::runtime_error(
             "xiaozhi ota_host currently supports http:// or https:// URLs");
     }
 
-    ix::HttpClient client;
-    ix::SocketTLSOptions tls_options;
-    tls_options.caFile = "NONE";
-    tls_options.disable_hostname_validation = true;
-    client.setTLSOptions(tls_options);
-
-    auto args = client.createRequest();
-    args->connectTimeout = 20;
-    args->transferTimeout = 60;
-    args->compress = false;
-    args->extraHeaders["Accept"] = "*/*";
-    args->extraHeaders["Accept-Language"] = "zh-CN,zh;q=0.9";
-    args->extraHeaders["Connection"] = "keep-alive";
-    args->extraHeaders["Content-Type"] = "application/json";
-    args->extraHeaders["User-Agent"] =
+    voice_dialog::MbedTlsHttpClient::Headers headers;
+    headers["Accept"] = "*/*";
+    headers["Accept-Language"] = "zh-CN,zh;q=0.9";
+    headers["Connection"] = "close";
+    headers["Content-Type"] = "application/json";
+    headers["User-Agent"] =
         "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 "
         "(KHTML, like Gecko) Chrome/147.0.0.0 Safari/537.36";
-    args->extraHeaders["Device-Id"] = device_id;
-    args->extraHeaders["Client-Id"] = client_id;
+    headers["Device-Id"] = device_id;
+    headers["Client-Id"] = client_id;
 
     auto body = make_ota_payload(ip, device_id, client_id).dump();
-    auto response = client.post(full_url(ota_url), body, args);
-    if (!response || response->errorCode != ix::HttpErrorCode::Ok) {
-        throw std::runtime_error("xiaozhi OTA request failed: " +
-                                 (response ? response->errorMsg
-                                           : "no response"));
-    }
-    if (response->statusCode < 200 || response->statusCode >= 300) {
+    voice_dialog::MbedTlsHttpClient client(tls_version);
+    auto response = client.post(full_url(ota_url), std::move(headers), body);
+    if (response.status_code < 200 || response.status_code >= 300) {
         throw std::runtime_error("xiaozhi OTA request failed: HTTP " +
-                                 std::to_string(response->statusCode) + " " +
-                                 response->body);
+                                 std::to_string(response.status_code) + " " +
+                                 response.body);
     }
 
-    return nlohmann::json::parse(response->body);
+    return nlohmann::json::parse(response.body);
 }
 
 void emit_status(XiaozhiRealtimeTransport::StatusHandler const &handler,
@@ -346,6 +334,7 @@ XiaozhiRealtimeTransport::XiaozhiRealtimeTransport(
     : config_(std::move(config))
     , client_("小智")
 {
+    client_.set_tls_config({ config_.tls_version });
     client_.set_text_handler([this](std::string message) {
         if (text_message_handler_) {
             text_message_handler_(std::move(message));
@@ -415,7 +404,8 @@ void XiaozhiRealtimeTransport::connect()
     client_id_ = client_id;
 
     auto ota_url = parse_url(config_.ota_host, config_.ota_port);
-    auto ota_response = post_ota_request(ota_url, device_id, client_id, ip);
+    auto ota_response = post_ota_request(ota_url, device_id, client_id, ip,
+                                         config_.tls_version);
     if (!ota_response.is_object()) {
         throw std::runtime_error("xiaozhi OTA response is not a JSON object");
     }

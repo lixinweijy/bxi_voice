@@ -5,14 +5,15 @@
 #include <cstdint>
 #include <functional>
 #include <map>
+#include <memory>
 #include <mutex>
 #include <string>
 #include <vector>
 
-#include <ixwebsocket/IXWebSocket.h>
-
 namespace konodoki::voice_dialog
 {
+
+class MbedTlsWebSocketClient;
 
 class RealtimeWsClient {
 public:
@@ -20,11 +21,16 @@ public:
     using TextHandler = std::function<void(std::string)>;
     using BinaryHandler = std::function<void(std::vector<uint8_t>)>;
 
+    struct TlsConfig {
+        std::string version;
+    };
+
     explicit RealtimeWsClient(std::string name);
     ~RealtimeWsClient();
 
     void set_text_handler(TextHandler handler);
     void set_binary_handler(BinaryHandler handler);
+    void set_tls_config(TlsConfig config);
 
     void connect(std::string url, Headers headers = {});
     bool reconnect_if_disconnected();
@@ -39,13 +45,14 @@ public:
 
 private:
     void start_locked();
-    void configure_socket_locked();
-    void handle_message(ix::WebSocketMessagePtr const &msg);
+    void start_mbedtls_locked();
+    void handle_mbedtls_close(std::string reason);
 
     std::string name_;
     std::string url_;
     Headers headers_;
-    ix::WebSocket ws_;
+    TlsConfig tls_config_;
+    std::shared_ptr<MbedTlsWebSocketClient> mbedtls_ws_;
 
     mutable std::mutex state_mtx_;
     std::condition_variable state_cv_;

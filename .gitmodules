@@ -10,9 +10,6 @@
 [submodule "thirdpart/json"]
 	path = thirdpart/json
 	url = https://github.com/nlohmann/json.git
-[submodule "thirdpart/IXWebSocket"]
-	path = thirdpart/IXWebSocket
-	url = https://github.com/machinezone/IXWebSocket.git
 [submodule "thirdpart/mbedtls"]
 	path = thirdpart/mbedtls
 	url = https://github.com/Mbed-TLS/mbedtls.git

@@ -13,6 +13,7 @@ struct BaiduConnectionConfig {
     std::string access_token;
     std::string api_key;
     std::string authorization;
+    std::string tls_version;
 };
 
 struct BaiduTurnConfig {

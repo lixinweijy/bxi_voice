@@ -11,6 +11,7 @@ DoubaoWsTransport::DoubaoWsTransport(DoubaoConnectConfig config)
     : config_(std::move(config))
     , client_("豆包")
 {
+    client_.set_tls_config({ config_.tls_version });
     client_.set_binary_handler([this](std::vector<uint8_t> payload) {
         auto packet = parse_doubao_packet(payload);
         if (packet_handler_) {

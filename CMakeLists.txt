@@ -27,12 +27,6 @@ set(ENABLE_PROGRAMS OFF CACHE BOOL "Disable mbedTLS programs" FORCE)
 set(ENABLE_TESTING OFF CACHE BOOL "Disable mbedTLS tests" FORCE)
 set(GEN_FILES OFF CACHE BOOL "Use checked-in mbedTLS generated files" FORCE)
 set(MBEDTLS_FATAL_WARNINGS OFF CACHE BOOL "Do not treat mbedTLS warnings as errors" FORCE)
-set(USE_TLS ON CACHE BOOL "Enable IXWebSocket TLS" FORCE)
-set(USE_MBED_TLS ON CACHE BOOL "Use mbedTLS for IXWebSocket TLS" FORCE)
-set(USE_OPEN_SSL OFF CACHE BOOL "Disable IXWebSocket OpenSSL backend" FORCE)
-set(USE_ZLIB OFF CACHE BOOL "Disable IXWebSocket zlib dependency" FORCE)
-set(IXWEBSOCKET_INSTALL OFF CACHE BOOL "Disable IXWebSocket install rules" FORCE)
-set(BUILD_DEMO OFF CACHE BOOL "Disable IXWebSocket demos" FORCE)
 
 # 核心：部署相关的 RPATH 设置。安装目录可整体移动，程序只从自身旁边的 lib 找库。
 set(CMAKE_SKIP_BUILD_RPATH FALSE)
@@ -73,7 +67,6 @@ awsome_add_thirdparty_subdirectory(thirdpart/mbedtls)
 set(MBEDTLS_FOUND TRUE)
 set(MBEDTLS_INCLUDE_DIRS "${CMAKE_CURRENT_SOURCE_DIR}/thirdpart/mbedtls/include")
 set(MBEDTLS_LIBRARIES MbedTLS::mbedtls)
-awsome_add_thirdparty_subdirectory(thirdpart/IXWebSocket)
 
 set(AWSOME_SHERPA_ONNX_ROOT
     "${CMAKE_CURRENT_SOURCE_DIR}/thirdpart/sherpa-onnx"
@@ -170,7 +163,6 @@ target_link_libraries(core_lib PUBLIC
     ng-log::ng-log 
     webrtc_aec3 
     awsome_nlohmann_json
-    ixwebsocket::ixwebsocket
     MbedTLS::mbedtls
     portaudio 
     OpenMP::OpenMP_CXX 

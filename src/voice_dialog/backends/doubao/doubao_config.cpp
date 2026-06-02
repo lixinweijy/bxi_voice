@@ -460,6 +460,12 @@ DoubaoConfig read_doubao_config(nlohmann::json const &config)
     cfg.websocket.scheme =
         infer_scheme(cfg.websocket.scheme, cfg.websocket.port);
     cfg.websocket.public_key_path = default_public_key_path(config);
+    cfg.websocket.tls_version = json_string(ws_config, "tls_version");
+    if (auto tls = ws_config.find("tls");
+        tls != ws_config.end() && tls->is_object()) {
+        cfg.websocket.tls_version =
+            json_string(*tls, "version", cfg.websocket.tls_version);
+    }
 
     if (auto headers = ws_config.find("headers");
         headers != ws_config.end() && headers->is_object()) {

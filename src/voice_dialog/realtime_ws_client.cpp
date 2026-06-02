@@ -1,9 +1,10 @@
 #include "realtime_ws_client.hpp"
 
+#include "mbedtls_websocket_client.hpp"
+
+#include <algorithm>
 #include <chrono>
-#include <ixwebsocket/IXNetSystem.h>
-#include <ixwebsocket/IXSocketTLSOptions.h>
-#include <ixwebsocket/IXWebSocketMessageType.h>
+#include <cctype>
 #include <ng-log/logging.h>
 #include <stdexcept>
 #include <utility>
@@ -13,20 +14,28 @@ namespace konodoki::voice_dialog
 
 namespace
 {
-void init_ixwebsocket_once()
+std::string normalized_tls_version(std::string version)
 {
-    static std::once_flag once;
-    std::call_once(once, []() { ix::initNetSystem(); });
+    auto first = version.find_first_not_of(" \t\r\n");
+    if (first == std::string::npos) {
+        return {};
+    }
+    auto last = version.find_last_not_of(" \t\r\n");
+    version = version.substr(first, last - first + 1);
+    std::transform(version.begin(), version.end(), version.begin(),
+                   [](unsigned char c) {
+                       return static_cast<char>(std::tolower(c));
+                   });
+    if (version == "default" || version == "latest") {
+        return {};
+    }
+    return version;
 }
 } // namespace
 
 RealtimeWsClient::RealtimeWsClient(std::string name)
     : name_(std::move(name))
 {
-    init_ixwebsocket_once();
-    ws_.disableAutomaticReconnection();
-    ws_.disablePerMessageDeflate();
-    ws_.setHandshakeTimeout(20);
 }
 
 RealtimeWsClient::~RealtimeWsClient()
@@ -46,22 +55,33 @@ void RealtimeWsClient::set_binary_handler(BinaryHandler handler)
     binary_handler_ = std::move(handler);
 }
 
+void RealtimeWsClient::set_tls_config(TlsConfig config)
+{
+    std::lock_guard<std::mutex> lock(state_mtx_);
+    config.version = normalized_tls_version(std::move(config.version));
+    tls_config_ = std::move(config);
+}
+
 void RealtimeWsClient::connect(std::string url, Headers headers)
 {
     bool should_stop = false;
+    std::shared_ptr<MbedTlsWebSocketClient> old_mbedtls_ws;
     {
         std::lock_guard<std::mutex> lock(state_mtx_);
         should_stop = started_;
+        if (should_stop) {
+            old_mbedtls_ws = std::move(mbedtls_ws_);
+            connected_.store(false);
+            started_ = false;
+        }
     }
     if (should_stop) {
-        ws_.stop();
+        if (old_mbedtls_ws) {
+            old_mbedtls_ws->stop();
+        }
     }
 
     std::unique_lock<std::mutex> lock(state_mtx_);
-    if (started_) {
-        connected_.store(false);
-        started_ = false;
-    }
     url_ = std::move(url);
     headers_ = std::move(headers);
     stopping_ = false;
@@ -86,17 +106,31 @@ bool RealtimeWsClient::reconnect_if_disconnected()
         return true;
     }
 
-    std::unique_lock<std::mutex> lock(state_mtx_);
-    if (url_.empty()) {
-        return false;
+    std::shared_ptr<MbedTlsWebSocketClient> old_mbedtls_ws;
+    {
+        std::lock_guard<std::mutex> lock(state_mtx_);
+        if (url_.empty()) {
+            return false;
+        }
+        old_mbedtls_ws = std::move(mbedtls_ws_);
+        reconnecting_.store(true);
+        connected_.store(false);
+        started_ = false;
+        last_error_.clear();
     }
 
-    reconnecting_.store(true);
-    last_error_.clear();
-    ws_.stop();
-    started_ = false;
+    if (old_mbedtls_ws) {
+        old_mbedtls_ws->stop();
+    }
+
+    std::unique_lock<std::mutex> lock(state_mtx_);
     stopping_ = false;
-    start_locked();
+    try {
+        start_locked();
+    } catch (...) {
+        reconnecting_.store(false);
+        throw;
+    }
 
     bool const opened = state_cv_.wait_for(lock, std::chrono::seconds(20),
                                            [this]() {
@@ -120,15 +154,20 @@ void RealtimeWsClient::run()
 
 void RealtimeWsClient::stop()
 {
+    std::shared_ptr<MbedTlsWebSocketClient> old_mbedtls_ws;
     {
         std::lock_guard<std::mutex> lock(state_mtx_);
         if (stopping_) {
             return;
         }
         stopping_ = true;
+        old_mbedtls_ws = std::move(mbedtls_ws_);
+        connected_.store(false);
+        started_ = false;
     }
-    ws_.stop();
-    connected_.store(false);
+    if (old_mbedtls_ws) {
+        old_mbedtls_ws->stop();
+    }
     state_cv_.notify_all();
 }
 
@@ -147,8 +186,15 @@ void RealtimeWsClient::send_text(std::string message)
     if (!is_connected()) {
         return;
     }
-    auto info = ws_.sendText(message);
-    if (!info.success) {
+    std::shared_ptr<MbedTlsWebSocketClient> mbedtls_ws;
+    {
+        std::lock_guard<std::mutex> lock(state_mtx_);
+        mbedtls_ws = mbedtls_ws_;
+    }
+    if (!mbedtls_ws) {
+        return;
+    }
+    if (!mbedtls_ws->send_text(message)) {
         LOG(ERROR) << name_ << " WebSocket 文本发送失败";
     }
 }
@@ -158,103 +204,68 @@ void RealtimeWsClient::send_binary(std::vector<uint8_t> payload)
     if (!is_connected()) {
         return;
     }
-    std::string data;
-    if (!payload.empty()) {
-        data.assign(reinterpret_cast<char const *>(payload.data()),
-                    payload.size());
+    std::shared_ptr<MbedTlsWebSocketClient> mbedtls_ws;
+    {
+        std::lock_guard<std::mutex> lock(state_mtx_);
+        mbedtls_ws = mbedtls_ws_;
     }
-    auto info = ws_.sendBinary(data);
-    if (!info.success) {
+    if (!mbedtls_ws) {
+        return;
+    }
+    if (!mbedtls_ws->send_binary(payload)) {
         LOG(ERROR) << name_ << " WebSocket 二进制发送失败";
     }
 }
 
 void RealtimeWsClient::start_locked()
 {
-    configure_socket_locked();
-    started_ = true;
-    ws_.start();
+    start_mbedtls_locked();
 }
 
-void RealtimeWsClient::configure_socket_locked()
+void RealtimeWsClient::start_mbedtls_locked()
 {
-    ws_.setUrl(url_);
-    ix::WebSocketHttpHeaders ix_headers;
-    for (auto const &kv : headers_) {
-        ix_headers[kv.first] = kv.second;
-    }
-    ws_.setExtraHeaders(ix_headers);
-
-    ix::SocketTLSOptions tls_options;
-    tls_options.caFile = "NONE";
-    tls_options.disable_hostname_validation = true;
-    ws_.setTLSOptions(tls_options);
-
-    ws_.setOnMessageCallback([this](ix::WebSocketMessagePtr const &msg) {
-        handle_message(msg);
+    auto client = std::make_shared<MbedTlsWebSocketClient>(
+        tls_config_.version);
+    client->set_text_handler([this](std::string message) {
+        TextHandler text_handler;
+        {
+            std::lock_guard<std::mutex> lock(callback_mtx_);
+            text_handler = text_handler_;
+        }
+        if (text_handler) {
+            text_handler(std::move(message));
+        }
     });
-}
-
-void RealtimeWsClient::handle_message(ix::WebSocketMessagePtr const &msg)
-{
-    if (!msg) {
-        return;
-    }
-
-    switch (msg->type) {
-    case ix::WebSocketMessageType::Open:
-        connected_.store(true);
+    client->set_binary_handler([this](std::vector<uint8_t> payload) {
+        BinaryHandler binary_handler;
         {
-            std::lock_guard<std::mutex> lock(state_mtx_);
-            last_error_.clear();
+            std::lock_guard<std::mutex> lock(callback_mtx_);
+            binary_handler = binary_handler_;
         }
-        state_cv_.notify_all();
-        return;
-    case ix::WebSocketMessageType::Close:
-        connected_.store(false);
-        {
-            std::lock_guard<std::mutex> lock(state_mtx_);
-            if (!stopping_) {
-                last_error_ = msg->closeInfo.reason.empty() ?
-                                  "closed" :
-                                  msg->closeInfo.reason;
-            }
-        }
-        state_cv_.notify_all();
-        return;
-    case ix::WebSocketMessageType::Error:
-        connected_.store(false);
-        {
-            std::lock_guard<std::mutex> lock(state_mtx_);
-            last_error_ = msg->errorInfo.reason.empty() ?
-                              "transport error" :
-                              msg->errorInfo.reason;
-        }
-        LOG(ERROR) << name_ << " WebSocket 错误: " << last_error_;
-        state_cv_.notify_all();
-        return;
-    case ix::WebSocketMessageType::Message:
-        break;
-    default:
-        return;
-    }
-
-    TextHandler text_handler;
-    BinaryHandler binary_handler;
-    {
-        std::lock_guard<std::mutex> lock(callback_mtx_);
-        text_handler = text_handler_;
-        binary_handler = binary_handler_;
-    }
-
-    if (msg->binary) {
         if (binary_handler) {
-            std::vector<uint8_t> payload(msg->str.begin(), msg->str.end());
             binary_handler(std::move(payload));
         }
-    } else if (text_handler) {
-        text_handler(msg->str);
+    });
+    client->set_close_handler([this](std::string reason) {
+        handle_mbedtls_close(std::move(reason));
+    });
+    client->connect(url_, headers_);
+    mbedtls_ws_ = std::move(client);
+    connected_.store(true);
+    started_ = true;
+    state_cv_.notify_all();
+}
+
+void RealtimeWsClient::handle_mbedtls_close(std::string reason)
+{
+    connected_.store(false);
+    {
+        std::lock_guard<std::mutex> lock(state_mtx_);
+        if (!stopping_) {
+            last_error_ = reason.empty() ? "closed" : std::move(reason);
+        }
     }
+    state_cv_.notify_all();
 }
 
 } // namespace konodoki::voice_dialog

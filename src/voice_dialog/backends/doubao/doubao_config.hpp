@@ -13,6 +13,7 @@ struct DoubaoConnectConfig {
     std::string target{ "/" };
     std::map<std::string, std::string> header_template;
     std::string public_key_path;
+    std::string tls_version;
 
     std::map<std::string, std::string> make_headers() const;
 };

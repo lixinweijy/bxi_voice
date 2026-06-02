@@ -38,6 +38,11 @@ read_baidu_connection_config(nlohmann::json const &connection_json)
     cfg.access_token = string_field(config, "access_token");
     cfg.api_key = string_field(config, "api_key");
     cfg.authorization = string_field(config, "authorization");
+    cfg.tls_version = string_field(config, "tls_version");
+    if (auto tls = config.find("tls"); tls != config.end() &&
+                                     tls->is_object()) {
+        cfg.tls_version = string_field(*tls, "version", cfg.tls_version);
+    }
     return cfg;
 }
 

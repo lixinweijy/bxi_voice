@@ -12,6 +12,7 @@ struct XiaozhiConnectionConfig {
     std::string device_id;
     std::string ip{ "0.0.0.0" };
     std::string protocol_version{ "1" };
+    std::string tls_version;
 };
 
 struct XiaozhiTurnConfig {

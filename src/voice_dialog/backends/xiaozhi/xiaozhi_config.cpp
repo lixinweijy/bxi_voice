@@ -68,6 +68,11 @@ read_xiaozhi_connection_config(nlohmann::json const &connection_json)
     cfg.ip = string_field(config, "ip", cfg.ip);
     cfg.protocol_version =
         string_field(config, "protocol_version", cfg.protocol_version);
+    cfg.tls_version = string_field(config, "tls_version");
+    if (auto tls = config.find("tls"); tls != config.end() &&
+                                     tls->is_object()) {
+        cfg.tls_version = string_field(*tls, "version", cfg.tls_version);
+    }
     return cfg;
 }
 
