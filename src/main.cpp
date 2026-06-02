@@ -28,7 +28,7 @@ struct CliOptions {
     bool help{ false };
     bool save_result{ false };
     std::string hello;
-    std::string config_file{ "config/doubao.json" };
+    std::string config_file{ "config/bxi.json" };
     std::string session_file;
 };
 
@@ -38,7 +38,7 @@ void print_usage(char const *program)
               << "  --help              show this help message\n"
               << "  --save              save result in wavs/\n"
               << "  --hello <text>      say hello\n"
-              << "  --config <path>     voice dialog config (default: config/doubao.json)\n"
+              << "  --config <path>     voice dialog config (default: config/bxi.json)\n"
               << "  --session <path>    session config override\n";
 }
 

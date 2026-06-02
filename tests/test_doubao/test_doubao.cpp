@@ -2,8 +2,8 @@
  * @Author: konodoki 1326898804@qq.com
  * @Date: 2026-03-03 12:40:30
  * @LastEditors: konodoki 1326898804@qq.com
- * @LastEditTime: 2026-03-04 14:42:40
- * @FilePath: /bxi-voice/tests/test_doubao/test_doubao.cpp
+ * @LastEditTime: 2026-06-02 14:22:17
+ * @FilePath: /awsome_doubao2/tests/test_doubao/test_doubao.cpp
  * @Description: 
  * @
  * @Copyright (c) 2026 by konodoki, All Rights Reserved. 
@@ -23,7 +23,7 @@ int main(int argc,char **argv){
     using namespace std::chrono_literals;
     nglog::EnableLogCleaner(24h * 3);
     nglog::InitializeLogging(argv[0]);
-    konodoki::VoiceDialog voice_dialog("config/doubao.json");
+    konodoki::VoiceDialog voice_dialog("config/bxi.json");
     voice_dialog.Run();
     return 0;
 }
