@@ -333,7 +333,7 @@ void fill_generated_auth_headers(std::map<std::string, std::string> &headers,
     auto robot_key = headers.find("X-Api-Robot-Key");
     auto connect_id = headers.find("X-Api-Connect-Id");
     auto const needs_access_key =
-        access_key != headers.end() && access_key->second.empty();
+        access_key != headers.end() && !access_key->second.empty();
     auto const needs_robot_key =
         robot_key != headers.end() && robot_key->second.empty();
     auto const needs_connect_id =
@@ -347,7 +347,8 @@ void fill_generated_auth_headers(std::map<std::string, std::string> &headers,
         identity = machine_identity();
     }
     if (needs_access_key) {
-        access_key->second = base64_encode(identity);
+        access_key->second = rsa_public_encrypt_base64(public_key_file,
+                                                      access_key->second);
     }
     if (needs_robot_key) {
         robot_key->second = rsa_public_encrypt_base64(public_key_file,
