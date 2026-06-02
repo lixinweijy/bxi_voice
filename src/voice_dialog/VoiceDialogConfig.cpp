@@ -248,7 +248,83 @@ void merge_json_override(nlohmann::json &base, nlohmann::json const &patch)
     }
 }
 
-bool apply_cloud_session_override(std::string const &config_file_path,
+std::string normalize_cloud_wakeword(nlohmann::json const &value)
+{
+    if (value.is_string()) {
+        return value.get<std::string>();
+    }
+    if (value.is_array()) {
+        std::ostringstream oss;
+        bool first = true;
+        for (auto const &item : value) {
+            if (!item.is_string()) {
+                continue;
+            }
+            if (!first) {
+                oss << '\n';
+            }
+            oss << item.get<std::string>();
+            first = false;
+        }
+        return oss.str();
+    }
+    if (value.is_object()) {
+        for (auto const *key : { "keywords", "wakeword", "text", "value" }) {
+            auto found = value.find(key);
+            if (found == value.end()) {
+                continue;
+            }
+            auto normalized = normalize_cloud_wakeword(*found);
+            if (!normalized.empty()) {
+                return normalized;
+            }
+        }
+    }
+    return {};
+}
+
+std::string cloud_config_wakeword(nlohmann::json const &cloud_config)
+{
+    if (!cloud_config.is_object()) {
+        return {};
+    }
+    for (auto const *key : { "wakeword", "wake_word" }) {
+        auto found = cloud_config.find(key);
+        if (found == cloud_config.end()) {
+            continue;
+        }
+        auto normalized = normalize_cloud_wakeword(*found);
+        if (!normalized.empty()) {
+            return normalized;
+        }
+    }
+    return {};
+}
+
+bool apply_cloud_wakeword_override(nlohmann::json &connection_json,
+                                   nlohmann::json const &cloud_config)
+{
+    auto wakeword = cloud_config_wakeword(cloud_config);
+    if (wakeword.empty() || !connection_json.is_object()) {
+        return false;
+    }
+
+    auto &wake_obj = connection_json["wake_word"];
+    if (!wake_obj.is_object()) {
+        wake_obj = nlohmann::json::object();
+    }
+
+    wake_obj["keywords"] = std::move(wakeword);
+    wake_obj.erase("keywords_file");
+    if (auto model = wake_obj.find("model");
+        model != wake_obj.end() && model->is_object()) {
+        model->erase("keywords_file");
+    }
+    LOG(INFO) << "已应用云端 wakeword 配置";
+    return true;
+}
+
+bool apply_cloud_config_override(std::string const &config_file_path,
                                   nlohmann::json &connection_json,
                                   nlohmann::json &session_json)
 {
@@ -265,12 +341,12 @@ bool apply_cloud_session_override(std::string const &config_file_path,
     try {
         robot_key = config_api_robot_key(backend_id, connection_json);
     } catch (std::exception const &e) {
-        LOG(WARNING) << "云端 session 配置跳过：生成 Robot-Key 失败: "
+        LOG(WARNING) << "云端配置跳过：生成 Robot-Key 失败: "
                      << e.what();
         return false;
     }
     if (robot_key.empty()) {
-        LOG(WARNING) << "云端 session 配置跳过：X-Api-Robot-Key 为空";
+        LOG(WARNING) << "云端配置跳过：X-Api-Robot-Key 为空";
         return false;
     }
 
@@ -286,7 +362,7 @@ bool apply_cloud_session_override(std::string const &config_file_path,
         MbedTlsHttpClient client(config_api_tls_version(connection_json));
         auto response = client.post(url, std::move(headers), request.dump());
         if (response.status_code < 200 || response.status_code >= 300) {
-            LOG(WARNING) << "云端 session 配置读取失败：HTTP "
+            LOG(WARNING) << "云端配置读取失败：HTTP "
                          << response.status_code;
             return false;
         }
@@ -294,29 +370,34 @@ bool apply_cloud_session_override(std::string const &config_file_path,
         auto payload = nlohmann::json::parse(response.body);
         auto ok = payload.find("ok");
         if (ok == payload.end() || !ok->is_boolean() || !ok->get<bool>()) {
-            LOG(WARNING) << "云端 session 配置读取失败：服务端未返回 ok=true";
+            LOG(WARNING) << "云端配置读取失败：服务端未返回 ok=true";
             return false;
         }
 
         auto config = payload.find("config");
         if (config == payload.end() || !config->is_object()) {
-            LOG(WARNING) << "云端 session 配置读取失败：服务端未返回 config";
-            return false;
-        }
-        auto remote_session = config->find("session");
-        if (remote_session == config->end() || !remote_session->is_object()) {
-            LOG(WARNING) << "云端 session 配置读取失败：服务端未返回 config.session";
+            LOG(WARNING) << "云端配置读取失败：服务端未返回 config";
             return false;
         }
 
-        merge_json_override(session_json, *remote_session);
-        if (connection_json.is_object()) {
-            connection_json["session"] = session_json;
+        bool applied = false;
+        auto remote_session = config->find("session");
+        if (remote_session != config->end() && remote_session->is_object()) {
+            merge_json_override(session_json, *remote_session);
+            if (connection_json.is_object()) {
+                connection_json["session"] = session_json;
+            }
+            LOG(INFO) << "已应用云端 session 配置";
+            applied = true;
         }
-        LOG(INFO) << "已应用云端 session 配置";
-        return true;
+        applied = apply_cloud_wakeword_override(connection_json, *config) ||
+                  applied;
+        if (!applied) {
+            LOG(WARNING) << "云端配置未包含可应用字段：session/wakeword";
+        }
+        return applied;
     } catch (std::exception const &e) {
-        LOG(WARNING) << "云端 session 配置读取失败，继续使用本地配置: "
+        LOG(WARNING) << "云端配置读取失败，继续使用本地配置: "
                      << e.what();
         return false;
     }
@@ -595,7 +676,7 @@ VoiceDialogConfigLoader::load(std::string config_file_path) const
 {
     auto connection_json = load_json_file(config_file_path);
     auto session_json = extract_session_config(connection_json);
-    apply_cloud_session_override(config_file_path, connection_json,
+    apply_cloud_config_override(config_file_path, connection_json,
                                  session_json);
     return build_config(std::move(config_file_path), {},
                         std::move(connection_json), std::move(session_json));
@@ -607,7 +688,7 @@ VoiceDialogConfigLoader::load(std::string config_file_path,
 {
     auto connection_json = load_json_file(config_file_path);
     auto session_json = load_json_file(session_file_path);
-    apply_cloud_session_override(config_file_path, connection_json,
+    apply_cloud_config_override(config_file_path, connection_json,
                                  session_json);
     return build_config(std::move(config_file_path),
                         std::move(session_file_path),
