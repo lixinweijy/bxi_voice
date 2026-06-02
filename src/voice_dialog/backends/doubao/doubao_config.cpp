@@ -115,47 +115,12 @@ std::string current_hostname()
     return trim_ascii(buffer.data());
 }
 
-std::string cpuinfo_serial()
+std::string current_machine_id()
 {
-    std::ifstream ifs("/proc/cpuinfo");
-    if (!ifs) {
-        return {};
+    auto value = read_text_file("/var/lib/dbus/machine-id");
+    if(value.empty()){
+        value = read_text_file("/etc/machine-id");
     }
-
-    std::string line;
-    while (std::getline(ifs, line)) {
-        auto colon = line.find(':');
-        if (colon == std::string::npos) {
-            continue;
-        }
-
-        auto key = trim_ascii(line.substr(0, colon));
-        std::transform(key.begin(), key.end(), key.begin(),
-                       [](unsigned char ch) {
-                           return static_cast<char>(std::tolower(ch));
-                       });
-        if (key == "serial") {
-            return trim_ascii(line.substr(colon + 1));
-        }
-    }
-    return {};
-}
-
-std::string current_cpu_serial()
-{
-    auto value = cpuinfo_serial();
-    if (!value.empty()) {
-        return value;
-    }
-
-    value = read_text_file("/sys/firmware/devicetree/base/serial-number");
-    value.erase(std::remove(value.begin(), value.end(), '\0'), value.end());
-    value = trim_ascii(value);
-    if (!value.empty()) {
-        return value;
-    }
-
-    value = read_text_file("/var/lib/dbus/machine-id");
     value.erase(std::remove(value.begin(), value.end(), '\0'), value.end());
     return trim_ascii(value);
 }
@@ -253,7 +218,7 @@ std::string current_mac_address()
 std::string machine_identity()
 {
     auto hostname = current_hostname();
-    auto cpu_serial = current_cpu_serial();
+    auto machine_id = current_machine_id();
     auto mac_address = current_mac_address();
 
     if (hostname.empty()) {
@@ -261,10 +226,10 @@ std::string machine_identity()
             << "无法读取 hostname，Doubao auth identity 使用 unknown-host";
         hostname = "unknown-host";
     }
-    if (cpu_serial.empty()) {
+    if (machine_id.empty()) {
         LOG(WARNING)
-            << "无法读取 CPU serial，Doubao auth identity 使用 unknown-cpu";
-        cpu_serial = "unknown-cpu";
+            << "无法读取 Machine-id，Doubao auth identity 使用 unknown-machine";
+        machine_id = "unknown-machine-id";
     }
     if (mac_address.empty()) {
         LOG(WARNING)
@@ -272,7 +237,7 @@ std::string machine_identity()
         mac_address = "unknown-mac";
     }
 
-    return hostname + ":" + cpu_serial + ":" + mac_address;
+    return hostname + ":" + machine_id + ":" + mac_address;
 }
 
 std::string join_path(std::string const &dir, std::string const &filename)
