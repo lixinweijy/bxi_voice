@@ -36,7 +36,7 @@ set(BUILD_DEMO OFF CACHE BOOL "Disable IXWebSocket demos" FORCE)
 
 # 核心：部署相关的 RPATH 设置。安装目录可整体移动，程序只从自身旁边的 lib 找库。
 set(CMAKE_SKIP_BUILD_RPATH FALSE)
-set(CMAKE_BUILD_WITH_INSTALL_RPATH FALSE) 
+set(CMAKE_BUILD_WITH_INSTALL_RPATH FALSE)
 set(CMAKE_INSTALL_RPATH_USE_LINK_PATH FALSE)
 if(APPLE)
     set(AWSOME_EXE_INSTALL_RPATH "@loader_path/../lib")
@@ -57,18 +57,23 @@ find_package(PkgConfig REQUIRED)
 pkg_check_modules(SNDFILE REQUIRED sndfile)
 pkg_check_modules(OPUS REQUIRED opus)
 
+function(awsome_add_thirdparty_subdirectory source_dir)
+    set(CMAKE_SKIP_INSTALL_RULES TRUE)
+    add_subdirectory("${source_dir}" EXCLUDE_FROM_ALL)
+endfunction()
+
 # 添加子项目
-add_subdirectory(thirdpart/webrtc_aec3)
-add_subdirectory(thirdpart/portaudio)
-add_subdirectory(thirdpart/ng-log)
+awsome_add_thirdparty_subdirectory(thirdpart/webrtc_aec3)
+awsome_add_thirdparty_subdirectory(thirdpart/portaudio)
+awsome_add_thirdparty_subdirectory(thirdpart/ng-log)
 add_library(awsome_nlohmann_json INTERFACE)
 target_include_directories(awsome_nlohmann_json INTERFACE
     "${CMAKE_CURRENT_SOURCE_DIR}/thirdpart/json/include")
-add_subdirectory(thirdpart/mbedtls)
+awsome_add_thirdparty_subdirectory(thirdpart/mbedtls)
 set(MBEDTLS_FOUND TRUE)
 set(MBEDTLS_INCLUDE_DIRS "${CMAKE_CURRENT_SOURCE_DIR}/thirdpart/mbedtls/include")
 set(MBEDTLS_LIBRARIES MbedTLS::mbedtls)
-add_subdirectory(thirdpart/IXWebSocket)
+awsome_add_thirdparty_subdirectory(thirdpart/IXWebSocket)
 
 set(AWSOME_SHERPA_ONNX_ROOT
     "${CMAKE_CURRENT_SOURCE_DIR}/thirdpart/sherpa-onnx"
@@ -95,7 +100,7 @@ if(EXISTS "${AWSOME_SHERPA_ONNX_ROOT}/CMakeLists.txt")
     set(SHERPA_ONNX_USE_PRE_INSTALLED_ONNXRUNTIME_IF_AVAILABLE OFF CACHE BOOL "Use sherpa-onnx bundled ONNX Runtime" FORCE)
     set(_awsome_build_shared_libs_before_sherpa "${BUILD_SHARED_LIBS}")
     set(BUILD_SHARED_LIBS ON CACHE BOOL "Build sherpa-onnx as shared libraries" FORCE)
-    add_subdirectory("${AWSOME_SHERPA_ONNX_ROOT}" EXCLUDE_FROM_ALL)
+    awsome_add_thirdparty_subdirectory("${AWSOME_SHERPA_ONNX_ROOT}")
     set(BUILD_SHARED_LIBS "${_awsome_build_shared_libs_before_sherpa}" CACHE BOOL "Build third-party libraries as static libraries" FORCE)
     foreach(_awsome_sherpa_target sherpa-onnx-c-api sherpa-onnx-c-api-static)
         if(TARGET ${_awsome_sherpa_target})
@@ -197,7 +202,6 @@ if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/mcp_plugins/example_device_tools.cpp")
     set_target_properties(example_device_tools PROPERTIES
         PREFIX ""
         LIBRARY_OUTPUT_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/mcp_plugins")
-    install(TARGETS example_device_tools LIBRARY DESTINATION mcp_plugins)
 endif()
 
 # # ================= 测试程序 =================
@@ -206,7 +210,196 @@ add_subdirectory(tests/test_aec)
 add_subdirectory(tests/test_doubao)
 add_subdirectory(tests/test_downsample)
 
-# ================= 递归安装依赖 (关键步骤) =================
+# ================= 安装规则 =================
+
+set(AWSOME_INSTALL_BINDIR "bin" CACHE STRING "Executable install directory")
+set(AWSOME_INSTALL_LIBDIR "lib" CACHE STRING "Runtime library install directory")
+set(AWSOME_INSTALL_CONFIGDIR "config" CACHE STRING "Config install directory")
+set(AWSOME_INSTALL_MCP_PLUGIN_DIR "mcp_plugins" CACHE STRING "Native MCP plugin install directory")
+set(AWSOME_INSTALL_MCP_PY_DIR "mcp_plugins_py" CACHE STRING "Python MCP plugin install directory")
+set(AWSOME_INSTALL_WAV_DIR "wavs" CACHE STRING "WAV asset install directory")
+set(AWSOME_INSTALL_MODEL_DIR "models" CACHE STRING "Model asset install directory")
+set(AWSOME_INSTALL_LOG_DIR "logs" CACHE STRING "Log directory created during install")
+
+set(AWSOME_CONFIG_SECRET_KEYS
+    "api_key"
+    "volc_websearch_api_key"
+    "volc_websearch_bot_id"
+    "X-Api-App-ID"
+    "X-Api-Access-Key"
+    "X-Api-Robot-Key"
+    "X-Api-Resource-Id"
+    "X-Api-App-Key"
+    "X-Api-Connect-Id"
+)
+
+function(awsome_install_runtime_targets output_files_var)
+    set(_runtime_files)
+
+    foreach(_target IN LISTS ARGN)
+        if(NOT TARGET "${_target}")
+            continue()
+        endif()
+
+        set_target_properties("${_target}" PROPERTIES
+            INSTALL_RPATH "${AWSOME_EXE_INSTALL_RPATH}")
+        if(UNIX AND NOT APPLE)
+            target_link_options("${_target}" PRIVATE "LINKER:--disable-new-dtags")
+        endif()
+        install(TARGETS "${_target}"
+            RUNTIME DESTINATION "${AWSOME_INSTALL_BINDIR}")
+
+        list(APPEND _runtime_files "$<TARGET_FILE:${_target}>")
+    endforeach()
+
+    set(${output_files_var} "${_runtime_files}" PARENT_SCOPE)
+endfunction()
+
+function(awsome_install_runtime_dependencies runtime_files_var)
+    set(_runtime_files "${${runtime_files_var}}")
+
+    install(CODE "set(_awsome_runtime_executables [==[${_runtime_files}]==])")
+    install(CODE "set(_awsome_runtime_libdir [==[${AWSOME_INSTALL_LIBDIR}]==])")
+    install(CODE [=[
+        if(_awsome_runtime_executables)
+            if(WIN32)
+                set(_awsome_pre_exclude
+                    "api-ms-.*"
+                    "ext-ms-.*")
+                set(_awsome_post_exclude
+                    ".*[Ww][Ii][Nn][Dd][Oo][Ww][Ss][/\\\\][Ss][Yy][Ss][Tt][Ee][Mm]32[/\\\\].*")
+            elseif(APPLE)
+                set(_awsome_pre_exclude)
+                set(_awsome_post_exclude
+                    "^/System/Library/.*"
+                    "^/usr/lib/.*")
+            else()
+                set(_awsome_pre_exclude
+                    "linux-vdso\\.so.*"
+                    "ld-linux.*")
+                set(_awsome_post_exclude
+                    "^/lib.*/ld-linux.*"
+                    "^/lib.*/libc\\.so.*"
+                    "^/lib.*/libm\\.so.*"
+                    "^/lib.*/libdl\\.so.*"
+                    "^/lib.*/libpthread\\.so.*"
+                    "^/lib.*/librt\\.so.*"
+                    "^/lib.*/libresolv\\.so.*"
+                    "^/usr/lib.*/ld-linux.*"
+                    "^/usr/lib.*/libc\\.so.*"
+                    "^/usr/lib.*/libm\\.so.*"
+                    "^/usr/lib.*/libdl\\.so.*"
+                    "^/usr/lib.*/libpthread\\.so.*"
+                    "^/usr/lib.*/librt\\.so.*"
+                    "^/usr/lib.*/libresolv\\.so.*")
+            endif()
+
+            file(GET_RUNTIME_DEPENDENCIES
+                EXECUTABLES ${_awsome_runtime_executables}
+                RESOLVED_DEPENDENCIES_VAR _awsome_resolved_deps
+                UNRESOLVED_DEPENDENCIES_VAR _awsome_unresolved_deps
+                PRE_EXCLUDE_REGEXES ${_awsome_pre_exclude}
+                POST_EXCLUDE_REGEXES ${_awsome_post_exclude})
+
+            set(_awsome_runtime_libdir_full
+                "${CMAKE_INSTALL_PREFIX}/${_awsome_runtime_libdir}")
+            file(MAKE_DIRECTORY "${_awsome_runtime_libdir_full}")
+            foreach(_awsome_dep IN LISTS _awsome_resolved_deps)
+                get_filename_component(_awsome_dep_name "${_awsome_dep}" NAME)
+                if(NOT EXISTS "${_awsome_runtime_libdir_full}/${_awsome_dep_name}")
+                    file(INSTALL
+                        DESTINATION "${_awsome_runtime_libdir_full}"
+                        TYPE SHARED_LIBRARY
+                        FOLLOW_SYMLINK_CHAIN
+                        FILES "${_awsome_dep}")
+                endif()
+            endforeach()
+
+            if(_awsome_unresolved_deps)
+                list(JOIN _awsome_unresolved_deps ", " _awsome_unresolved_text)
+                message(WARNING
+                    "Unresolved runtime dependencies: ${_awsome_unresolved_text}")
+            endif()
+        endif()
+    ]=])
+endfunction()
+
+function(awsome_install_sanitized_config_tree source_dir destination)
+    if(NOT EXISTS "${source_dir}")
+        return()
+    endif()
+
+    install(CODE "set(_awsome_config_source_dir [==[${source_dir}]==])")
+    install(CODE "set(_awsome_config_destination [==[${destination}]==])")
+    install(CODE "set(_awsome_config_secret_keys [==[${AWSOME_CONFIG_SECRET_KEYS}]==])")
+    install(CODE [=[
+        function(_awsome_install_config_file source_file target_file)
+            file(READ "${source_file}" _awsome_config_content)
+            foreach(_awsome_secret_key IN LISTS _awsome_config_secret_keys)
+                string(REGEX REPLACE
+                    "(\"${_awsome_secret_key}\"[ \t\r\n]*:[ \t\r\n]*)\"([^\"\\\\]|\\\\.)*\""
+                    "\\1\"\""
+                    _awsome_config_content
+                    "${_awsome_config_content}")
+            endforeach()
+
+            get_filename_component(_awsome_target_dir "${target_file}" DIRECTORY)
+            file(MAKE_DIRECTORY "${_awsome_target_dir}")
+            file(WRITE "${target_file}" "${_awsome_config_content}")
+        endfunction()
+
+        set(_awsome_config_install_dir
+            "${CMAKE_INSTALL_PREFIX}/${_awsome_config_destination}")
+        file(MAKE_DIRECTORY "${_awsome_config_install_dir}")
+        file(GLOB _awsome_config_files "${_awsome_config_source_dir}/*")
+        foreach(_awsome_config_file IN LISTS _awsome_config_files)
+            if(IS_DIRECTORY "${_awsome_config_file}")
+                continue()
+            endif()
+
+            get_filename_component(_awsome_config_name "${_awsome_config_file}" NAME)
+            if(_awsome_config_name MATCHES "\\.json$")
+                _awsome_install_config_file(
+                    "${_awsome_config_file}"
+                    "${_awsome_config_install_dir}/${_awsome_config_name}")
+            else()
+                file(INSTALL
+                    DESTINATION "${_awsome_config_install_dir}"
+                    TYPE FILE
+                    FILES "${_awsome_config_file}")
+            endif()
+        endforeach()
+    ]=])
+endfunction()
+
+function(awsome_install_optional_directory source_dir destination)
+    if(EXISTS "${source_dir}")
+        install(DIRECTORY "${source_dir}/" DESTINATION "${destination}")
+    endif()
+endfunction()
+
+function(awsome_install_python_directory source_dir destination)
+    if(EXISTS "${source_dir}")
+        install(DIRECTORY "${source_dir}/"
+            DESTINATION "${destination}"
+            PATTERN "__pycache__" EXCLUDE
+            PATTERN "*.pyc" EXCLUDE)
+    endif()
+endfunction()
+
+function(awsome_install_directory_or_create source_dir destination)
+    if(EXISTS "${source_dir}")
+        install(DIRECTORY "${source_dir}/" DESTINATION "${destination}")
+    else()
+        install(CODE "file(MAKE_DIRECTORY \"\${CMAKE_INSTALL_PREFIX}/${destination}\")")
+    endif()
+endfunction()
+
+function(awsome_create_install_directory destination)
+    install(CODE "file(MAKE_DIRECTORY \"\${CMAKE_INSTALL_PREFIX}/${destination}\")")
+endfunction()
+
+# 运行时入口：主程序、调试工具，以及 sherpa-onnx 自带命令行工具。
 
 set(AWSOME_RUNTIME_TARGETS
     bxi-voice
@@ -217,141 +410,27 @@ set(AWSOME_RUNTIME_TARGETS
 )
 list(APPEND AWSOME_RUNTIME_TARGETS ${AWSOME_AVAILABLE_SHERPA_ONNX_BINARY_TARGETS})
 
-set(AWSOME_RUNTIME_EXECUTABLE_FILES)
-foreach(tgt ${AWSOME_RUNTIME_TARGETS})
-    if(TARGET ${tgt})
-        list(APPEND AWSOME_RUNTIME_EXECUTABLE_FILES "$<TARGET_FILE:${tgt}>")
-    endif()
-endforeach()
+awsome_install_runtime_targets(
+    AWSOME_RUNTIME_EXECUTABLE_FILES
+    ${AWSOME_RUNTIME_TARGETS})
+awsome_install_runtime_dependencies(AWSOME_RUNTIME_EXECUTABLE_FILES)
 
-# 安装可执行程序。依赖库由下面的 GET_RUNTIME_DEPENDENCIES 在安装期自动收集。
-foreach(tgt ${AWSOME_RUNTIME_TARGETS})
-    if(TARGET ${tgt})
-        set_target_properties(${tgt} PROPERTIES INSTALL_RPATH "${AWSOME_EXE_INSTALL_RPATH}")
-        if(UNIX AND NOT APPLE)
-            target_link_options(${tgt} PRIVATE "LINKER:--disable-new-dtags")
-        endif()
-        install(TARGETS ${tgt} RUNTIME DESTINATION bin)
-    endif()
-endforeach()
+# 插件、配置和资源。
 
-install(CODE "set(_awsome_runtime_executables ${AWSOME_RUNTIME_EXECUTABLE_FILES})")
-
-install(CODE [[
-
-    if(WIN32)
-        set(_awsome_pre_exclude
-            "api-ms-.*"
-            "ext-ms-.*")
-        set(_awsome_post_exclude
-            ".*[Ww][Ii][Nn][Dd][Oo][Ww][Ss][/\\\\][Ss][Yy][Ss][Tt][Ee][Mm]32[/\\\\].*")
-    elseif(APPLE)
-        set(_awsome_pre_exclude)
-        set(_awsome_post_exclude
-            "^/System/Library/.*"
-            "^/usr/lib/.*")
-    else()
-        set(_awsome_pre_exclude
-            "linux-vdso\\.so.*"
-            "ld-linux.*")
-        set(_awsome_post_exclude
-            "^/lib.*/ld-linux.*"
-            "^/lib.*/libc\\.so.*"
-            "^/lib.*/libm\\.so.*"
-            "^/lib.*/libdl\\.so.*"
-            "^/lib.*/libpthread\\.so.*"
-            "^/lib.*/librt\\.so.*"
-            "^/lib.*/libresolv\\.so.*"
-            "^/usr/lib.*/ld-linux.*"
-            "^/usr/lib.*/libc\\.so.*"
-            "^/usr/lib.*/libm\\.so.*"
-            "^/usr/lib.*/libdl\\.so.*"
-            "^/usr/lib.*/libpthread\\.so.*"
-            "^/usr/lib.*/librt\\.so.*"
-            "^/usr/lib.*/libresolv\\.so.*")
-    endif()
-
-    file(GET_RUNTIME_DEPENDENCIES
-        EXECUTABLES ${_awsome_runtime_executables}
-        RESOLVED_DEPENDENCIES_VAR _awsome_resolved_deps
-        UNRESOLVED_DEPENDENCIES_VAR _awsome_unresolved_deps
-        PRE_EXCLUDE_REGEXES ${_awsome_pre_exclude}
-        POST_EXCLUDE_REGEXES ${_awsome_post_exclude})
-
-    file(MAKE_DIRECTORY "${CMAKE_INSTALL_PREFIX}/lib")
-    foreach(_awsome_dep IN LISTS _awsome_resolved_deps)
-        get_filename_component(_awsome_dep_name "${_awsome_dep}" NAME)
-        if(NOT EXISTS "${CMAKE_INSTALL_PREFIX}/lib/${_awsome_dep_name}")
-            file(INSTALL
-                DESTINATION "${CMAKE_INSTALL_PREFIX}/lib"
-                TYPE SHARED_LIBRARY
-                FOLLOW_SYMLINK_CHAIN
-                FILES "${_awsome_dep}")
-        endif()
-    endforeach()
-
-    if(_awsome_unresolved_deps)
-        list(JOIN _awsome_unresolved_deps ", " _awsome_unresolved_text)
-        message(WARNING "Unresolved runtime dependencies: ${_awsome_unresolved_text}")
-    endif()
-]])
-
-if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/config")
-    install(CODE "set(AWSOME_CONFIG_SOURCE_DIR \"${CMAKE_CURRENT_SOURCE_DIR}/config\")")
-    install(CODE [=[
-        function(awsome_install_config_file source_file target_file)
-            file(READ "${source_file}" content)
-            foreach(secret_key IN ITEMS
-                    "api_key"
-                    "volc_websearch_api_key"
-                    "volc_websearch_bot_id"
-                    "X-Api-App-ID"
-                    "X-Api-Access-Key"
-                    "X-Api-Robot-Key"
-                    "X-Api-Resource-Id"
-                    "X-Api-App-Key"
-                    "X-Api-Connect-Id")
-                string(REGEX REPLACE
-                    "(\"${secret_key}\"[ \t\r\n]*:[ \t\r\n]*)\"([^\"\\\\]|\\\\.)*\""
-                    "\\1\"\""
-                    content
-                    "${content}")
-            endforeach()
-
-            get_filename_component(target_dir "${target_file}" DIRECTORY)
-            file(MAKE_DIRECTORY "${target_dir}")
-            file(WRITE "${target_file}" "${content}")
-        endfunction()
-
-        file(MAKE_DIRECTORY "${CMAKE_INSTALL_PREFIX}/config")
-        file(GLOB AWSOME_CONFIG_FILES "${AWSOME_CONFIG_SOURCE_DIR}/*")
-        foreach(config_file IN LISTS AWSOME_CONFIG_FILES)
-            if(IS_DIRECTORY "${config_file}")
-                continue()
-            endif()
-            get_filename_component(config_name "${config_file}" NAME)
-            if(config_name MATCHES "\\.json$")
-                awsome_install_config_file(
-                    "${config_file}"
-                    "${CMAKE_INSTALL_PREFIX}/config/${config_name}")
-            else()
-                file(INSTALL
-                    DESTINATION "${CMAKE_INSTALL_PREFIX}/config"
-                    TYPE FILE
-                    FILES "${config_file}")
-            endif()
-        endforeach()
-    ]=])
+if(TARGET example_device_tools)
+    install(TARGETS example_device_tools
+        LIBRARY DESTINATION "${AWSOME_INSTALL_MCP_PLUGIN_DIR}")
 endif()
-if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/mcp_plugins_py")
-    install(DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/mcp_plugins_py/" DESTINATION mcp_plugins_py)
-endif()
-if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/wavs")
-    install(DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/wavs/" DESTINATION wavs)
-else()
-    install(CODE "file(MAKE_DIRECTORY \"\${CMAKE_INSTALL_PREFIX}/wavs\")")
-endif()
-if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/models")
-    install(DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/models/" DESTINATION models)
-endif()
-install(CODE "file(MAKE_DIRECTORY \"\${CMAKE_INSTALL_PREFIX}/logs\")")
+awsome_install_sanitized_config_tree(
+    "${CMAKE_CURRENT_SOURCE_DIR}/config"
+    "${AWSOME_INSTALL_CONFIGDIR}")
+awsome_install_python_directory(
+    "${CMAKE_CURRENT_SOURCE_DIR}/mcp_plugins_py"
+    "${AWSOME_INSTALL_MCP_PY_DIR}")
+awsome_install_directory_or_create(
+    "${CMAKE_CURRENT_SOURCE_DIR}/wavs"
+    "${AWSOME_INSTALL_WAV_DIR}")
+awsome_install_optional_directory(
+    "${CMAKE_CURRENT_SOURCE_DIR}/models"
+    "${AWSOME_INSTALL_MODEL_DIR}")
+awsome_create_install_directory("${AWSOME_INSTALL_LOG_DIR}")
