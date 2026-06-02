@@ -2,12 +2,16 @@
 
 #include "VoiceBackendConfigRegistry.hpp"
 #include "VoiceBackendRegistry.hpp"
+#include "backends/doubao/doubao_config_reader.hpp"
+#include "mbedtls_http_client.hpp"
 
 #include <algorithm>
 #include <cctype>
+#include <cstdio>
 #include <fstream>
-#include <stdexcept>
+#include <ng-log/logging.h>
 #include <sstream>
+#include <stdexcept>
 #include <utility>
 #include <vector>
 
@@ -148,6 +152,174 @@ std::string lowercase_ascii(std::string value)
                        return static_cast<char>(std::tolower(ch));
                    });
     return value;
+}
+
+
+std::string http_config_scheme(std::string scheme, std::string const &port)
+{
+    scheme = lowercase_ascii(std::move(scheme));
+    if (scheme == "wss") {
+        return "https";
+    }
+    if (scheme == "ws") {
+        return "http";
+    }
+    if (scheme == "http" || scheme == "https") {
+        return scheme;
+    }
+    return port == "443" ? "https" : "http";
+}
+
+std::string url_host_port(std::string const &scheme,
+                          std::string const &host,
+                          std::string const &port)
+{
+    if (port.empty() || (scheme == "https" && port == "443") ||
+        (scheme == "http" && port == "80")) {
+        return host;
+    }
+    return host + ":" + port;
+}
+
+std::string config_api_url(nlohmann::json const &connection_json)
+{
+    auto const ws_config = object_field(connection_json, "ws_connect_config");
+    auto explicit_url = string_field(connection_json, "config_api_url",
+                                     string_field(ws_config,
+                                                  "config_api_url"));
+    if (!explicit_url.empty()) {
+        return explicit_url;
+    }
+
+    auto const host = string_field(ws_config, "host");
+    if (host.empty()) {
+        return {};
+    }
+    auto const port = string_field(ws_config, "port");
+    auto const scheme = http_config_scheme(
+        string_field(ws_config, "scheme", string_field(ws_config, "protocol")),
+        port);
+    auto target = string_field(ws_config, "config_api_target",
+                               "/api/config/get");
+    if (target.empty()) {
+        target = "/api/config/get";
+    } else if (target.front() != '/') {
+        target.insert(target.begin(), '/');
+    }
+
+    return scheme + "://" + url_host_port(scheme, host, port) + target;
+}
+
+std::string config_api_tls_version(nlohmann::json const &connection_json)
+{
+    auto const ws_config = object_field(connection_json, "ws_connect_config");
+    auto const tls_config = object_field(ws_config, "tls");
+    return string_field(tls_config, "version",
+                        string_field(ws_config, "tls_version"));
+}
+
+std::string config_api_robot_key(std::string const &backend_id,
+                                 nlohmann::json const &connection_json)
+{
+    if (backend_id == "doubao") {
+        return ::konodoki::make_doubao_config_robot_key(connection_json);
+    }
+
+    auto const ws_config = object_field(connection_json, "ws_connect_config");
+    auto const headers = object_field(ws_config, "headers");
+    return string_field(headers, "X-Api-Robot-Key");
+}
+
+void merge_json_override(nlohmann::json &base, nlohmann::json const &patch)
+{
+    if (!base.is_object() || !patch.is_object()) {
+        base = patch;
+        return;
+    }
+
+    for (auto const &item : patch.items()) {
+        auto found = base.find(item.key());
+        if (found != base.end() && found->is_object() &&
+            item.value().is_object()) {
+            merge_json_override(*found, item.value());
+        } else {
+            base[item.key()] = item.value();
+        }
+    }
+}
+
+bool apply_cloud_session_override(std::string const &config_file_path,
+                                  nlohmann::json &connection_json,
+                                  nlohmann::json &session_json)
+{
+    annotate_config_dir(connection_json, config_file_path);
+
+    auto const backend_id = string_field(connection_json, "voice_provider",
+                                         "doubao");
+    auto const url = config_api_url(connection_json);
+    if (url.empty()) {
+        return false;
+    }
+
+    std::string robot_key;
+    try {
+        robot_key = config_api_robot_key(backend_id, connection_json);
+    } catch (std::exception const &e) {
+        LOG(WARNING) << "云端 session 配置跳过：生成 Robot-Key 失败: "
+                     << e.what();
+        return false;
+    }
+    if (robot_key.empty()) {
+        LOG(WARNING) << "云端 session 配置跳过：X-Api-Robot-Key 为空";
+        return false;
+    }
+
+    try {
+        MbedTlsHttpClient::Headers headers;
+        headers["Accept"] = "application/json";
+        headers["Content-Type"] = "application/json";
+        headers["User-Agent"] = "bxi-voice-config-client/1.0";
+
+        nlohmann::json request;
+        request["robot_key"] = std::move(robot_key);
+
+        MbedTlsHttpClient client(config_api_tls_version(connection_json));
+        auto response = client.post(url, std::move(headers), request.dump());
+        if (response.status_code < 200 || response.status_code >= 300) {
+            LOG(WARNING) << "云端 session 配置读取失败：HTTP "
+                         << response.status_code;
+            return false;
+        }
+
+        auto payload = nlohmann::json::parse(response.body);
+        auto ok = payload.find("ok");
+        if (ok == payload.end() || !ok->is_boolean() || !ok->get<bool>()) {
+            LOG(WARNING) << "云端 session 配置读取失败：服务端未返回 ok=true";
+            return false;
+        }
+
+        auto config = payload.find("config");
+        if (config == payload.end() || !config->is_object()) {
+            LOG(WARNING) << "云端 session 配置读取失败：服务端未返回 config";
+            return false;
+        }
+        auto remote_session = config->find("session");
+        if (remote_session == config->end() || !remote_session->is_object()) {
+            LOG(WARNING) << "云端 session 配置读取失败：服务端未返回 config.session";
+            return false;
+        }
+
+        merge_json_override(session_json, *remote_session);
+        if (connection_json.is_object()) {
+            connection_json["session"] = session_json;
+        }
+        LOG(INFO) << "已应用云端 session 配置";
+        return true;
+    } catch (std::exception const &e) {
+        LOG(WARNING) << "云端 session 配置读取失败，继续使用本地配置: "
+                     << e.what();
+        return false;
+    }
 }
 
 bool is_supported_pcm16_format(std::string const &format)
@@ -423,6 +595,8 @@ VoiceDialogConfigLoader::load(std::string config_file_path) const
 {
     auto connection_json = load_json_file(config_file_path);
     auto session_json = extract_session_config(connection_json);
+    apply_cloud_session_override(config_file_path, connection_json,
+                                 session_json);
     return build_config(std::move(config_file_path), {},
                         std::move(connection_json), std::move(session_json));
 }
@@ -433,6 +607,8 @@ VoiceDialogConfigLoader::load(std::string config_file_path,
 {
     auto connection_json = load_json_file(config_file_path);
     auto session_json = load_json_file(session_file_path);
+    apply_cloud_session_override(config_file_path, connection_json,
+                                 session_json);
     return build_config(std::move(config_file_path),
                         std::move(session_file_path),
                         std::move(connection_json), std::move(session_json));

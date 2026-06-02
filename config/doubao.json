@@ -6,7 +6,7 @@
     },
     "audio_keepalive": {
         "enabled": true,
-        "interval_seconds": 5
+        "interval_seconds": 30
     },
     "ws_connect_config": {
         "scheme": "wss",

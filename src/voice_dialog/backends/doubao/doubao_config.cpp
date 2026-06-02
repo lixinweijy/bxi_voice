@@ -382,6 +382,32 @@ std::map<std::string, std::string> DoubaoConnectConfig::make_headers() const
     return headers;
 }
 
+
+std::string make_doubao_config_robot_key(nlohmann::json const &config)
+{
+    if (!config.is_object()) {
+        return {};
+    }
+    auto ws_config = config.find("ws_connect_config");
+    if (ws_config == config.end() || !ws_config->is_object()) {
+        return {};
+    }
+    auto headers = ws_config->find("headers");
+    if (headers == ws_config->end() || !headers->is_object()) {
+        return {};
+    }
+    auto robot_key = headers->find("X-Api-Robot-Key");
+    if (robot_key == headers->end() || !robot_key->is_string()) {
+        return {};
+    }
+    auto value = robot_key->get<std::string>();
+    if (!value.empty()) {
+        return value;
+    }
+    return rsa_public_encrypt_base64(default_public_key_path(config),
+                                     machine_identity());
+}
+
 DoubaoSessionTemplate::DoubaoSessionTemplate(std::string value)
     : value_(std::move(value))
 {
