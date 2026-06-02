@@ -19,7 +19,7 @@ class VoiceBackendFactory {
 public:
     virtual ~VoiceBackendFactory() = default;
 
-    /** 稳定标识，与配置文件里的 provider 字段对应，例如 "doubao"。 */
+    /** 稳定标识，与配置文件里的 provider 字段对应，例如 "bxi"。 */
     virtual std::string backend_id() const = 0;
 
     virtual std::shared_ptr<VoiceBackend>

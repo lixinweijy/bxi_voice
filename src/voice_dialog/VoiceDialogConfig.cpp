@@ -221,7 +221,7 @@ std::string config_api_tls_version(nlohmann::json const &connection_json)
 std::string config_api_robot_key(std::string const &backend_id,
                                  nlohmann::json const &connection_json)
 {
-    if (backend_id == "doubao") {
+    if (backend_id == "bxi") {
         return ::konodoki::make_doubao_config_robot_key(connection_json);
     }
 
@@ -324,6 +324,31 @@ bool apply_cloud_wakeword_override(nlohmann::json &connection_json,
     return true;
 }
 
+bool apply_cloud_bxi_override(std::string const &config_file_path,
+                              nlohmann::json &connection_json,
+                              nlohmann::json &session_json,
+                              nlohmann::json const &cloud_config)
+{
+    if (!cloud_config.is_object()) {
+        return false;
+    }
+
+    auto bxi = cloud_config.find("bxi");
+    if (bxi == cloud_config.end()) {
+        return false;
+    }
+    if (!bxi->is_object()) {
+        LOG(WARNING) << "云端 config.bxi 不是 JSON 对象，忽略";
+        return false;
+    }
+
+    merge_json_override(connection_json, *bxi);
+    annotate_config_dir(connection_json, config_file_path);
+    session_json = extract_session_config(connection_json);
+    LOG(INFO) << "已应用云端 bxi 覆盖配置";
+    return true;
+}
+
 bool apply_cloud_config_override(std::string const &config_file_path,
                                   nlohmann::json &connection_json,
                                   nlohmann::json &session_json)
@@ -331,7 +356,7 @@ bool apply_cloud_config_override(std::string const &config_file_path,
     annotate_config_dir(connection_json, config_file_path);
 
     auto const backend_id = string_field(connection_json, "voice_provider",
-                                         "doubao");
+                                         "bxi");
     auto const url = config_api_url(connection_json);
     if (url.empty()) {
         return false;
@@ -380,20 +405,13 @@ bool apply_cloud_config_override(std::string const &config_file_path,
             return false;
         }
 
-        bool applied = false;
-        auto remote_session = config->find("session");
-        if (remote_session != config->end() && remote_session->is_object()) {
-            merge_json_override(session_json, *remote_session);
-            if (connection_json.is_object()) {
-                connection_json["session"] = session_json;
-            }
-            LOG(INFO) << "已应用云端 session 配置";
-            applied = true;
-        }
+        bool applied = apply_cloud_bxi_override(config_file_path,
+                                                connection_json,
+                                                session_json, *config);
         applied = apply_cloud_wakeword_override(connection_json, *config) ||
                   applied;
         if (!applied) {
-            LOG(WARNING) << "云端配置未包含可应用字段：session/wakeword";
+            LOG(WARNING) << "云端配置未包含可应用字段：bxi/wakeword";
         }
         return applied;
     } catch (std::exception const &e) {
@@ -628,7 +646,7 @@ read_tts_audio_config(nlohmann::json const &session_config)
 
 std::string read_backend_id(nlohmann::json const &config)
 {
-    return string_field(config, "voice_provider", "doubao");
+    return string_field(config, "voice_provider", "bxi");
 }
 
 VoiceBackendConfigParser &backend_config_parser_for(

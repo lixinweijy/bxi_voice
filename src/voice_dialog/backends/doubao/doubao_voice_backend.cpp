@@ -13,7 +13,7 @@ class DoubaoBackendConfigParser final : public VoiceBackendConfigParser {
 public:
     std::string backend_id() const override
     {
-        return "doubao";
+        return "bxi";
     }
 
     VoiceBackendConnectionConfig
@@ -41,7 +41,7 @@ public:
 
 std::string DoubaoVoiceDialogFactory::backend_id() const
 {
-    return "doubao";
+    return "bxi";
 }
 
 std::shared_ptr<VoiceBackend>

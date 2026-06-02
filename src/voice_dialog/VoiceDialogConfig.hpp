@@ -29,7 +29,7 @@ struct VoiceDialogAudioKeepaliveConfig {
 struct VoiceDialogLoadedConfig {
     std::string config_file_path;
     std::string session_file_path;
-    std::string backend_id{ "doubao" };
+    std::string backend_id{ "bxi" };
     VoiceBackendConnectionConfig backend_connection;
     VoiceBackendTurnConfig backend_turn;
     McpLoaderConfig mcp;
