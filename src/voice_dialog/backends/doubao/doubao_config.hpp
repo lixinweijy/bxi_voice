@@ -14,6 +14,7 @@ struct DoubaoConnectConfig {
     std::map<std::string, std::string> header_template;
     std::string public_key_path;
     std::string tls_version;
+    bool generate_auth_headers{ true };
 
     std::map<std::string, std::string> make_headers() const;
 };

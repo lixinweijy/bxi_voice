@@ -4,6 +4,9 @@
 #include "VoiceBackendConfigRegistry.hpp"
 #include "doubao_config_reader.hpp"
 
+#include <string>
+#include <utility>
+
 namespace konodoki::voice_dialog
 {
 
@@ -11,9 +14,14 @@ namespace
 {
 class DoubaoBackendConfigParser final : public VoiceBackendConfigParser {
 public:
+    explicit DoubaoBackendConfigParser(std::string backend_id)
+        : backend_id_(std::move(backend_id))
+    {
+    }
+
     std::string backend_id() const override
     {
-        return "bxi";
+        return backend_id_;
     }
 
     VoiceBackendConnectionConfig
@@ -36,12 +44,20 @@ public:
             read_doubao_turn_config(input.session_json));
         return cfg;
     }
+
+private:
+    std::string backend_id_;
 };
 } // namespace
 
+DoubaoVoiceDialogFactory::DoubaoVoiceDialogFactory(std::string backend_id)
+    : backend_id_(std::move(backend_id))
+{
+}
+
 std::string DoubaoVoiceDialogFactory::backend_id() const
 {
-    return "bxi";
+    return backend_id_;
 }
 
 std::shared_ptr<VoiceBackend>
@@ -62,10 +78,12 @@ DoubaoVoiceDialogFactory::create(
 
 void register_doubao_voice_backend()
 {
-    VoiceDialogBackendRegistry::instance().register_backend(
-        std::make_unique<DoubaoVoiceDialogFactory>());
-    VoiceBackendConfigRegistry::instance().register_parser(
-        std::make_unique<DoubaoBackendConfigParser>());
+    for (auto const &backend_id : { std::string("bxi"), std::string("doubao") }) {
+        VoiceDialogBackendRegistry::instance().register_backend(
+            std::make_unique<DoubaoVoiceDialogFactory>(backend_id));
+        VoiceBackendConfigRegistry::instance().register_parser(
+            std::make_unique<DoubaoBackendConfigParser>(backend_id));
+    }
 }
 
 } // namespace konodoki::voice_dialog

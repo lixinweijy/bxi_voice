@@ -378,7 +378,9 @@ nlohmann::json const &required_object_field(nlohmann::json const &root,
 std::map<std::string, std::string> DoubaoConnectConfig::make_headers() const
 {
     auto headers = header_template;
-    fill_generated_auth_headers(headers, public_key_path);
+    if (generate_auth_headers) {
+        fill_generated_auth_headers(headers, public_key_path);
+    }
     return headers;
 }
 
@@ -466,6 +468,8 @@ DoubaoConfig read_doubao_config(nlohmann::json const &config)
     auto const &ws_config = required_object_field(config, "ws_connect_config");
 
     DoubaoConfig cfg;
+    cfg.websocket.generate_auth_headers =
+        json_string(config, "voice_provider", "bxi") == "bxi";
     cfg.websocket.host = json_string(ws_config, "host");
     cfg.websocket.port = json_string(ws_config, "port");
     cfg.websocket.target = json_string(ws_config, "target", "/");

@@ -221,7 +221,7 @@ std::string config_api_tls_version(nlohmann::json const &connection_json)
 std::string config_api_robot_key(std::string const &backend_id,
                                  nlohmann::json const &connection_json)
 {
-    if (backend_id == "bxi" || backend_id == "doubao") {
+    if (backend_id == "bxi") {
         return ::konodoki::make_doubao_config_robot_key(connection_json);
     }
 
@@ -233,7 +233,7 @@ std::string config_api_robot_key(std::string const &backend_id,
 std::string config_api_access_key(std::string const &backend_id,
                                   nlohmann::json const &connection_json)
 {
-    if (backend_id == "bxi" || backend_id == "doubao") {
+    if (backend_id == "bxi") {
         return ::konodoki::make_doubao_config_access_key(connection_json);
     }
 
@@ -369,6 +369,10 @@ bool apply_cloud_config_override(std::string const &config_file_path,
 
     auto const backend_id = string_field(connection_json, "voice_provider",
                                          "bxi");
+    if (backend_id != "bxi") {
+        return false;
+    }
+
     auto const url = config_api_url(connection_json);
     if (url.empty()) {
         return false;
