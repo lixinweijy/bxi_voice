@@ -32,23 +32,26 @@
 
 #include "modules/audio_processing/three_band_filter_bank.h"
 
+#include <algorithm>
 #include <array>
+#include <numbers>
+#include <span>
 
 #include "rtc_base/checks.h"
 
 namespace webrtc {
 namespace {
 
-// Factors to take into account when choosing |kFilterSize|:
-//   1. Higher |kFilterSize|, means faster transition, which ensures less
+// Factors to take into account when choosing `kFilterSize`:
+//   1. Higher `kFilterSize`, means faster transition, which ensures less
 //      aliasing. This is especially important when there is non-linear
 //      processing between the splitting and merging.
 //   2. The delay that this filter bank introduces is
-//      |kNumBands| * |kSparsity| * |kFilterSize| / 2, so it increases linearly
-//      with |kFilterSize|.
-//   3. The computation complexity also increases linearly with |kFilterSize|.
+//      `kNumBands` * `kSparsity` * `kFilterSize` / 2, so it increases linearly
+//      with `kFilterSize`.
+//   3. The computation complexity also increases linearly with `kFilterSize`.
 
-// The Matlab code to generate these |kFilterCoeffs| is:
+// The Matlab code to generate these `kFilterCoeffs` is:
 //
 // N = kNumBands * kSparsity * kFilterSize - 1;
 // h = fir1(N, 1 / (2 * kNumBands), kaiser(N + 1, 3.5));
@@ -59,7 +62,7 @@ namespace {
 
 // Because the total bandwidth of the lower and higher band is double the middle
 // one (because of the spectrum parity), the low-pass prototype is half the
-// bandwidth of 1 / (2 * |kNumBands|) and is then shifted with cosine modulation
+// bandwidth of 1 / (2 * `kNumBands`) and is then shifted with cosine modulation
 // to the right places.
 // A Kaiser window is used because of its flexibility and the alpha is set to
 // 3.5, since that sets a stop band attenuation of 40dB ensuring a fast
@@ -88,26 +91,29 @@ const float
 constexpr int kZeroFilterIndex1 = 3;
 constexpr int kZeroFilterIndex2 = 9;
 
+constexpr float kSqrt3 = std::numbers::sqrt3_v<float>;
+
+// clang-format off
 const float kDctModulation[ThreeBandFilterBank::kNumNonZeroFilters][kDctSize] =
     {{2.f, 2.f, 2.f},
-     {1.73205077f, 0.f, -1.73205077f},
+     {kSqrt3, 0.f, -kSqrt3},
      {1.f, -2.f, 1.f},
      {-1.f, 2.f, -1.f},
-     {-1.73205077f, 0.f, 1.73205077f},
+     {-kSqrt3, 0.f, kSqrt3},
      {-2.f, -2.f, -2.f},
-     {-1.73205077f, 0.f, 1.73205077f},
+     {-kSqrt3, 0.f, kSqrt3},
      {-1.f, 2.f, -1.f},
      {1.f, -2.f, 1.f},
-     {1.73205077f, 0.f, -1.73205077f}};
+     {kSqrt3, 0.f, -kSqrt3}};
+// clang-format on
 
-// Filters the input signal |in| with the filter |filter| using a shift by
-// |in_shift|, taking into account the previous state.
-void FilterCore(
-    rtc::ArrayView<const float, kFilterSize> filter,
-    rtc::ArrayView<const float, ThreeBandFilterBank::kSplitBandSize> in,
-    const int in_shift,
-    rtc::ArrayView<float, ThreeBandFilterBank::kSplitBandSize> out,
-    rtc::ArrayView<float, kMemorySize> state) {
+// Filters the input signal `in` with the filter `filter` using a shift by
+// `in_shift`, taking into account the previous state.
+void FilterCore(std::span<const float, kFilterSize> filter,
+                std::span<const float, ThreeBandFilterBank::kSplitBandSize> in,
+                const int in_shift,
+                std::span<float, ThreeBandFilterBank::kSplitBandSize> out,
+                std::span<float, kMemorySize> state) {
   constexpr int kMaxInShift = (kStride - 1);
   RTC_DCHECK_GE(in_shift, 0);
   RTC_DCHECK_LE(in_shift, kMaxInShift);
@@ -164,15 +170,14 @@ ThreeBandFilterBank::ThreeBandFilterBank() {
 ThreeBandFilterBank::~ThreeBandFilterBank() = default;
 
 // The analysis can be separated in these steps:
-//   1. Serial to parallel downsampling by a factor of |kNumBands|.
-//   2. Filtering of |kSparsity| different delayed signals with polyphase
+//   1. Serial to parallel downsampling by a factor of `kNumBands`.
+//   2. Filtering of `kSparsity` different delayed signals with polyphase
 //      decomposition of the low-pass prototype filter and upsampled by a factor
-//      of |kSparsity|.
+//      of `kSparsity`.
 //   3. Modulating with cosines and accumulating to get the desired band.
 void ThreeBandFilterBank::Analysis(
-    rtc::ArrayView<const float, kFullBandSize> in,
-    rtc::ArrayView<const rtc::ArrayView<float>, ThreeBandFilterBank::kNumBands>
-        out) {
+    std::span<const float, kFullBandSize> in,
+    std::span<const std::span<float>, ThreeBandFilterBank::kNumBands> out) {
   // Initialize the output to zero.
   for (int band = 0; band < ThreeBandFilterBank::kNumBands; ++band) {
     RTC_DCHECK_EQ(out[band].size(), kSplitBandSize);
@@ -199,11 +204,10 @@ void ThreeBandFilterBank::Analysis(
               ? index
               : (index < kZeroFilterIndex2 ? index - 1 : index - 2);
 
-      rtc::ArrayView<const float, kFilterSize> filter(
-          kFilterCoeffs[filter_index]);
-      rtc::ArrayView<const float, kDctSize> dct_modulation(
+      std::span<const float, kFilterSize> filter(kFilterCoeffs[filter_index]);
+      std::span<const float, kDctSize> dct_modulation(
           kDctModulation[filter_index]);
-      rtc::ArrayView<float, kMemorySize> state(state_analysis_[filter_index]);
+      std::span<float, kMemorySize> state(state_analysis_[filter_index]);
 
       // Filter.
       std::array<float, kSplitBandSize> out_subsampled;
@@ -211,8 +215,9 @@ void ThreeBandFilterBank::Analysis(
 
       // Band and modulate the output.
       for (int band = 0; band < ThreeBandFilterBank::kNumBands; ++band) {
+        float* out_band = out[band].data();
         for (int n = 0; n < kSplitBandSize; ++n) {
-          out[band][n] += dct_modulation[band] * out_subsampled[n];
+          out_band[n] += dct_modulation[band] * out_subsampled[n];
         }
       }
     }
@@ -222,13 +227,12 @@ void ThreeBandFilterBank::Analysis(
 // The synthesis can be separated in these steps:
 //   1. Modulating with cosines.
 //   2. Filtering each one with a polyphase decomposition of the low-pass
-//      prototype filter upsampled by a factor of |kSparsity| and accumulating
-//      |kSparsity| signals with different delays.
-//   3. Parallel to serial upsampling by a factor of |kNumBands|.
+//      prototype filter upsampled by a factor of `kSparsity` and accumulating
+//      `kSparsity` signals with different delays.
+//   3. Parallel to serial upsampling by a factor of `kNumBands`.
 void ThreeBandFilterBank::Synthesis(
-    rtc::ArrayView<const rtc::ArrayView<float>, ThreeBandFilterBank::kNumBands>
-        in,
-    rtc::ArrayView<float, kFullBandSize> out) {
+    std::span<const std::span<float>, ThreeBandFilterBank::kNumBands> in,
+    std::span<float, kFullBandSize> out) {
   std::fill(out.begin(), out.end(), 0);
   for (int upsampling_index = 0; upsampling_index < kSubSampling;
        ++upsampling_index) {
@@ -243,19 +247,19 @@ void ThreeBandFilterBank::Synthesis(
               ? index
               : (index < kZeroFilterIndex2 ? index - 1 : index - 2);
 
-      rtc::ArrayView<const float, kFilterSize> filter(
-          kFilterCoeffs[filter_index]);
-      rtc::ArrayView<const float, kDctSize> dct_modulation(
+      std::span<const float, kFilterSize> filter(kFilterCoeffs[filter_index]);
+      std::span<const float, kDctSize> dct_modulation(
           kDctModulation[filter_index]);
-      rtc::ArrayView<float, kMemorySize> state(state_synthesis_[filter_index]);
+      std::span<float, kMemorySize> state(state_synthesis_[filter_index]);
 
       // Prepare filter input by modulating the banded input.
       std::array<float, kSplitBandSize> in_subsampled;
       std::fill(in_subsampled.begin(), in_subsampled.end(), 0.f);
       for (int band = 0; band < ThreeBandFilterBank::kNumBands; ++band) {
         RTC_DCHECK_EQ(in[band].size(), kSplitBandSize);
+        const float* in_band = in[band].data();
         for (int n = 0; n < kSplitBandSize; ++n) {
-          in_subsampled[n] += dct_modulation[band] * in[band][n];
+          in_subsampled[n] += dct_modulation[band] * in_band[n];
         }
       }
 

@@ -10,9 +10,14 @@
 #include "modules/audio_processing/aec3/echo_path_delay_estimator.h"
 
 #include <array>
+#include <cstddef>
+#include <optional>
+#include <span>
 
 #include "api/audio/echo_canceller3_config.h"
 #include "modules/audio_processing/aec3/aec3_common.h"
+#include "modules/audio_processing/aec3/block.h"
+#include "modules/audio_processing/aec3/delay_estimate.h"
 #include "modules/audio_processing/aec3/downsampled_render_buffer.h"
 #include "modules/audio_processing/logging/apm_data_dumper.h"
 #include "rtc_base/checks.h"
@@ -42,10 +47,12 @@ EchoPathDelayEstimator::EchoPathDelayEstimator(
               ? config.render_levels.poor_excitation_render_limit_ds8
               : config.render_levels.poor_excitation_render_limit,
           config.delay.delay_estimate_smoothing,
-          config.delay.delay_candidate_detection_threshold),
+          config.delay.delay_estimate_smoothing_delay_found,
+          config.delay.delay_candidate_detection_threshold,
+          config.delay.detect_pre_echo),
       matched_filter_lag_aggregator_(data_dumper_,
                                      matched_filter_.GetMaxFilterLag(),
-                                     config.delay.delay_selection_thresholds) {
+                                     config.delay) {
   RTC_DCHECK(data_dumper);
   RTC_DCHECK(down_sampling_factor_ > 0);
 }
@@ -56,14 +63,12 @@ void EchoPathDelayEstimator::Reset(bool reset_delay_confidence) {
   Reset(true, reset_delay_confidence);
 }
 
-absl::optional<DelayEstimate> EchoPathDelayEstimator::EstimateDelay(
+std::optional<DelayEstimate> EchoPathDelayEstimator::EstimateDelay(
     const DownsampledRenderBuffer& render_buffer,
-    const std::vector<std::vector<float>>& capture) {
-  RTC_DCHECK_EQ(kBlockSize, capture[0].size());
-
+    const Block& capture) {
   std::array<float, kBlockSize> downsampled_capture_data;
-  rtc::ArrayView<float> downsampled_capture(downsampled_capture_data.data(),
-                                            sub_block_size_);
+  std::span<float> downsampled_capture(downsampled_capture_data.data(),
+                                       sub_block_size_);
 
   std::array<float, kBlockSize> downmixed_capture;
   capture_mixer_.ProduceOutput(capture, downmixed_capture);
@@ -71,17 +76,19 @@ absl::optional<DelayEstimate> EchoPathDelayEstimator::EstimateDelay(
   data_dumper_->DumpWav("aec3_capture_decimator_output",
                         downsampled_capture.size(), downsampled_capture.data(),
                         16000 / down_sampling_factor_, 1);
-  matched_filter_.Update(render_buffer, downsampled_capture);
+  matched_filter_.Update(render_buffer, downsampled_capture,
+                         matched_filter_lag_aggregator_.ReliableDelayFound());
 
-  absl::optional<DelayEstimate> aggregated_matched_filter_lag =
+  std::optional<DelayEstimate> aggregated_matched_filter_lag =
       matched_filter_lag_aggregator_.Aggregate(
-          matched_filter_.GetLagEstimates());
+          matched_filter_.GetBestLagEstimate());
 
   // Run clockdrift detection.
   if (aggregated_matched_filter_lag &&
       (*aggregated_matched_filter_lag).quality ==
           DelayEstimate::Quality::kRefined)
-    clockdrift_detector_.Update((*aggregated_matched_filter_lag).delay);
+    clockdrift_detector_.Update(
+        matched_filter_lag_aggregator_.GetDelayAtHighestPeak());
 
   // TODO(peah): Move this logging outside of this class once EchoCanceller3
   // development is done.
@@ -118,8 +125,8 @@ void EchoPathDelayEstimator::Reset(bool reset_lag_aggregator,
   if (reset_lag_aggregator) {
     matched_filter_lag_aggregator_.Reset(reset_delay_confidence);
   }
-  matched_filter_.Reset();
-  old_aggregated_lag_ = absl::nullopt;
+  matched_filter_.Reset(/*full_reset=*/reset_lag_aggregator);
+  old_aggregated_lag_ = std::nullopt;
   consistent_estimate_counter_ = 0;
 }
 }  // namespace webrtc

@@ -10,6 +10,7 @@
 
 #include "modules/audio_processing/ns/suppression_params.h"
 
+#include "modules/audio_processing/ns/ns_config.h"
 #include "rtc_base/checks.h"
 
 namespace webrtc {
@@ -42,7 +43,7 @@ SuppressionParams::SuppressionParams(
       use_attenuation_adjustment = true;
       break;
     default:
-      RTC_NOTREACHED();
+      RTC_DCHECK_NOTREACHED();
   }
 }
 

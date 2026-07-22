@@ -14,11 +14,9 @@
 #include <stdint.h>
 #include <time.h>
 
-#include "rtc_base/checks.h"
 #include "rtc_base/system/rtc_export.h"
-#include "rtc_base/system_time.h"
 
-namespace rtc {
+namespace webrtc {
 
 static const int64_t kNumMillisecsPerSec = INT64_C(1000);
 static const int64_t kNumMicrosecsPerSec = INT64_C(1000000);
@@ -30,6 +28,12 @@ static const int64_t kNumNanosecsPerMillisec =
     kNumNanosecsPerSec / kNumMillisecsPerSec;
 static const int64_t kNumNanosecsPerMicrosec =
     kNumNanosecsPerSec / kNumMicrosecsPerSec;
+
+// Elapsed milliseconds between NTP base, 1900 January 1 00:00 GMT
+// (see https://tools.ietf.org/html/rfc868), and January 1 00:00 GMT 1970
+// epoch. This is useful when converting between the NTP time base and the
+// time base used in RTCP reports.
+constexpr int64_t kNtpJan1970Millisecs = 2'208'988'800 * kNumMillisecsPerSec;
 
 // TODO(honghaiz): Define a type for the time value specifically.
 
@@ -74,9 +78,6 @@ int64_t WinUwpSystemTimeNanos();
 // Useful for timeouts while using a test clock, or for logging.
 int64_t SystemTimeMillis();
 
-// Returns the current time in milliseconds in 32 bits.
-uint32_t Time32();
-
 // Returns the current time in milliseconds in 64 bits.
 RTC_EXPORT int64_t TimeMillis();
 // Deprecated. Do not use this in any new code.
@@ -108,17 +109,6 @@ inline int64_t TimeUntil(int64_t later) {
   return later - TimeMillis();
 }
 
-class TimestampWrapAroundHandler {
- public:
-  TimestampWrapAroundHandler();
-
-  int64_t Unwrap(uint32_t ts);
-
- private:
-  uint32_t last_ts_;
-  int64_t num_wrap_;
-};
-
 // Convert from tm, which is relative to 1900-01-01 00:00 to number of
 // seconds from 1970-01-01 00:00 ("epoch"). Don't return time_t since that
 // is still 32 bits on many systems.
@@ -132,14 +122,15 @@ int64_t TmToSeconds(const tm& tm);
 // Note that this function obeys the system's idea about what the time
 // is. It is not guaranteed to be monotonic; it will jump in case the
 // system time is changed, e.g., by some other process calling
-// settimeofday. Always use rtc::TimeMicros(), not this function, for
+// settimeofday. Always use TimeMicros(), not this function, for
 // measuring time intervals and timeouts.
-int64_t TimeUTCMicros();
+RTC_EXPORT int64_t TimeUTCMicros();
 
 // Return the number of milliseconds since January 1, 1970, UTC.
 // See above.
-int64_t TimeUTCMillis();
+RTC_EXPORT int64_t TimeUTCMillis();
 
-}  // namespace rtc
+}  //  namespace webrtc
+
 
 #endif  // RTC_BASE_TIME_UTILS_H_

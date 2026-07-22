@@ -15,7 +15,6 @@
 
 #include "modules/audio_processing/aec3/aec3_common.h"
 #include "modules/audio_processing/aec3/aec_state.h"
-#include "rtc_base/constructor_magic.h"
 
 namespace webrtc {
 
@@ -33,6 +32,9 @@ class EchoRemoverMetrics {
   };
 
   EchoRemoverMetrics();
+
+  EchoRemoverMetrics(const EchoRemoverMetrics&) = delete;
+  EchoRemoverMetrics& operator=(const EchoRemoverMetrics&) = delete;
 
   // Updates the metric with new data.
   void Update(
@@ -52,11 +54,7 @@ class EchoRemoverMetrics {
   DbMetric erle_time_domain_;
   bool saturated_capture_ = false;
   bool metrics_reported_ = false;
-
-  RTC_DISALLOW_COPY_AND_ASSIGN(EchoRemoverMetrics);
 };
-
-namespace aec3 {
 
 // Updates a banded metric of type DbMetric with the values in the supplied
 // array.
@@ -70,8 +68,6 @@ int TransformDbMetricForReporting(bool negate,
                                   float offset,
                                   float scaling,
                                   float value);
-
-}  // namespace aec3
 
 }  // namespace webrtc
 

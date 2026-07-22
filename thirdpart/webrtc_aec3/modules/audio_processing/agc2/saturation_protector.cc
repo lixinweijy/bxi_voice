@@ -10,12 +10,13 @@
 
 #include "modules/audio_processing/agc2/saturation_protector.h"
 
+#include <algorithm>
 #include <memory>
 
 #include "modules/audio_processing/agc2/agc2_common.h"
 #include "modules/audio_processing/agc2/saturation_protector_buffer.h"
 #include "modules/audio_processing/logging/apm_data_dumper.h"
-#include "rtc_base/checks.h"
+#include "rtc_base/numerics/safe_compare.h"
 #include "rtc_base/numerics/safe_minmax.h"
 
 namespace webrtc {
@@ -64,7 +65,7 @@ void UpdateSaturationProtectorState(float peak_dbfs,
   // Get the max peak over `kPeakEnveloperSuperFrameLengthMs` ms.
   state.max_peaks_dbfs = std::max(state.max_peaks_dbfs, peak_dbfs);
   state.time_since_push_ms += kFrameDurationMs;
-  if (rtc::SafeGt(state.time_since_push_ms, kPeakEnveloperSuperFrameLengthMs)) {
+  if (SafeGt(state.time_since_push_ms, kPeakEnveloperSuperFrameLengthMs)) {
     // Push `max_peaks_dbfs` back into the ring buffer.
     state.peak_delay_buffer.PushBack(state.max_peaks_dbfs);
     // Reset.
@@ -88,25 +89,23 @@ void UpdateSaturationProtectorState(float peak_dbfs,
   }
 
   state.headroom_db =
-      rtc::SafeClamp<float>(state.headroom_db, kMinMarginDb, kMaxMarginDb);
+      SafeClamp<float>(state.headroom_db, kMinMarginDb, kMaxMarginDb);
 }
 
 // Saturation protector which recommends a headroom based on the recent peaks.
 class SaturationProtectorImpl : public SaturationProtector {
  public:
   explicit SaturationProtectorImpl(float initial_headroom_db,
-                                   float extra_headroom_db,
                                    int adjacent_speech_frames_threshold,
                                    ApmDataDumper* apm_data_dumper)
       : apm_data_dumper_(apm_data_dumper),
         initial_headroom_db_(initial_headroom_db),
-        extra_headroom_db_(extra_headroom_db),
         adjacent_speech_frames_threshold_(adjacent_speech_frames_threshold) {
     Reset();
   }
   SaturationProtectorImpl(const SaturationProtectorImpl&) = delete;
   SaturationProtectorImpl& operator=(const SaturationProtectorImpl&) = delete;
-  ~SaturationProtectorImpl() = default;
+  ~SaturationProtectorImpl() override = default;
 
   float HeadroomDb() override { return headroom_db_; }
 
@@ -140,7 +139,7 @@ class SaturationProtectorImpl : public SaturationProtector {
 
       if (num_adjacent_speech_frames_ >= adjacent_speech_frames_threshold_) {
         // `preliminary_state_` is now reliable. Update the headroom.
-        headroom_db_ = preliminary_state_.headroom_db + extra_headroom_db_;
+        headroom_db_ = preliminary_state_.headroom_db;
       }
     }
     DumpDebugData();
@@ -148,7 +147,7 @@ class SaturationProtectorImpl : public SaturationProtector {
 
   void Reset() override {
     num_adjacent_speech_frames_ = 0;
-    headroom_db_ = initial_headroom_db_ + extra_headroom_db_;
+    headroom_db_ = initial_headroom_db_;
     ResetSaturationProtectorState(initial_headroom_db_, preliminary_state_);
     ResetSaturationProtectorState(initial_headroom_db_, reliable_state_);
   }
@@ -165,7 +164,6 @@ class SaturationProtectorImpl : public SaturationProtector {
 
   ApmDataDumper* const apm_data_dumper_;
   const float initial_headroom_db_;
-  const float extra_headroom_db_;
   const int adjacent_speech_frames_threshold_;
   int num_adjacent_speech_frames_;
   float headroom_db_;
@@ -177,12 +175,10 @@ class SaturationProtectorImpl : public SaturationProtector {
 
 std::unique_ptr<SaturationProtector> CreateSaturationProtector(
     float initial_headroom_db,
-    float extra_headroom_db,
     int adjacent_speech_frames_threshold,
     ApmDataDumper* apm_data_dumper) {
   return std::make_unique<SaturationProtectorImpl>(
-      initial_headroom_db, extra_headroom_db, adjacent_speech_frames_threshold,
-      apm_data_dumper);
+      initial_headroom_db, adjacent_speech_frames_threshold, apm_data_dumper);
 }
 
 }  // namespace webrtc

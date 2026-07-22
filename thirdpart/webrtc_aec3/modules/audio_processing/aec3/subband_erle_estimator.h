@@ -15,10 +15,11 @@
 
 #include <array>
 #include <memory>
+#include <span>
 #include <vector>
 
-#include "api/array_view.h"
 #include "api/audio/echo_canceller3_config.h"
+#include "api/environment/environment.h"
 #include "modules/audio_processing/aec3/aec3_common.h"
 #include "modules/audio_processing/logging/apm_data_dumper.h"
 
@@ -27,7 +28,8 @@ namespace webrtc {
 // Estimates the echo return loss enhancement for each frequency subband.
 class SubbandErleEstimator {
  public:
-  SubbandErleEstimator(const EchoCanceller3Config& config,
+  SubbandErleEstimator(const Environment& env,
+                       const EchoCanceller3Config& config,
                        size_t num_capture_channels);
   ~SubbandErleEstimator();
 
@@ -35,20 +37,25 @@ class SubbandErleEstimator {
   void Reset();
 
   // Updates the ERLE estimate.
-  void Update(rtc::ArrayView<const float, kFftLengthBy2Plus1> X2,
-              rtc::ArrayView<const std::array<float, kFftLengthBy2Plus1>> Y2,
-              rtc::ArrayView<const std::array<float, kFftLengthBy2Plus1>> E2,
+  void Update(std::span<const float, kFftLengthBy2Plus1> X2,
+              std::span<const std::array<float, kFftLengthBy2Plus1>> Y2,
+              std::span<const std::array<float, kFftLengthBy2Plus1>> E2,
               const std::vector<bool>& converged_filters);
 
   // Returns the ERLE estimate.
-  rtc::ArrayView<const std::array<float, kFftLengthBy2Plus1>> Erle(
+  std::span<const std::array<float, kFftLengthBy2Plus1>> Erle(
       bool onset_compensated) const {
     return onset_compensated && use_onset_detection_ ? erle_onset_compensated_
                                                      : erle_;
   }
 
+  // Returns the non-capped ERLE estimate.
+  std::span<const std::array<float, kFftLengthBy2Plus1>> ErleUnbounded() const {
+    return erle_unbounded_;
+  }
+
   // Returns the ERLE estimate at onsets (only used for testing).
-  rtc::ArrayView<const std::array<float, kFftLengthBy2Plus1>> ErleDuringOnsets()
+  std::span<const std::array<float, kFftLengthBy2Plus1>> ErleDuringOnsets()
       const {
     return erle_during_onsets_;
   }
@@ -69,9 +76,9 @@ class SubbandErleEstimator {
   };
 
   void UpdateAccumulatedSpectra(
-      rtc::ArrayView<const float, kFftLengthBy2Plus1> X2,
-      rtc::ArrayView<const std::array<float, kFftLengthBy2Plus1>> Y2,
-      rtc::ArrayView<const std::array<float, kFftLengthBy2Plus1>> E2,
+      std::span<const float, kFftLengthBy2Plus1> X2,
+      std::span<const std::array<float, kFftLengthBy2Plus1>> Y2,
+      std::span<const std::array<float, kFftLengthBy2Plus1>> E2,
       const std::vector<bool>& converged_filters);
 
   void ResetAccumulatedSpectra();
@@ -88,6 +95,7 @@ class SubbandErleEstimator {
   std::vector<std::array<float, kFftLengthBy2Plus1>> erle_;
   // ERLE lowered during render onsets.
   std::vector<std::array<float, kFftLengthBy2Plus1>> erle_onset_compensated_;
+  std::vector<std::array<float, kFftLengthBy2Plus1>> erle_unbounded_;
   // Estimation of ERLE during render onsets.
   std::vector<std::array<float, kFftLengthBy2Plus1>> erle_during_onsets_;
   std::vector<std::array<bool, kFftLengthBy2Plus1>> coming_onset_;

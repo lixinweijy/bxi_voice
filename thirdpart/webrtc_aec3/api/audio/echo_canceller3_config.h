@@ -23,6 +23,9 @@ struct RTC_EXPORT EchoCanceller3Config {
   // ranges. Returns true if and only of the config did not need to be changed.
   static bool Validate(EchoCanceller3Config* config);
 
+  // Produces a default configuration for multichannel.
+  static EchoCanceller3Config CreateDefaultMultichannelConfig();
+
   EchoCanceller3Config();
   EchoCanceller3Config(const EchoCanceller3Config& e);
   EchoCanceller3Config& operator=(const EchoCanceller3Config& other);
@@ -43,11 +46,12 @@ struct RTC_EXPORT EchoCanceller3Config {
     size_t hysteresis_limit_blocks = 1;
     size_t fixed_capture_delay_samples = 0;
     float delay_estimate_smoothing = 0.7f;
+    float delay_estimate_smoothing_delay_found = 0.7f;
     float delay_candidate_detection_threshold = 0.2f;
     struct DelaySelectionThresholds {
       int initial;
       int converged;
-    } delay_selection_thresholds = {5, 20};
+    } delay_selection_thresholds = {.initial = 5, .converged = 20};
     bool use_external_delay_estimator = false;
     bool log_warning_on_delay_changes = false;
     struct AlignmentMixing {
@@ -56,8 +60,17 @@ struct RTC_EXPORT EchoCanceller3Config {
       float activity_power_threshold;
       bool prefer_first_two_channels;
     };
-    AlignmentMixing render_alignment_mixing = {false, true, 10000.f, true};
-    AlignmentMixing capture_alignment_mixing = {false, true, 10000.f, false};
+    AlignmentMixing render_alignment_mixing = {
+        .downmix = false,
+        .adaptive_selection = true,
+        .activity_power_threshold = 10000.f,
+        .prefer_first_two_channels = true};
+    AlignmentMixing capture_alignment_mixing = {
+        .downmix = false,
+        .adaptive_selection = true,
+        .activity_power_threshold = 10000.f,
+        .prefer_first_two_channels = false};
+    bool detect_pre_echo = true;
   } delay;
 
   struct Filter {
@@ -76,13 +89,25 @@ struct RTC_EXPORT EchoCanceller3Config {
       float noise_gate;
     };
 
-    RefinedConfiguration refined = {13,     0.00005f, 0.05f,
-                                    0.001f, 2.f,      20075344.f};
-    CoarseConfiguration coarse = {13, 0.7f, 20075344.f};
+    RefinedConfiguration refined = {.length_blocks = 13,
+                                    .leakage_converged = 0.00005f,
+                                    .leakage_diverged = 0.05f,
+                                    .error_floor = 0.001f,
+                                    .error_ceil = 2.f,
+                                    .noise_gate = 20075344.f};
+    CoarseConfiguration coarse = {.length_blocks = 13,
+                                  .rate = 0.7f,
+                                  .noise_gate = 20075344.f};
 
-    RefinedConfiguration refined_initial = {12,     0.005f, 0.5f,
-                                            0.001f, 2.f,    20075344.f};
-    CoarseConfiguration coarse_initial = {12, 0.9f, 20075344.f};
+    RefinedConfiguration refined_initial = {.length_blocks = 12,
+                                            .leakage_converged = 0.005f,
+                                            .leakage_diverged = 0.5f,
+                                            .error_floor = 0.001f,
+                                            .error_ceil = 2.f,
+                                            .noise_gate = 20075344.f};
+    CoarseConfiguration coarse_initial = {.length_blocks = 12,
+                                          .rate = 0.9f,
+                                          .noise_gate = 20075344.f};
 
     size_t config_change_duration_blocks = 250;
     float initial_state_seconds = 2.5f;
@@ -107,9 +132,11 @@ struct RTC_EXPORT EchoCanceller3Config {
   struct EpStrength {
     float default_gain = 1.f;
     float default_len = 0.83f;
+    float nearend_len = 0.83f;
     bool echo_can_saturate = true;
     bool bounded_erl = false;
     bool erle_onset_compensation_in_dominant_nearend = false;
+    bool use_conservative_tail_frequency_response = true;
   } ep_strength;
 
   struct EchoAudibility {
@@ -193,6 +220,12 @@ struct RTC_EXPORT EchoCanceller3Config {
                                    2.0f,
                                    0.25f);
 
+    bool lf_smoothing_during_initial_phase = true;
+    int last_permanent_lf_smoothing_band = 0;
+    int last_lf_smoothing_band = 5;
+    int last_lf_band = 5;
+    int first_hf_band = 8;
+
     struct DominantNearendDetection {
       float enr_threshold = .25f;
       float enr_exit_threshold = 10.f;
@@ -200,6 +233,7 @@ struct RTC_EXPORT EchoCanceller3Config {
       int hold_duration = 50;
       int trigger_threshold = 12;
       bool use_during_initial_phase = true;
+      bool use_unbounded_echo_spectrum = true;
     } dominant_nearend_detection;
 
     struct SubbandNearendDetection {
@@ -208,8 +242,8 @@ struct RTC_EXPORT EchoCanceller3Config {
         size_t low;
         size_t high;
       };
-      SubbandRegion subband1 = {1, 1};
-      SubbandRegion subband2 = {1, 1};
+      SubbandRegion subband1 = {.low = 1, .high = 1};
+      SubbandRegion subband2 = {.low = 1, .high = 1};
       float nearend_threshold = 1.f;
       float snr_threshold = 1.f;
     } subband_nearend_detection;
@@ -223,9 +257,21 @@ struct RTC_EXPORT EchoCanceller3Config {
       float anti_howling_gain = 1.f;
     } high_bands_suppression;
 
+    struct HighFrequencySuppression {
+      int limiting_gain_band = 16;
+      int bands_in_limiting_gain = 1;
+    } high_frequency_suppression;
+
     float floor_first_increase = 0.00001f;
     bool conservative_hf_suppression = false;
   } suppressor;
+
+  struct MultiChannel {
+    bool detect_stereo_content = true;
+    float stereo_detection_threshold = 0.0f;
+    int stereo_detection_timeout_threshold_seconds = 300;
+    float stereo_detection_hysteresis_seconds = 2.0f;
+  } multi_channel;
 };
 }  // namespace webrtc
 

@@ -12,32 +12,40 @@
 #define API_RTP_PACKET_INFO_H_
 
 #include <cstdint>
+#include <optional>
 #include <utility>
 #include <vector>
 
-#include "absl/types/optional.h"
 #include "api/rtp_headers.h"
+#include "api/units/time_delta.h"
+#include "api/units/timestamp.h"
 #include "rtc_base/system/rtc_export.h"
 
 namespace webrtc {
 
+class RtpPacketReceived;
+
 //
-// Structure to hold information about a received |RtpPacket|. It is primarily
+// Structure to hold information about a received `RtpPacket`. It is primarily
 // used to carry per-packet information from when a packet is received until
-// the information is passed to |SourceTracker|.
+// the information is passed to `SourceTracker`.
 //
 class RTC_EXPORT RtpPacketInfo {
  public:
   RtpPacketInfo();
 
+  explicit RtpPacketInfo(const RtpPacketReceived& rtp_packet);
+
+  // TODO: bugs.webrtc.org/42225366 - The constructor will be deprecated. Use
+  // RtpPacketInfo(const RtpPacketReceived& rtp_packet).
   RtpPacketInfo(uint32_t ssrc,
                 std::vector<uint32_t> csrcs,
                 uint32_t rtp_timestamp,
-                absl::optional<uint8_t> audio_level,
-                absl::optional<AbsoluteCaptureTime> absolute_capture_time,
-                int64_t receive_time_ms);
+                Timestamp receive_time);
 
-  RtpPacketInfo(const RTPHeader& rtp_header, int64_t receive_time_ms);
+  // TODO: bugs.webrtc.org/42225366 - The constructor will be deprecated. Use
+  // RtpPacketInfo(const RtpPacketReceived& rtp_packet).
+  RtpPacketInfo(const RTPHeader& rtp_header, Timestamp receive_time);
 
   RtpPacketInfo(const RtpPacketInfo& other) = default;
   RtpPacketInfo(RtpPacketInfo&& other) = default;
@@ -47,50 +55,70 @@ class RTC_EXPORT RtpPacketInfo {
   uint32_t ssrc() const { return ssrc_; }
   void set_ssrc(uint32_t value) { ssrc_ = value; }
 
+  uint16_t sequence_number() const { return sequence_number_; }
+  void set_sequence_number(uint16_t value) { sequence_number_ = value; }
+
   const std::vector<uint32_t>& csrcs() const { return csrcs_; }
   void set_csrcs(std::vector<uint32_t> value) { csrcs_ = std::move(value); }
 
   uint32_t rtp_timestamp() const { return rtp_timestamp_; }
   void set_rtp_timestamp(uint32_t value) { rtp_timestamp_ = value; }
 
-  absl::optional<uint8_t> audio_level() const { return audio_level_; }
-  void set_audio_level(absl::optional<uint8_t> value) { audio_level_ = value; }
+  Timestamp receive_time() const { return receive_time_; }
+  void set_receive_time(Timestamp value) { receive_time_ = value; }
 
-  const absl::optional<AbsoluteCaptureTime>& absolute_capture_time() const {
+  std::optional<uint8_t> audio_level() const { return audio_level_; }
+  RtpPacketInfo& set_audio_level(std::optional<uint8_t> value) {
+    audio_level_ = value;
+    return *this;
+  }
+
+  const std::optional<AbsoluteCaptureTime>& absolute_capture_time() const {
     return absolute_capture_time_;
   }
-  void set_absolute_capture_time(
-      const absl::optional<AbsoluteCaptureTime>& value) {
+  RtpPacketInfo& set_absolute_capture_time(
+      const std::optional<AbsoluteCaptureTime>& value) {
     absolute_capture_time_ = value;
+    return *this;
   }
 
-  int64_t receive_time_ms() const { return receive_time_ms_; }
-  void set_receive_time_ms(int64_t value) { receive_time_ms_ = value; }
+  const std::optional<TimeDelta>& local_capture_clock_offset() const {
+    return local_capture_clock_offset_;
+  }
+  RtpPacketInfo& set_local_capture_clock_offset(
+      std::optional<TimeDelta> value) {
+    local_capture_clock_offset_ = value;
+    return *this;
+  }
+
+  friend bool operator==(const RtpPacketInfo& lhs, const RtpPacketInfo& rhs);
 
  private:
   // Fields from the RTP header:
   // https://tools.ietf.org/html/rfc3550#section-5.1
+  uint16_t sequence_number_;
   uint32_t ssrc_;
   std::vector<uint32_t> csrcs_;
   uint32_t rtp_timestamp_;
 
+  // Local `Clock`-based timestamp of when the packet was received.
+  Timestamp receive_time_;
+
   // Fields from the Audio Level header extension:
   // https://tools.ietf.org/html/rfc6464#section-3
-  absl::optional<uint8_t> audio_level_;
+  std::optional<uint8_t> audio_level_;
 
   // Fields from the Absolute Capture Time header extension:
   // http://www.webrtc.org/experiments/rtp-hdrext/abs-capture-time
-  absl::optional<AbsoluteCaptureTime> absolute_capture_time_;
+  std::optional<AbsoluteCaptureTime> absolute_capture_time_;
 
-  // Local |webrtc::Clock|-based timestamp of when the packet was received.
-  int64_t receive_time_ms_;
+  // Clock offset between the local clock and the capturer's clock.
+  // Do not confuse with `AbsoluteCaptureTime::estimated_capture_clock_offset`
+  // which instead represents the clock offset between a remote sender and the
+  // capturer. The following holds:
+  //   Capture's NTP Clock = Local NTP Clock + Local-Capture Clock Offset
+  std::optional<TimeDelta> local_capture_clock_offset_;
 };
-
-bool operator==(const RtpPacketInfo& lhs, const RtpPacketInfo& rhs);
-
-inline bool operator!=(const RtpPacketInfo& lhs, const RtpPacketInfo& rhs) {
-  return !(lhs == rhs);
-}
 
 }  // namespace webrtc
 

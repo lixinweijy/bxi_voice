@@ -14,9 +14,10 @@
 #include <algorithm>
 #include <array>
 #include <cstring>
+#include <span>
+#include <type_traits>
 #include <utility>
 
-#include "api/array_view.h"
 #include "rtc_base/checks.h"
 #include "rtc_base/numerics/safe_compare.h"
 
@@ -46,17 +47,17 @@ class SymmetricMatrixBuffer {
     buf_.fill(0);
   }
   // Pushes the results from the comparison between the most recent item and
-  // those that are still in the ring buffer. The first element in |values| must
+  // those that are still in the ring buffer. The first element in `values` must
   // correspond to the comparison between the most recent item and the second
-  // most recent one in the ring buffer, whereas the last element in |values|
+  // most recent one in the ring buffer, whereas the last element in `values`
   // must correspond to the comparison between the most recent item and the
   // oldest one in the ring buffer.
-  void Push(rtc::ArrayView<T, S - 1> values) {
+  void Push(std::span<T, S - 1> values) {
     // Move the lower-right sub-matrix of size (S-2) x (S-2) one row up and one
     // column left.
     std::memmove(buf_.data(), buf_.data() + S, (buf_.size() - S) * sizeof(T));
     // Copy new values in the last column in the right order.
-    for (int i = 0; rtc::SafeLt(i, values.size()); ++i) {
+    for (int i = 0; SafeLt(i, values.size()); ++i) {
       const int index = (S - 1 - i) * (S - 1) - 1;
       RTC_DCHECK_GE(index, 0);
       RTC_DCHECK_LT(index, buf_.size());
@@ -64,7 +65,7 @@ class SymmetricMatrixBuffer {
     }
   }
   // Reads the value that corresponds to comparison of two items in the ring
-  // buffer having delay |delay1| and |delay2|. The two arguments must not be
+  // buffer having delay `delay1` and `delay2`. The two arguments must not be
   // equal and both must be in {0, ..., S - 1}.
   T GetValue(int delay1, int delay2) const {
     int row = S - 1 - delay1;

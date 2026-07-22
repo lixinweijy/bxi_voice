@@ -16,7 +16,7 @@
 #include <array>
 #include <vector>
 
-#include "api/array_view.h"
+#include "absl/strings/string_view.h"
 #include "modules/audio_processing/aec3/aec3_common.h"
 #include "modules/audio_processing/aec3/aec3_fft.h"
 #include "modules/audio_processing/aec3/fft_data.h"
@@ -25,9 +25,8 @@
 #include "rtc_base/system/arch.h"
 
 namespace webrtc {
-namespace aec3 {
 // Computes and stores the frequency response of the filter.
-void ComputeFrequencyResponse(
+void ComputeFrequencyResponse_C(
     size_t num_partitions,
     const std::vector<std::vector<FftData>>& H,
     std::vector<std::array<float, kFftLengthBy2Plus1>>* H2);
@@ -95,8 +94,6 @@ void ApplyFilter_Avx2(const RenderBuffer& render_buffer,
                       FftData* S);
 #endif
 
-}  // namespace aec3
-
 // Provides a frequency domain adaptive filter functionality.
 class AdaptiveFirFilter {
  public:
@@ -141,7 +138,7 @@ class AdaptiveFirFilter {
   // Returns the maximum number of partitions for the filter.
   size_t max_filter_size_partitions() const { return max_size_partitions_; }
 
-  void DumpFilter(const char* name_frequency_domain) {
+  void DumpFilter(absl::string_view name_frequency_domain) {
     for (size_t p = 0; p < max_size_partitions_; ++p) {
       data_dumper_->DumpRaw(name_frequency_domain, H_[p][0].re);
       data_dumper_->DumpRaw(name_frequency_domain, H_[p][0].im);

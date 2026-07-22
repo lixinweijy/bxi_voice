@@ -1,0 +1,6 @@
+WebRTC commit: 47f9a9641699cf31879d81769e998edbc0caa782
+WebRTC branch: main
+Snapshot date: 2026-07-22
+
+Chromium third_party commit: 6282fd7d3e9a766f8ff80018867f13825b3305ab
+Included dependencies: abseil-cpp, pffft, rnnoise

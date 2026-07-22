@@ -9,16 +9,17 @@
  */
 #include "modules/audio_processing/aec3/block_processor.h"
 
-#include <stddef.h>
-
+#include <atomic>
+#include <cstddef>
 #include <memory>
+#include <optional>
 #include <utility>
-#include <vector>
 
-#include "absl/types/optional.h"
 #include "api/audio/echo_canceller3_config.h"
 #include "api/audio/echo_control.h"
+#include "api/environment/environment.h"
 #include "modules/audio_processing/aec3/aec3_common.h"
+#include "modules/audio_processing/aec3/block.h"
 #include "modules/audio_processing/aec3/block_processor_metrics.h"
 #include "modules/audio_processing/aec3/delay_estimate.h"
 #include "modules/audio_processing/aec3/echo_path_variability.h"
@@ -26,7 +27,6 @@
 #include "modules/audio_processing/aec3/render_delay_buffer.h"
 #include "modules/audio_processing/aec3/render_delay_controller.h"
 #include "modules/audio_processing/logging/apm_data_dumper.h"
-#include "rtc_base/atomic_ops.h"
 #include "rtc_base/checks.h"
 #include "rtc_base/logging.h"
 
@@ -49,14 +49,12 @@ class BlockProcessorImpl final : public BlockProcessor {
 
   ~BlockProcessorImpl() override;
 
-  void ProcessCapture(
-      bool echo_path_gain_change,
-      bool capture_signal_saturation,
-      std::vector<std::vector<std::vector<float>>>* linear_output,
-      std::vector<std::vector<std::vector<float>>>* capture_block) override;
+  void ProcessCapture(bool echo_path_gain_change,
+                      bool capture_signal_saturation,
+                      Block* linear_output,
+                      Block* capture_block) override;
 
-  void BufferRender(
-      const std::vector<std::vector<std::vector<float>>>& block) override;
+  void BufferRender(const Block& block) override;
 
   void UpdateEchoLeakageStatus(bool leakage_detected) override;
 
@@ -66,7 +64,7 @@ class BlockProcessorImpl final : public BlockProcessor {
   void SetCaptureOutputUsage(bool capture_output_used) override;
 
  private:
-  static int instance_count_;
+  static std::atomic<int> instance_count_;
   std::unique_ptr<ApmDataDumper> data_dumper_;
   const EchoCanceller3Config config_;
   bool capture_properly_started_ = false;
@@ -78,21 +76,20 @@ class BlockProcessorImpl final : public BlockProcessor {
   BlockProcessorMetrics metrics_;
   RenderDelayBuffer::BufferingEvent render_event_;
   size_t capture_call_counter_ = 0;
-  absl::optional<DelayEstimate> estimated_delay_;
+  std::optional<DelayEstimate> estimated_delay_;
 };
 
-int BlockProcessorImpl::instance_count_ = 0;
+std::atomic<int> BlockProcessorImpl::instance_count_(0);
 
 BlockProcessorImpl::BlockProcessorImpl(
     const EchoCanceller3Config& config,
     int sample_rate_hz,
-    size_t num_render_channels,
-    size_t num_capture_channels,
+    size_t /* num_render_channels */,
+    size_t /* num_capture_channels */,
     std::unique_ptr<RenderDelayBuffer> render_buffer,
     std::unique_ptr<RenderDelayController> delay_controller,
     std::unique_ptr<EchoRemover> echo_remover)
-    : data_dumper_(
-          new ApmDataDumper(rtc::AtomicOps::Increment(&instance_count_))),
+    : data_dumper_(new ApmDataDumper(instance_count_.fetch_add(1) + 1)),
       config_(config),
       sample_rate_hz_(sample_rate_hz),
       render_buffer_(std::move(render_buffer)),
@@ -104,21 +101,20 @@ BlockProcessorImpl::BlockProcessorImpl(
 
 BlockProcessorImpl::~BlockProcessorImpl() = default;
 
-void BlockProcessorImpl::ProcessCapture(
-    bool echo_path_gain_change,
-    bool capture_signal_saturation,
-    std::vector<std::vector<std::vector<float>>>* linear_output,
-    std::vector<std::vector<std::vector<float>>>* capture_block) {
+void BlockProcessorImpl::ProcessCapture(bool echo_path_gain_change,
+                                        bool capture_signal_saturation,
+                                        Block* linear_output,
+                                        Block* capture_block) {
   RTC_DCHECK(capture_block);
-  RTC_DCHECK_EQ(NumBandsForRate(sample_rate_hz_), capture_block->size());
-  RTC_DCHECK_EQ(kBlockSize, (*capture_block)[0][0].size());
+  RTC_DCHECK_EQ(NumBandsForRate(sample_rate_hz_), capture_block->NumBands());
 
   capture_call_counter_++;
 
   data_dumper_->DumpRaw("aec3_processblock_call_order",
                         static_cast<int>(BlockProcessorApiCall::kCapture));
-  data_dumper_->DumpWav("aec3_processblock_capture_input", kBlockSize,
-                        &(*capture_block)[0][0][0], 16000, 1);
+  data_dumper_->DumpWav("aec3_processblock_capture_input",
+                        capture_block->View(/*band=*/0, /*channel=*/0), 16000,
+                        1);
 
   if (render_properly_started_) {
     if (!capture_properly_started_) {
@@ -159,8 +155,9 @@ void BlockProcessorImpl::ProcessCapture(
       delay_controller_->Reset(false);
   }
 
-  data_dumper_->DumpWav("aec3_processblock_capture_input2", kBlockSize,
-                        &(*capture_block)[0][0][0], 16000, 1);
+  data_dumper_->DumpWav("aec3_processblock_capture_input2",
+                        capture_block->View(/*band=*/0, /*channel=*/0), 16000,
+                        1);
 
   bool has_delay_estimator = !config_.delay.use_external_delay_estimator;
   if (has_delay_estimator) {
@@ -169,15 +166,14 @@ void BlockProcessorImpl::ProcessCapture(
     // alignment.
     estimated_delay_ = delay_controller_->GetDelay(
         render_buffer_->GetDownsampledRenderBuffer(), render_buffer_->Delay(),
-        (*capture_block)[0]);
+        *capture_block);
 
     if (estimated_delay_) {
       bool delay_change =
           render_buffer_->AlignFromDelay(estimated_delay_->delay);
       if (delay_change) {
-        rtc::LoggingSeverity log_level =
-            config_.delay.log_warning_on_delay_changes ? rtc::LS_WARNING
-                                                       : rtc::LS_INFO;
+        LoggingSeverity log_level =
+            config_.delay.log_warning_on_delay_changes ? LS_WARNING : LS_INFO;
         RTC_LOG_V(log_level) << "Delay changed to " << estimated_delay_->delay
                              << " at block " << capture_call_counter_;
         echo_path_variability.delay_change =
@@ -202,16 +198,12 @@ void BlockProcessorImpl::ProcessCapture(
   metrics_.UpdateCapture(false);
 }
 
-void BlockProcessorImpl::BufferRender(
-    const std::vector<std::vector<std::vector<float>>>& block) {
-  RTC_DCHECK_EQ(NumBandsForRate(sample_rate_hz_), block.size());
-  RTC_DCHECK_EQ(kBlockSize, block[0][0].size());
+void BlockProcessorImpl::BufferRender(const Block& block) {
+  RTC_DCHECK_EQ(NumBandsForRate(sample_rate_hz_), block.NumBands());
   data_dumper_->DumpRaw("aec3_processblock_call_order",
                         static_cast<int>(BlockProcessorApiCall::kRender));
-  data_dumper_->DumpWav("aec3_processblock_render_input", kBlockSize,
-                        &block[0][0][0], 16000, 1);
-  data_dumper_->DumpWav("aec3_processblock_render_input2", kBlockSize,
-                        &block[0][0][0], 16000, 1);
+  data_dumper_->DumpWav("aec3_processblock_render_input",
+                        block.View(/*band=*/0, /*channel=*/0), 16000, 1);
 
   render_event_ = render_buffer_->Insert(block);
 
@@ -230,7 +222,7 @@ void BlockProcessorImpl::UpdateEchoLeakageStatus(bool leakage_detected) {
 void BlockProcessorImpl::GetMetrics(EchoControl::Metrics* metrics) const {
   echo_remover_->GetMetrics(metrics);
   constexpr int block_size_ms = 4;
-  absl::optional<size_t> delay = render_buffer_->Delay();
+  std::optional<size_t> delay = render_buffer_->Delay();
   metrics->delay_ms = delay ? static_cast<int>(*delay) * block_size_ms : 0;
 }
 
@@ -244,10 +236,13 @@ void BlockProcessorImpl::SetCaptureOutputUsage(bool capture_output_used) {
 
 }  // namespace
 
-BlockProcessor* BlockProcessor::Create(const EchoCanceller3Config& config,
-                                       int sample_rate_hz,
-                                       size_t num_render_channels,
-                                       size_t num_capture_channels) {
+std::unique_ptr<BlockProcessor> BlockProcessor::Create(
+    const Environment& env,
+    const EchoCanceller3Config& config,
+    int sample_rate_hz,
+    size_t num_render_channels,
+    size_t num_capture_channels,
+    NeuralResidualEchoEstimator* neural_residual_echo_estimator) {
   std::unique_ptr<RenderDelayBuffer> render_buffer(
       RenderDelayBuffer::Create(config, sample_rate_hz, num_render_channels));
   std::unique_ptr<RenderDelayController> delay_controller;
@@ -255,32 +250,36 @@ BlockProcessor* BlockProcessor::Create(const EchoCanceller3Config& config,
     delay_controller.reset(RenderDelayController::Create(config, sample_rate_hz,
                                                          num_capture_channels));
   }
-  std::unique_ptr<EchoRemover> echo_remover(EchoRemover::Create(
-      config, sample_rate_hz, num_render_channels, num_capture_channels));
+  std::unique_ptr<EchoRemover> echo_remover =
+      EchoRemover::Create(env, config, sample_rate_hz, num_render_channels,
+                          num_capture_channels, neural_residual_echo_estimator);
   return Create(config, sample_rate_hz, num_render_channels,
                 num_capture_channels, std::move(render_buffer),
                 std::move(delay_controller), std::move(echo_remover));
 }
 
-BlockProcessor* BlockProcessor::Create(
+std::unique_ptr<BlockProcessor> BlockProcessor::Create(
+    const Environment& env,
     const EchoCanceller3Config& config,
     int sample_rate_hz,
     size_t num_render_channels,
     size_t num_capture_channels,
-    std::unique_ptr<RenderDelayBuffer> render_buffer) {
+    std::unique_ptr<RenderDelayBuffer> render_buffer,
+    NeuralResidualEchoEstimator* neural_residual_echo_estimator) {
   std::unique_ptr<RenderDelayController> delay_controller;
   if (!config.delay.use_external_delay_estimator) {
     delay_controller.reset(RenderDelayController::Create(config, sample_rate_hz,
                                                          num_capture_channels));
   }
-  std::unique_ptr<EchoRemover> echo_remover(EchoRemover::Create(
-      config, sample_rate_hz, num_render_channels, num_capture_channels));
+  std::unique_ptr<EchoRemover> echo_remover =
+      EchoRemover::Create(env, config, sample_rate_hz, num_render_channels,
+                          num_capture_channels, neural_residual_echo_estimator);
   return Create(config, sample_rate_hz, num_render_channels,
                 num_capture_channels, std::move(render_buffer),
                 std::move(delay_controller), std::move(echo_remover));
 }
 
-BlockProcessor* BlockProcessor::Create(
+std::unique_ptr<BlockProcessor> BlockProcessor::Create(
     const EchoCanceller3Config& config,
     int sample_rate_hz,
     size_t num_render_channels,
@@ -288,10 +287,10 @@ BlockProcessor* BlockProcessor::Create(
     std::unique_ptr<RenderDelayBuffer> render_buffer,
     std::unique_ptr<RenderDelayController> delay_controller,
     std::unique_ptr<EchoRemover> echo_remover) {
-  return new BlockProcessorImpl(config, sample_rate_hz, num_render_channels,
-                                num_capture_channels, std::move(render_buffer),
-                                std::move(delay_controller),
-                                std::move(echo_remover));
+  return std::make_unique<BlockProcessorImpl>(
+      config, sample_rate_hz, num_render_channels, num_capture_channels,
+      std::move(render_buffer), std::move(delay_controller),
+      std::move(echo_remover));
 }
 
 }  // namespace webrtc

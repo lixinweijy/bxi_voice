@@ -10,29 +10,32 @@
 
 #include "modules/audio_processing/aec3/adaptive_fir_filter.h"
 
+#include <algorithm>
+#include <array>
+#include <cmath>
+#include <cstddef>
+#include <span>
+#include <vector>
+
+#include "modules/audio_processing/aec3/aec3_common.h"
+#include "modules/audio_processing/aec3/fft_data.h"
+#include "modules/audio_processing/aec3/render_buffer.h"
+#include "modules/audio_processing/logging/apm_data_dumper.h"
+#include "rtc_base/checks.h"
+
 // Defines WEBRTC_ARCH_X86_FAMILY, used below.
 #include "rtc_base/system/arch.h"
-
 #if defined(WEBRTC_HAS_NEON)
 #include <arm_neon.h>
 #endif
 #if defined(WEBRTC_ARCH_X86_FAMILY)
 #include <emmintrin.h>
 #endif
-#include <math.h>
-
-#include <algorithm>
-#include <functional>
-
-#include "modules/audio_processing/aec3/fft_data.h"
-#include "rtc_base/checks.h"
 
 namespace webrtc {
 
-namespace aec3 {
-
 // Computes and stores the frequency response of the filter.
-void ComputeFrequencyResponse(
+void ComputeFrequencyResponse_C(
     size_t num_partitions,
     const std::vector<std::vector<FftData>>& H,
     std::vector<std::array<float, kFftLengthBy2Plus1>>* H2) {
@@ -68,19 +71,21 @@ void ComputeFrequencyResponse_Neon(
   RTC_DCHECK_EQ(H.size(), H2->capacity());
   for (size_t p = 0; p < num_partitions; ++p) {
     RTC_DCHECK_EQ(kFftLengthBy2Plus1, (*H2)[p].size());
+    auto& H2_p = (*H2)[p];
     for (size_t ch = 0; ch < num_render_channels; ++ch) {
+      const FftData& H_p_ch = H[p][ch];
       for (size_t j = 0; j < kFftLengthBy2; j += 4) {
-        const float32x4_t re = vld1q_f32(&H[p][ch].re[j]);
-        const float32x4_t im = vld1q_f32(&H[p][ch].im[j]);
+        const float32x4_t re = vld1q_f32(&H_p_ch.re[j]);
+        const float32x4_t im = vld1q_f32(&H_p_ch.im[j]);
         float32x4_t H2_new = vmulq_f32(re, re);
         H2_new = vmlaq_f32(H2_new, im, im);
-        float32x4_t H2_p_j = vld1q_f32(&(*H2)[p][j]);
+        float32x4_t H2_p_j = vld1q_f32(&H2_p[j]);
         H2_p_j = vmaxq_f32(H2_p_j, H2_new);
-        vst1q_f32(&(*H2)[p][j], H2_p_j);
+        vst1q_f32(&H2_p[j], H2_p_j);
       }
-      float H2_new = H[p][ch].re[kFftLengthBy2] * H[p][ch].re[kFftLengthBy2] +
-                     H[p][ch].im[kFftLengthBy2] * H[p][ch].im[kFftLengthBy2];
-      (*H2)[p][kFftLengthBy2] = std::max((*H2)[p][kFftLengthBy2], H2_new);
+      float H2_new = H_p_ch.re[kFftLengthBy2] * H_p_ch.re[kFftLengthBy2] +
+                     H_p_ch.im[kFftLengthBy2] * H_p_ch.im[kFftLengthBy2];
+      H2_p[kFftLengthBy2] = std::max(H2_p[kFftLengthBy2], H2_new);
     }
   }
 }
@@ -101,20 +106,22 @@ void ComputeFrequencyResponse_Sse2(
   // constexpr __mmmask8 kMaxMask = static_cast<__mmmask8>(256u);
   for (size_t p = 0; p < num_partitions; ++p) {
     RTC_DCHECK_EQ(kFftLengthBy2Plus1, (*H2)[p].size());
+    auto& H2_p = (*H2)[p];
     for (size_t ch = 0; ch < num_render_channels; ++ch) {
+      const FftData& H_p_ch = H[p][ch];
       for (size_t j = 0; j < kFftLengthBy2; j += 4) {
-        const __m128 re = _mm_loadu_ps(&H[p][ch].re[j]);
+        const __m128 re = _mm_loadu_ps(&H_p_ch.re[j]);
         const __m128 re2 = _mm_mul_ps(re, re);
-        const __m128 im = _mm_loadu_ps(&H[p][ch].im[j]);
+        const __m128 im = _mm_loadu_ps(&H_p_ch.im[j]);
         const __m128 im2 = _mm_mul_ps(im, im);
         const __m128 H2_new = _mm_add_ps(re2, im2);
-        __m128 H2_k_j = _mm_loadu_ps(&(*H2)[p][j]);
+        __m128 H2_k_j = _mm_loadu_ps(&H2_p[j]);
         H2_k_j = _mm_max_ps(H2_k_j, H2_new);
-        _mm_storeu_ps(&(*H2)[p][j], H2_k_j);
+        _mm_storeu_ps(&H2_p[j], H2_k_j);
       }
-      float H2_new = H[p][ch].re[kFftLengthBy2] * H[p][ch].re[kFftLengthBy2] +
-                     H[p][ch].im[kFftLengthBy2] * H[p][ch].im[kFftLengthBy2];
-      (*H2)[p][kFftLengthBy2] = std::max((*H2)[p][kFftLengthBy2], H2_new);
+      float H2_new = H_p_ch.re[kFftLengthBy2] * H_p_ch.re[kFftLengthBy2] +
+                     H_p_ch.im[kFftLengthBy2] * H_p_ch.im[kFftLengthBy2];
+      H2_p[kFftLengthBy2] = std::max(H2_p[kFftLengthBy2], H2_new);
     }
   }
 }
@@ -125,7 +132,7 @@ void AdaptPartitions(const RenderBuffer& render_buffer,
                      const FftData& G,
                      size_t num_partitions,
                      std::vector<std::vector<FftData>>* H) {
-  rtc::ArrayView<const std::vector<FftData>> render_buffer_data =
+  std::span<const std::vector<FftData>> render_buffer_data =
       render_buffer.GetFftBuffer();
   size_t index = render_buffer.Position();
   const size_t num_render_channels = render_buffer_data[index].size();
@@ -148,7 +155,7 @@ void AdaptPartitions_Neon(const RenderBuffer& render_buffer,
                           const FftData& G,
                           size_t num_partitions,
                           std::vector<std::vector<FftData>>* H) {
-  rtc::ArrayView<const std::vector<FftData>> render_buffer_data =
+  std::span<const std::vector<FftData>> render_buffer_data =
       render_buffer.GetFftBuffer();
   const size_t num_render_channels = render_buffer_data[0].size();
   const size_t lim1 = std::min(
@@ -214,7 +221,7 @@ void AdaptPartitions_Sse2(const RenderBuffer& render_buffer,
                           const FftData& G,
                           size_t num_partitions,
                           std::vector<std::vector<FftData>>* H) {
-  rtc::ArrayView<const std::vector<FftData>> render_buffer_data =
+  std::span<const std::vector<FftData>> render_buffer_data =
       render_buffer.GetFftBuffer();
   const size_t num_render_channels = render_buffer_data[0].size();
   const size_t lim1 = std::min(
@@ -285,7 +292,7 @@ void ApplyFilter(const RenderBuffer& render_buffer,
   S->re.fill(0.f);
   S->im.fill(0.f);
 
-  rtc::ArrayView<const std::vector<FftData>> render_buffer_data =
+  std::span<const std::vector<FftData>> render_buffer_data =
       render_buffer.GetFftBuffer();
   size_t index = render_buffer.Position();
   const size_t num_render_channels = render_buffer_data[index].size();
@@ -310,12 +317,12 @@ void ApplyFilter_Neon(const RenderBuffer& render_buffer,
                       const std::vector<std::vector<FftData>>& H,
                       FftData* S) {
   // const RenderBuffer& render_buffer,
-  //                     rtc::ArrayView<const FftData> H,
+  //                     std::span<const FftData> H,
   //                     FftData* S) {
   RTC_DCHECK_GE(H.size(), H.size() - 1);
   S->Clear();
 
-  rtc::ArrayView<const std::vector<FftData>> render_buffer_data =
+  std::span<const std::vector<FftData>> render_buffer_data =
       render_buffer.GetFftBuffer();
   const size_t num_render_channels = render_buffer_data[0].size();
   const size_t lim1 = std::min(
@@ -380,13 +387,13 @@ void ApplyFilter_Sse2(const RenderBuffer& render_buffer,
                       const std::vector<std::vector<FftData>>& H,
                       FftData* S) {
   // const RenderBuffer& render_buffer,
-  //                     rtc::ArrayView<const FftData> H,
+  //                     std::span<const FftData> H,
   //                     FftData* S) {
   RTC_DCHECK_GE(H.size(), H.size() - 1);
   S->re.fill(0.f);
   S->im.fill(0.f);
 
-  rtc::ArrayView<const std::vector<FftData>> render_buffer_data =
+  std::span<const std::vector<FftData>> render_buffer_data =
       render_buffer.GetFftBuffer();
   const size_t num_render_channels = render_buffer_data[0].size();
   const size_t lim1 = std::min(
@@ -445,8 +452,6 @@ void ApplyFilter_Sse2(const RenderBuffer& render_buffer,
   } while (p < lim2);
 }
 #endif
-
-}  // namespace aec3
 
 namespace {
 
@@ -554,19 +559,19 @@ void AdaptiveFirFilter::Filter(const RenderBuffer& render_buffer,
   switch (optimization_) {
 #if defined(WEBRTC_ARCH_X86_FAMILY)
     case Aec3Optimization::kSse2:
-      aec3::ApplyFilter_Sse2(render_buffer, current_size_partitions_, H_, S);
+      ApplyFilter_Sse2(render_buffer, current_size_partitions_, H_, S);
       break;
     case Aec3Optimization::kAvx2:
-      aec3::ApplyFilter_Avx2(render_buffer, current_size_partitions_, H_, S);
+      ApplyFilter_Avx2(render_buffer, current_size_partitions_, H_, S);
       break;
 #endif
 #if defined(WEBRTC_HAS_NEON)
     case Aec3Optimization::kNeon:
-      aec3::ApplyFilter_Neon(render_buffer, current_size_partitions_, H_, S);
+      ApplyFilter_Neon(render_buffer, current_size_partitions_, H_, S);
       break;
 #endif
     default:
-      aec3::ApplyFilter(render_buffer, current_size_partitions_, H_, S);
+      ApplyFilter(render_buffer, current_size_partitions_, H_, S);
   }
 }
 
@@ -598,19 +603,19 @@ void AdaptiveFirFilter::ComputeFrequencyResponse(
   switch (optimization_) {
 #if defined(WEBRTC_ARCH_X86_FAMILY)
     case Aec3Optimization::kSse2:
-      aec3::ComputeFrequencyResponse_Sse2(current_size_partitions_, H_, H2);
+      ComputeFrequencyResponse_Sse2(current_size_partitions_, H_, H2);
       break;
     case Aec3Optimization::kAvx2:
-      aec3::ComputeFrequencyResponse_Avx2(current_size_partitions_, H_, H2);
+      ComputeFrequencyResponse_Avx2(current_size_partitions_, H_, H2);
       break;
 #endif
 #if defined(WEBRTC_HAS_NEON)
     case Aec3Optimization::kNeon:
-      aec3::ComputeFrequencyResponse_Neon(current_size_partitions_, H_, H2);
+      ComputeFrequencyResponse_Neon(current_size_partitions_, H_, H2);
       break;
 #endif
     default:
-      aec3::ComputeFrequencyResponse(current_size_partitions_, H_, H2);
+      ComputeFrequencyResponse_C(current_size_partitions_, H_, H2);
   }
 }
 
@@ -623,22 +628,19 @@ void AdaptiveFirFilter::AdaptAndUpdateSize(const RenderBuffer& render_buffer,
   switch (optimization_) {
 #if defined(WEBRTC_ARCH_X86_FAMILY)
     case Aec3Optimization::kSse2:
-      aec3::AdaptPartitions_Sse2(render_buffer, G, current_size_partitions_,
-                                 &H_);
+      AdaptPartitions_Sse2(render_buffer, G, current_size_partitions_, &H_);
       break;
     case Aec3Optimization::kAvx2:
-      aec3::AdaptPartitions_Avx2(render_buffer, G, current_size_partitions_,
-                                 &H_);
+      AdaptPartitions_Avx2(render_buffer, G, current_size_partitions_, &H_);
       break;
 #endif
 #if defined(WEBRTC_HAS_NEON)
     case Aec3Optimization::kNeon:
-      aec3::AdaptPartitions_Neon(render_buffer, G, current_size_partitions_,
-                                 &H_);
+      AdaptPartitions_Neon(render_buffer, G, current_size_partitions_, &H_);
       break;
 #endif
     default:
-      aec3::AdaptPartitions(render_buffer, G, current_size_partitions_, &H_);
+      AdaptPartitions(render_buffer, G, current_size_partitions_, &H_);
   }
 }
 

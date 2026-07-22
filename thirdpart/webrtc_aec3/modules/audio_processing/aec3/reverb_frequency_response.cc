@@ -10,13 +10,14 @@
 
 #include "modules/audio_processing/aec3/reverb_frequency_response.h"
 
-#include <stddef.h>
-
 #include <algorithm>
 #include <array>
+#include <cstddef>
 #include <numeric>
+#include <optional>
+#include <span>
+#include <vector>
 
-#include "api/array_view.h"
 #include "modules/audio_processing/aec3/aec3_common.h"
 #include "rtc_base/checks.h"
 
@@ -27,9 +28,8 @@ namespace {
 // Computes the ratio of the energies between the direct path and the tail. The
 // energy is computed in the power spectrum domain discarding the DC
 // contributions.
-float AverageDecayWithinFilter(
-    rtc::ArrayView<const float> freq_resp_direct_path,
-    rtc::ArrayView<const float> freq_resp_tail) {
+float AverageDecayWithinFilter(std::span<const float> freq_resp_direct_path,
+                               std::span<const float> freq_resp_tail) {
   // Skipping the DC for the ratio computation
   constexpr size_t kSkipBins = 1;
   RTC_CHECK_EQ(freq_resp_direct_path.size(), freq_resp_tail.size());
@@ -49,16 +49,20 @@ float AverageDecayWithinFilter(
 
 }  // namespace
 
-ReverbFrequencyResponse::ReverbFrequencyResponse() {
-  tail_response_.fill(0.f);
+ReverbFrequencyResponse::ReverbFrequencyResponse(
+    bool use_conservative_tail_frequency_response)
+    : use_conservative_tail_frequency_response_(
+          use_conservative_tail_frequency_response) {
+  tail_response_.fill(0.0f);
 }
+
 ReverbFrequencyResponse::~ReverbFrequencyResponse() = default;
 
 void ReverbFrequencyResponse::Update(
     const std::vector<std::array<float, kFftLengthBy2Plus1>>&
         frequency_response,
     int filter_delay_blocks,
-    const absl::optional<float>& linear_filter_quality,
+    const std::optional<float>& linear_filter_quality,
     bool stationary_block) {
   if (stationary_block || !linear_filter_quality) {
     return;
@@ -72,10 +76,10 @@ void ReverbFrequencyResponse::Update(
         frequency_response,
     int filter_delay_blocks,
     float linear_filter_quality) {
-  rtc::ArrayView<const float> freq_resp_tail(
+  std::span<const float> freq_resp_tail(
       frequency_response[frequency_response.size() - 1]);
 
-  rtc::ArrayView<const float> freq_resp_direct_path(
+  std::span<const float> freq_resp_direct_path(
       frequency_response[filter_delay_blocks]);
 
   float average_decay =
@@ -86,6 +90,12 @@ void ReverbFrequencyResponse::Update(
 
   for (size_t k = 0; k < kFftLengthBy2Plus1; ++k) {
     tail_response_[k] = freq_resp_direct_path[k] * average_decay_;
+  }
+
+  if (use_conservative_tail_frequency_response_) {
+    for (size_t k = 0; k < kFftLengthBy2Plus1; ++k) {
+      tail_response_[k] = std::max(freq_resp_tail[k], tail_response_[k]);
+    }
   }
 
   for (size_t k = 1; k < kFftLengthBy2; ++k) {

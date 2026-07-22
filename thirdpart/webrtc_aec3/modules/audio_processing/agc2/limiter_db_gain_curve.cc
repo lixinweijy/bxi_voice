@@ -10,6 +10,7 @@
 
 #include "modules/audio_processing/agc2/limiter_db_gain_curve.h"
 
+#include <array>
 #include <cmath>
 
 #include "common_audio/include/audio_util.h"
@@ -83,10 +84,6 @@ LimiterDbGainCurve::LimiterDbGainCurve()
   RTC_CHECK_GE(max_input_level_db_, knee_start_dbfs_ + knee_smoothness_db_);
 }
 
-constexpr double LimiterDbGainCurve::max_input_level_db_;
-constexpr double LimiterDbGainCurve::knee_smoothness_db_;
-constexpr double LimiterDbGainCurve::compression_ratio_;
-
 double LimiterDbGainCurve::GetOutputLevelDbfs(double input_level_dbfs) const {
   if (input_level_dbfs < knee_start_dbfs_) {
     return input_level_dbfs;
@@ -105,7 +102,7 @@ double LimiterDbGainCurve::GetGainLinear(double input_level_linear) const {
          input_level_linear;
 }
 
-// Computes the first derivative of GetGainLinear() in |x|.
+// Computes the first derivative of GetGainLinear() in `x`.
 double LimiterDbGainCurve::GetGainFirstDerivativeLinear(double x) const {
   // Beyond-knee region only.
   RTC_CHECK_GE(x, limiter_start_linear_ - 1e-7 * kMaxAbsFloatS16Value);

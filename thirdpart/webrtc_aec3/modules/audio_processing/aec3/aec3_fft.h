@@ -12,13 +12,12 @@
 #define MODULES_AUDIO_PROCESSING_AEC3_AEC3_FFT_H_
 
 #include <array>
+#include <span>
 
-#include "api/array_view.h"
 #include "common_audio/third_party/ooura/fft_size_128/ooura_fft.h"
 #include "modules/audio_processing/aec3/aec3_common.h"
 #include "modules/audio_processing/aec3/fft_data.h"
 #include "rtc_base/checks.h"
-#include "rtc_base/constructor_magic.h"
 
 namespace webrtc {
 
@@ -29,6 +28,9 @@ class Aec3Fft {
   enum class Window { kRectangular, kHanning, kSqrtHanning };
 
   Aec3Fft();
+
+  Aec3Fft(const Aec3Fft&) = delete;
+  Aec3Fft& operator=(const Aec3Fft&) = delete;
 
   // Computes the FFT. Note that both the input and output are modified.
   void Fft(std::array<float, kFftLength>* x, FftData* X) const {
@@ -46,28 +48,24 @@ class Aec3Fft {
 
   // Windows the input using a Hanning window, and then adds padding of
   // kFftLengthBy2 initial zeros before computing the Fft.
-  void ZeroPaddedFft(rtc::ArrayView<const float> x,
-                     Window window,
-                     FftData* X) const;
+  void ZeroPaddedFft(std::span<const float> x, Window window, FftData* X) const;
 
   // Concatenates the kFftLengthBy2 values long x and x_old before computing the
   // Fft. After that, x is copied to x_old.
-  void PaddedFft(rtc::ArrayView<const float> x,
-                 rtc::ArrayView<const float> x_old,
+  void PaddedFft(std::span<const float> x,
+                 std::span<const float> x_old,
                  FftData* X) const {
     PaddedFft(x, x_old, Window::kRectangular, X);
   }
 
   // Padded Fft using a time-domain window.
-  void PaddedFft(rtc::ArrayView<const float> x,
-                 rtc::ArrayView<const float> x_old,
+  void PaddedFft(std::span<const float> x,
+                 std::span<const float> x_old,
                  Window window,
                  FftData* X) const;
 
  private:
   const OouraFft ooura_fft_;
-
-  RTC_DISALLOW_COPY_AND_ASSIGN(Aec3Fft);
 };
 
 }  // namespace webrtc

@@ -11,9 +11,13 @@
 // Most of this was borrowed (with minor modifications) from V8's and Chromium's
 // src/base/logging.cc.
 
+#include <stdlib.h>
 #include <cstdarg>
 #include <cstdio>
 #include <cstdlib>
+#include <string>
+
+#include "absl/strings/string_view.h"
 
 #if defined(WEBRTC_ANDROID)
 #define RTC_LOG_TAG_ANDROID "rtc"
@@ -26,30 +30,16 @@
 
 #if defined(WEBRTC_WIN)
 #define LAST_SYSTEM_ERROR (::GetLastError())
-#elif defined(__native_client__) && __native_client__
-#define LAST_SYSTEM_ERROR (0)
 #elif defined(WEBRTC_POSIX)
-#include <errno.h>
+#include <cerrno>
 #define LAST_SYSTEM_ERROR (errno)
 #endif  // WEBRTC_WIN
 
 #include "rtc_base/checks.h"
 
-namespace {
+namespace webrtc {
 
-RTC_NORETURN void WriteFatalLogAndAbort(const std::string& output) {
-  const char* output_c = output.c_str();
-#if defined(WEBRTC_ANDROID)
-  __android_log_print(ANDROID_LOG_ERROR, RTC_LOG_TAG_ANDROID, "%s\n", output_c);
-#endif
-  fflush(stdout);
-  fprintf(stderr, "%s", output_c);
-  fflush(stderr);
-#if defined(WEBRTC_WIN)
-  DebugBreak();
-#endif
-  abort();
-}
+namespace {
 
 #if defined(__GNUC__)
 __attribute__((__format__(__printf__, 2, 3)))
@@ -71,8 +61,31 @@ void AppendFormat(std::string* s, const char* fmt, ...) {
 }
 }  // namespace
 
-namespace rtc {
 namespace webrtc_checks_impl {
+
+#if !defined(WEBRTC_CHROMIUM_BUILD)
+RTC_NORETURN void WriteFatalLog(absl::string_view output) {
+#if defined(WEBRTC_ANDROID)
+  std::string output_str(output);
+  __android_log_print(ANDROID_LOG_ERROR, RTC_LOG_TAG_ANDROID, "%s\n",
+                      output_str.c_str());
+#endif
+  fflush(stdout);
+  fwrite(output.data(), output.size(), 1, stderr);
+  fflush(stderr);
+#if defined(WEBRTC_WIN)
+  DebugBreak();
+#endif
+  abort();
+}
+
+RTC_NORETURN void WriteFatalLog(const char* /* file */,
+                                int /* line */,
+                                absl::string_view output) {
+  WriteFatalLog(output);
+}
+
+#endif  // !defined(WEBRTC_CHROMIUM_BUILD)
 
 #if RTC_CHECK_MSG_ENABLED
 // Reads one argument from args, appends it to s and advances fmt.
@@ -164,7 +177,7 @@ RTC_NORETURN void FatalLog(const char* file,
 
   va_end(args);
 
-  WriteFatalLogAndAbort(s);
+  WriteFatalLog(file, line, s);
 }
 #else  // RTC_CHECK_MSG_ENABLED
 RTC_NORETURN void FatalLog(const char* file, int line) {
@@ -177,7 +190,7 @@ RTC_NORETURN void FatalLog(const char* file, int line) {
                "# Check failed.\n"
                "# ",
                file, line, LAST_SYSTEM_ERROR);
-  WriteFatalLogAndAbort(s);
+  WriteFatalLog(file, line, s);
 }
 #endif  // RTC_CHECK_MSG_ENABLED
 
@@ -192,7 +205,7 @@ RTC_NORETURN void UnreachableCodeReached(const char* file, int line) {
                "# last system error: %u\n"
                "# ",
                file, line, LAST_SYSTEM_ERROR);
-  WriteFatalLogAndAbort(s);
+  WriteFatalLog(file, line, s);
 }
 
 #else  // !RTC_DCHECK_IS_ON
@@ -206,23 +219,23 @@ RTC_NORETURN void UnreachableCodeReached() {
                "# last system error: %u\n"
                "# ",
                LAST_SYSTEM_ERROR);
-  WriteFatalLogAndAbort(s);
+  WriteFatalLog(s);
 }
 
 #endif  // !RTC_DCHECK_IS_ON
 
 }  // namespace webrtc_checks_impl
-}  // namespace rtc
+}  // namespace webrtc
 
 // Function to call from the C version of the RTC_CHECK and RTC_DCHECK macros.
 RTC_NORETURN void rtc_FatalMessage(const char* file,
                                    int line,
                                    const char* msg) {
 #if RTC_CHECK_MSG_ENABLED
-  static constexpr rtc::webrtc_checks_impl::CheckArgType t[] = {
-      rtc::webrtc_checks_impl::CheckArgType::kEnd};
-  rtc::webrtc_checks_impl::FatalLog(file, line, msg, t);
+  static constexpr webrtc::webrtc_checks_impl::CheckArgType t[] = {
+      webrtc::webrtc_checks_impl::CheckArgType::kEnd};
+  webrtc::webrtc_checks_impl::FatalLog(file, line, msg, t);
 #else
-  rtc::webrtc_checks_impl::FatalLog(file, line);
+  webrtc::webrtc_checks_impl::FatalLog(file, line);
 #endif
 }

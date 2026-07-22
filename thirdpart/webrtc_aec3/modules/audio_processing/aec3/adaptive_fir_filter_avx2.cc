@@ -8,15 +8,21 @@
  *  be found in the AUTHORS file in the root of the source tree.
  */
 
-#include "modules/audio_processing/aec3/adaptive_fir_filter.h"
-
 #include <immintrin.h>
 
+#include <algorithm>
+#include <array>
+#include <cstddef>
+#include <span>
+#include <vector>
+
+#include "modules/audio_processing/aec3/adaptive_fir_filter.h"
+#include "modules/audio_processing/aec3/aec3_common.h"
+#include "modules/audio_processing/aec3/fft_data.h"
+#include "modules/audio_processing/aec3/render_buffer.h"
 #include "rtc_base/checks.h"
 
 namespace webrtc {
-
-namespace aec3 {
 
 // Computes and stores the frequency response of the filter.
 void ComputeFrequencyResponse_Avx2(
@@ -31,19 +37,21 @@ void ComputeFrequencyResponse_Avx2(
   RTC_DCHECK_EQ(H.size(), H2->capacity());
   for (size_t p = 0; p < num_partitions; ++p) {
     RTC_DCHECK_EQ(kFftLengthBy2Plus1, (*H2)[p].size());
+    auto& H2_p = (*H2)[p];
     for (size_t ch = 0; ch < num_render_channels; ++ch) {
+      const FftData& H_p_ch = H[p][ch];
       for (size_t j = 0; j < kFftLengthBy2; j += 8) {
-        __m256 re = _mm256_loadu_ps(&H[p][ch].re[j]);
+        __m256 re = _mm256_loadu_ps(&H_p_ch.re[j]);
         __m256 re2 = _mm256_mul_ps(re, re);
-        __m256 im = _mm256_loadu_ps(&H[p][ch].im[j]);
+        __m256 im = _mm256_loadu_ps(&H_p_ch.im[j]);
         re2 = _mm256_fmadd_ps(im, im, re2);
-        __m256 H2_k_j = _mm256_loadu_ps(&(*H2)[p][j]);
+        __m256 H2_k_j = _mm256_loadu_ps(&H2_p[j]);
         H2_k_j = _mm256_max_ps(H2_k_j, re2);
-        _mm256_storeu_ps(&(*H2)[p][j], H2_k_j);
+        _mm256_storeu_ps(&H2_p[j], H2_k_j);
       }
-      float H2_new = H[p][ch].re[kFftLengthBy2] * H[p][ch].re[kFftLengthBy2] +
-                     H[p][ch].im[kFftLengthBy2] * H[p][ch].im[kFftLengthBy2];
-      (*H2)[p][kFftLengthBy2] = std::max((*H2)[p][kFftLengthBy2], H2_new);
+      float H2_new = H_p_ch.re[kFftLengthBy2] * H_p_ch.re[kFftLengthBy2] +
+                     H_p_ch.im[kFftLengthBy2] * H_p_ch.im[kFftLengthBy2];
+      H2_p[kFftLengthBy2] = std::max(H2_p[kFftLengthBy2], H2_new);
     }
   }
 }
@@ -53,7 +61,7 @@ void AdaptPartitions_Avx2(const RenderBuffer& render_buffer,
                           const FftData& G,
                           size_t num_partitions,
                           std::vector<std::vector<FftData>>* H) {
-  rtc::ArrayView<const std::vector<FftData>> render_buffer_data =
+  std::span<const std::vector<FftData>> render_buffer_data =
       render_buffer.GetFftBuffer();
   const size_t num_render_channels = render_buffer_data[0].size();
   const size_t lim1 = std::min(
@@ -124,7 +132,7 @@ void ApplyFilter_Avx2(const RenderBuffer& render_buffer,
   S->re.fill(0.f);
   S->im.fill(0.f);
 
-  rtc::ArrayView<const std::vector<FftData>> render_buffer_data =
+  std::span<const std::vector<FftData>> render_buffer_data =
       render_buffer.GetFftBuffer();
   const size_t num_render_channels = render_buffer_data[0].size();
   const size_t lim1 = std::min(
@@ -183,5 +191,4 @@ void ApplyFilter_Avx2(const RenderBuffer& render_buffer,
   } while (p < lim2);
 }
 
-}  // namespace aec3
 }  // namespace webrtc

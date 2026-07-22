@@ -12,8 +12,8 @@
 #define MODULES_AUDIO_PROCESSING_AGC2_RNN_VAD_AUTO_CORRELATION_H_
 
 #include <memory>
+#include <span>
 
-#include "api/array_view.h"
 #include "modules/audio_processing/agc2/rnn_vad/common.h"
 #include "modules/audio_processing/utility/pffft_wrapper.h"
 
@@ -31,10 +31,9 @@ class AutoCorrelationCalculator {
   ~AutoCorrelationCalculator();
 
   // Computes the auto-correlation coefficients for a target pitch interval.
-  // |auto_corr| indexes are inverted lags.
-  void ComputeOnPitchBuffer(
-      rtc::ArrayView<const float, kBufSize12kHz> pitch_buf,
-      rtc::ArrayView<float, kNumLags12kHz> auto_corr);
+  // `auto_corr` indexes are inverted lags.
+  void ComputeOnPitchBuffer(std::span<const float, kBufSize12kHz> pitch_buf,
+                            std::span<float, kNumLags12kHz> auto_corr);
 
  private:
   Pffft fft_;

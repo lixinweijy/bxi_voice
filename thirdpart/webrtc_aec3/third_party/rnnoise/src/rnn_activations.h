@@ -4,11 +4,14 @@
    Redistribution and use in source and binary forms, with or without
    modification, are permitted provided that the following conditions
    are met:
+
    - Redistributions of source code must retain the above copyright
    notice, this list of conditions and the following disclaimer.
+
    - Redistributions in binary form must reproduce the above copyright
    notice, this list of conditions and the following disclaimer in the
    documentation and/or other materials provided with the distribution.
+
    THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS
    ``AS IS'' AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT
    LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR
@@ -21,10 +24,14 @@
    NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS
    SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 */
+
 #ifndef THIRD_PARTY_RNNOISE_SRC_RNN_ACTIVATIONS_H_
 #define THIRD_PARTY_RNNOISE_SRC_RNN_ACTIVATIONS_H_
+
 #include <cmath>
+
 namespace rnnoise {
+
 inline float TansigApproximated(float x) {
   static constexpr float kTansigTable[201] = {
       0.000000f, 0.039979f, 0.079830f, 0.119427f, 0.158649f, 0.197375f,
@@ -62,6 +69,7 @@ inline float TansigApproximated(float x) {
       1.000000f, 1.000000f, 1.000000f, 1.000000f, 1.000000f, 1.000000f,
       1.000000f, 1.000000f, 1.000000f,
   };
+
   // Tests are reversed to catch NaNs.
   if (!(x < 8.f))
     return 1.f;
@@ -80,11 +88,15 @@ inline float TansigApproximated(float x) {
   y = y + x * (1.f - y * y) * (1.f - y * x);
   return sign * y;
 }
+
 inline float SigmoidApproximated(const float x) {
   return 0.5f + 0.5f * TansigApproximated(0.5f * x);
 }
+
 inline float RectifiedLinearUnit(const float x) {
   return x < 0.f ? 0.f : x;
 }
+
 }  // namespace rnnoise
+
 #endif  // THIRD_PARTY_RNNOISE_SRC_RNN_ACTIVATIONS_H_
