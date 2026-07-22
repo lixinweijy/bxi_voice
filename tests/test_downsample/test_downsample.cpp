@@ -14,7 +14,6 @@
 #include <chrono>
 #include <random>
 #include <cstring>
-#include <immintrin.h>
 
 // --- 原始版本 ---
 static std::vector<uint8_t>

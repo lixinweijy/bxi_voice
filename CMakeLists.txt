@@ -180,7 +180,11 @@ endif()
 
 # 设置 core_lib 的 RPATH 为当前目录，方便它找旁边的 webrtc 等库
 set_target_properties(core_lib PROPERTIES INSTALL_RPATH "${AWSOME_LIB_INSTALL_RPATH}")
-target_compile_options(core_lib PRIVATE -O3 -msse4.1)
+target_compile_options(core_lib PRIVATE -O3)
+string(TOLOWER "${CMAKE_SYSTEM_PROCESSOR}" AWSOME_SYSTEM_PROCESSOR_LOWER)
+if(AWSOME_SYSTEM_PROCESSOR_LOWER MATCHES "^(x86_64|amd64|i[3-6]86)$")
+    target_compile_options(core_lib PRIVATE -msse4.1)
+endif()
 
 # ================= 编译主程序 =================
 add_executable(bxi-voice src/main.cpp)
