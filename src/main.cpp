@@ -11,10 +11,13 @@
 #include "iostream"
 #include "voice_dialog/VoiceDialog.hpp"
 #include "portaudio.h"
+#include <atomic>
+#include <chrono>
 #include <csignal>
 #include <memory>
 #include <stdexcept>
 #include <string>
+#include <thread>
 #include <unistd.h>
 #include <vector>
 #include <fstream>
@@ -161,14 +164,16 @@ bool custom_reply(const std::string &userquery,
 }
 std::shared_ptr<konodoki::VoiceDialog> voice_dialog;
 std::string reply_file = "config/custom_reply.json";
-void signal_handler(int signal)
+volatile std::sig_atomic_t shutdown_signal = 0;
+
+void signal_handler(int signal_number)
 {
-    if (signal == SIGINT) {
-        if (voice_dialog) {
-            voice_dialog->Stop();
-        }
-        std::cout << "程序结束!" << std::endl;
+    if (shutdown_signal != 0) {
+        // Graceful shutdown is already in progress. A second signal is an
+        // explicit request to leave immediately; _exit is signal-safe.
+        _exit(128 + signal_number);
     }
+    shutdown_signal = signal_number;
 }
 int main(int argc, char **argv)
 {
@@ -214,10 +219,14 @@ int main(int argc, char **argv)
     }
     //主程序
     std::signal(SIGINT, signal_handler);
+    std::signal(SIGTERM, signal_handler);
     konodoki::VoiceDialogOptions options(cli.save_result, custom_reply,
                                          response_cb, cli.hello);
     options.status_cb = status_cb;
     options.wait_for_user_cb = wait_for_user_cb;
+    std::atomic<bool> run_finished{ false };
+    std::thread shutdown_thread;
+    int exit_code = 0;
     try {
         if (!cli.session_file.empty()) {
             voice_dialog = std::make_shared<konodoki::VoiceDialog>(
@@ -226,10 +235,29 @@ int main(int argc, char **argv)
             voice_dialog = std::make_shared<konodoki::VoiceDialog>(
                 cli.config_file, std::move(options));
         }
+
+        shutdown_thread = std::thread([&run_finished]() {
+            using namespace std::chrono_literals;
+            while (!run_finished.load(std::memory_order_acquire) &&
+                   shutdown_signal == 0) {
+                std::this_thread::sleep_for(20ms);
+            }
+            if (shutdown_signal != 0) {
+                std::cerr << "收到退出信号，正在停止程序；再次 Ctrl+C 可强制退出"
+                          << std::endl;
+                auto dialog = voice_dialog;
+                if (dialog)
+                    dialog->Stop();
+            }
+        });
         voice_dialog->Run();
     } catch (std::exception const &e) {
         std::cerr << "运行失败: " << e.what() << std::endl;
-        return 1;
+        exit_code = 1;
     }
-    return 0;
+    run_finished.store(true, std::memory_order_release);
+    if (shutdown_thread.joinable())
+        shutdown_thread.join();
+    voice_dialog.reset();
+    return exit_code;
 }

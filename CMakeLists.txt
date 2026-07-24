@@ -14,7 +14,7 @@ set(PA_BUILD_SHARED_LIBS OFF CACHE BOOL "Build PortAudio as a static library" FO
 set(PA_BUILD_TESTS OFF CACHE BOOL "Disable PortAudio tests" FORCE)
 set(PA_BUILD_EXAMPLES OFF CACHE BOOL "Disable PortAudio examples" FORCE)
 set(PA_USE_JACK OFF CACHE BOOL "Disable optional PortAudio JACK backend" FORCE)
-set(PA_USE_PULSEAUDIO OFF CACHE BOOL "Disable optional PortAudio PulseAudio backend" FORCE)
+set(PA_USE_PULSEAUDIO ON CACHE BOOL "Enable PortAudio PulseAudio backend when available" FORCE)
 set(PA_USE_SNDIO OFF CACHE BOOL "Disable optional PortAudio sndio backend" FORCE)
 set(PA_USE_OSS OFF CACHE BOOL "Disable optional PortAudio OSS backend" FORCE)
 set(BUILD_EXAMPLES OFF CACHE BOOL "Disable bundled third-party examples" FORCE)
