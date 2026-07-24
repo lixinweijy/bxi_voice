@@ -3,6 +3,7 @@
 #include "AudioPlaybackQueue.hpp"
 #include "VoiceDialogConfig.hpp"
 
+#include <atomic>
 #include <cstdint>
 #include <vector>
 
@@ -20,6 +21,7 @@ private:
     VoiceDialogTtsAudioConfig config_;
     AudioPlaybackQueue &playback_;
     float sample_convert_rate_{ 1.0f };
+    std::atomic_bool first_packet_logged_{ false };
 };
 
 } // namespace konodoki::voice_dialog

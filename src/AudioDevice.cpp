@@ -14,6 +14,7 @@
 #include <algorithm>
 #include <cstddef>
 #include <cstdint>
+#include <cstdlib>
 #include <cstdio>
 #include <cstring>
 #include <functional>
@@ -378,12 +379,17 @@ PaError AudioDevice::openStreamByName(const char *inputDeviceName,
     auto requests_pulse = [](const char *name) {
         return name && std::string(name) == "pulse";
     };
+    auto requests_system_default = [](const char *name) {
+        return name && std::string(name) == "default";
+    };
 
     // 处理输入设备
     if (inputDeviceName != NULL && strlen(inputDeviceName) > 0) {
         memset(&inputParams, 0, sizeof(PaStreamParameters));
         PaDeviceIndex devIndex = requests_pulse(inputDeviceName) ?
                                      pulse_default_device(true) :
+                                 requests_system_default(inputDeviceName) ?
+                                     Pa_GetDefaultInputDevice() :
                                      findDeviceByName(inputDeviceName, -1);
         
         if (devIndex != paNoDevice) {
@@ -399,9 +405,12 @@ PaError AudioDevice::openStreamByName(const char *inputDeviceName,
                 inputParamsPtr = &inputParams;
                 foundAnyDevice = true;
                 std::ostringstream oss;
+                const PaHostApiInfo *hostInfo =
+                    Pa_GetHostApiInfo(devInfo->hostApi);
                 oss << "输入设备: [" << devIndex << "] "
                     << devInfo->name
-                    << " (输入通道: " << inputParams.channelCount
+                    << " (API: " << (hostInfo ? hostInfo->name : "unknown")
+                    << ", 输入通道: " << inputParams.channelCount
                     << ", 延迟: " << inputParams.suggestedLatency
                     << ")";
                 emit_status(oss.str());
@@ -424,6 +433,8 @@ PaError AudioDevice::openStreamByName(const char *inputDeviceName,
         memset(&outputParams, 0, sizeof(PaStreamParameters));
         PaDeviceIndex devIndex = requests_pulse(outputDeviceName) ?
                                      pulse_default_device(false) :
+                                 requests_system_default(outputDeviceName) ?
+                                     Pa_GetDefaultOutputDevice() :
                                      findDeviceByName(outputDeviceName, -1);
         
         if (devIndex != paNoDevice) {
@@ -439,9 +450,12 @@ PaError AudioDevice::openStreamByName(const char *inputDeviceName,
                 outputParamsPtr = &outputParams;
                 foundAnyDevice = true;
                 std::ostringstream oss;
+                const PaHostApiInfo *hostInfo =
+                    Pa_GetHostApiInfo(devInfo->hostApi);
                 oss << "输出设备: [" << devIndex << "] "
                     << devInfo->name
-                    << " (输出通道: " << outputParams.channelCount
+                    << " (API: " << (hostInfo ? hostInfo->name : "unknown")
+                    << ", 输出通道: " << outputParams.channelCount
                     << ", 延迟: " << outputParams.suggestedLatency
                     << ")";
                 emit_status(oss.str());
@@ -744,16 +758,21 @@ int AudioDevice::audio_cb(const void *inputBuffer, void *outputBuffer,
         return paAbort;
     }
     if (!in) {
-        memset(out, 0, sizeof(AudioDeviceFrameType) * framesPerBuffer);
-        LOG(WARNING) << "PortAudio 回调没有输入缓冲区，本帧使用静音";
-        return paContinue;
+        if (!missing_input_logged_.exchange(true)) {
+            LOG(WARNING) << "PortAudio 回调没有输入缓冲区；麦克风本帧使用静音，扬声器继续播放";
+        }
     }
     //判断播放队列有没有东西
-    size_t readable = _speaker_rb.readable();
-    if (readable > 0) {
-        size_t frames_to_read =
-            std::min(static_cast<size_t>(framesPerBuffer), readable);
-        _speaker_rb.read(_speaker_buf.get(), frames_to_read);
+    size_t frames_to_read = 0;
+    {
+        std::lock_guard<std::mutex> lock(speaker_rb_mtx_);
+        frames_to_read = std::min(static_cast<size_t>(framesPerBuffer),
+                                  _speaker_rb.readable());
+        if (frames_to_read > 0) {
+            _speaker_rb.read(_speaker_buf.get(), frames_to_read);
+        }
+    }
+    if (frames_to_read > 0) {
         subtract_saturating(_speaker_buffered_frames, frames_to_read);
         memcpy(out, _speaker_buf.get(),
                frames_to_read * sizeof(AudioDeviceFrameType));
@@ -761,6 +780,15 @@ int AudioDevice::audio_cb(const void *inputBuffer, void *outputBuffer,
             memset(out + frames_to_read, 0,
                    (framesPerBuffer - frames_to_read) *
                        sizeof(AudioDeviceFrameType));
+        }
+        if (!speaker_callback_logged_.exchange(true)) {
+            int peak = 0;
+            for (size_t i = 0; i < frames_to_read; ++i) {
+                peak = std::max(peak, std::abs(static_cast<int>(out[i])));
+            }
+            LOG(INFO) << "PortAudio 首次取得扬声器 PCM: samples="
+                      << frames_to_read << ", peak=" << peak
+                      << ", callback_flags=" << statusFlags;
         }
         // 消费后通知，让写入线程检查水位
         play_cv_.notify_one();
@@ -778,8 +806,12 @@ int AudioDevice::audio_cb(const void *inputBuffer, void *outputBuffer,
     const int frames_before = std::min(
         _SampleRate - _DelayMs * _SampleRate / 1000, _SampleRate - _FrameSize);
     AEC_Item _tmp_aec_item(framesPerBuffer);
-    memcpy(_tmp_aec_item.micro.data(), in,
-           framesPerBuffer * sizeof(AudioDeviceFrameType));
+    if (in) {
+        memcpy(_tmp_aec_item.micro.data(), in,
+               framesPerBuffer * sizeof(AudioDeviceFrameType));
+    } else {
+        std::fill(_tmp_aec_item.micro.begin(), _tmp_aec_item.micro.end(), 0);
+    }
     memcpy(_tmp_aec_item.ref.data(), _speaker_ref_buf.get() + frames_before,
            framesPerBuffer * sizeof(AudioDeviceFrameType));
     enqueue_aec_item(std::move(_tmp_aec_item));
@@ -986,9 +1018,26 @@ void AudioDevice::write(AudioDeviceFrameType *data, size_t size)
 {
     if (!data || size == 0)
         return;
-    _speaker_rb.write(data, size);
-    _speaker_buffered_frames.fetch_add(size, std::memory_order_relaxed);
+    {
+        std::lock_guard<std::mutex> lock(speaker_rb_mtx_);
+        _speaker_rb.write(data, size);
+        // 在释放 ring buffer 锁之前更新水位，避免回调已读走数据后
+        // 写线程才增加计数，造成“幽灵积压”并永久阻塞播放队列。
+        _speaker_buffered_frames.fetch_add(size, std::memory_order_relaxed);
+    }
     _speaker_write_generation.fetch_add(1, std::memory_order_relaxed);
+    if (!speaker_write_logged_.exchange(true)) {
+        int peak = 0;
+        uint64_t abs_sum = 0;
+        for (size_t i = 0; i < size; ++i) {
+            const int magnitude = std::abs(static_cast<int>(data[i]));
+            peak = std::max(peak, magnitude);
+            abs_sum += static_cast<uint64_t>(magnitude);
+        }
+        LOG(INFO) << "首次写入扬声器 PCM: samples=" << size
+                  << ", peak=" << peak
+                  << ", avg_abs=" << (abs_sum / size);
+    }
 }
 void AudioDevice::waitPlayingConsumption()
 {

@@ -133,6 +133,8 @@ private:
     //播放环形缓冲区
     std::mutex play_cv_mtx_;
     std::condition_variable play_cv_;
+    // MagicRingBuffer 本身不保证线程安全：播放线程写，PortAudio 回调线程读。
+    std::mutex speaker_rb_mtx_;
     MagicRingBuffer<AudioDeviceFrameType> _speaker_rb;
     std::shared_ptr<AudioDeviceFrameType[]>
         _speaker_buf; //临时存储从ringbuf中取出的数据
@@ -157,6 +159,9 @@ private:
     std::deque<WakePrerollFrame> _wake_preroll;
     std::atomic<size_t> _speaker_buffered_frames{ 0 };
     std::atomic<size_t> _speaker_write_generation{ 0 };
+    std::atomic_bool speaker_write_logged_{ false };
+    std::atomic_bool speaker_callback_logged_{ false };
+    std::atomic_bool missing_input_logged_{ false };
     bool _wake_active{ false };
     int _wake_preroll_max_frames{ 0 };
     int _wake_speaker_idle_timeout_frames{ 0 };

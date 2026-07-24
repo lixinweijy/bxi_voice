@@ -2,6 +2,8 @@
 
 #include "audio_resample.hpp"
 
+#include <algorithm>
+#include <cstdlib>
 #include <cstring>
 #include <ng-log/logging.h>
 #include <utility>
@@ -56,6 +58,19 @@ void TtsAudioPipeline::handle_audio(std::vector<uint8_t> const &ttsdata)
     std::vector<AudioDeviceFrameType> buffer;
     buffer.resize(tts_16k.size() / sample_bytes);
     memcpy(buffer.data(), tts_16k.data(), tts_16k.size());
+    if (!first_packet_logged_.exchange(true)) {
+        int peak = 0;
+        uint64_t abs_sum = 0;
+        for (auto sample : buffer) {
+            const int magnitude = std::abs(static_cast<int>(sample));
+            peak = std::max(peak, magnitude);
+            abs_sum += static_cast<uint64_t>(magnitude);
+        }
+        LOG(INFO) << "收到首包 TTS PCM: input_bytes=" << ttsdata.size()
+                  << ", output_samples=" << buffer.size()
+                  << ", peak=" << peak
+                  << ", avg_abs=" << (abs_sum / buffer.size());
+    }
     playback_.enqueue(std::move(buffer));
 }
 
