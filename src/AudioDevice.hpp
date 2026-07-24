@@ -121,6 +121,8 @@ private:
     const int _SampleRate;
     const int _FrameSize;
     int _DelayMs;
+    int _input_channels{ 1 };
+    int _output_channels{ 1 };
     PaStream *stream;
     static int paCallback(const void *inputBuffer, void *outputBuffer,
                           unsigned long framesPerBuffer,

@@ -473,91 +473,111 @@ PaError AudioDevice::openStreamByName(const char *inputDeviceName,
         useDefaultOutput = true;
     }
 
-    // 如果任何一个设备需要使用默认设备，就用 Pa_OpenDefaultStream
-    if (useDefaultInput || useDefaultOutput || !foundAnyDevice) {
-        int inputChannels = 0;
-        int outputChannels = 0;
-        
-        // 打印默认设备信息
-        if (useDefaultInput) {
-            PaDeviceIndex defaultInput = Pa_GetDefaultInputDevice();
-            if (defaultInput != paNoDevice) {
-                const PaDeviceInfo *defaultInputInfo = Pa_GetDeviceInfo(defaultInput);
-                std::ostringstream oss;
-                oss << "默认输入设备: [" << defaultInput << "] "
-                    << defaultInputInfo->name
-                    << " (最大输入通道: "
-                    << defaultInputInfo->maxInputChannels << ")";
-                emit_status(oss.str());
-            } else {
-                LOG(WARNING) << "没有可用的默认输入设备";
-            }
-        }
-        
-        if (useDefaultOutput) {
-            PaDeviceIndex defaultOutput = Pa_GetDefaultOutputDevice();
-            if (defaultOutput != paNoDevice) {
-                const PaDeviceInfo *defaultOutputInfo = Pa_GetDeviceInfo(defaultOutput);
-                std::ostringstream oss;
-                oss << "默认输出设备: [" << defaultOutput << "] "
-                    << defaultOutputInfo->name
-                    << " (最大输出通道: "
-                    << defaultOutputInfo->maxOutputChannels << ")";
-                emit_status(oss.str());
-            } else {
-                LOG(WARNING) << "没有可用的默认输出设备";
-            }
-        }
-        
-        // 确定输入通道数
-        if (!useDefaultInput && inputParamsPtr != NULL) {
-            inputChannels = inputParamsPtr->channelCount;
-        } else if (useDefaultInput && (inputDeviceName != NULL || foundAnyDevice)) {
-            inputChannels = numChannels;
-        } else if (!foundAnyDevice && inputDeviceName == NULL && outputDeviceName == NULL) {
-            inputChannels = 1;
-            outputChannels = 1;
-        }
-        
-        // 确定输出通道数
-        if (!useDefaultOutput && outputParamsPtr != NULL) {
-            outputChannels = outputParamsPtr->channelCount;
-        } else if (useDefaultOutput && (outputDeviceName != NULL || foundAnyDevice)) {
-            outputChannels = numChannels;
-        } else if (!foundAnyDevice && inputDeviceName == NULL && outputDeviceName == NULL) {
-            inputChannels = 1;
-            outputChannels = 1;
-        }
-        
-        // 如果只需要输出或只需要输入
-        if (inputDeviceName == NULL && inputParamsPtr == NULL) {
-            inputChannels = 0;
-        }
-        if (outputDeviceName == NULL && outputParamsPtr == NULL) {
-            outputChannels = 0;
-        }
-        
-        {
+    const bool openDefaults =
+        useDefaultInput || useDefaultOutput || !foundAnyDevice;
+    int inputChannels = inputDeviceName ? numChannels : 0;
+    int outputChannels = outputDeviceName ? numChannels : 0;
+    int maxInputChannels = inputChannels;
+    int maxOutputChannels = outputChannels;
+
+    if (openDefaults) {
+        const PaDeviceIndex defaultInput = Pa_GetDefaultInputDevice();
+        const PaDeviceIndex defaultOutput = Pa_GetDefaultOutputDevice();
+        const PaDeviceInfo *defaultInputInfo =
+            defaultInput == paNoDevice ? nullptr : Pa_GetDeviceInfo(defaultInput);
+        const PaDeviceInfo *defaultOutputInfo = defaultOutput == paNoDevice ?
+                                                    nullptr :
+                                                    Pa_GetDeviceInfo(defaultOutput);
+        maxInputChannels = defaultInputInfo ? defaultInputInfo->maxInputChannels : 0;
+        maxOutputChannels = defaultOutputInfo ? defaultOutputInfo->maxOutputChannels : 0;
+        if (inputDeviceName && defaultInputInfo) {
             std::ostringstream oss;
-            oss << "使用 Pa_OpenDefaultStream (输入通道: "
-                << inputChannels << ", 输出通道: " << outputChannels
-                << ", 采样率: " << sampleRate << ")";
+            oss << "默认输入设备: [" << defaultInput << "] "
+                << defaultInputInfo->name << " (最大输入通道: "
+                << maxInputChannels << ")";
             emit_status(oss.str());
         }
-        
-        err = Pa_OpenDefaultStream(stream, 
-                                   inputChannels,
-                                   outputChannels,
-                                   paInt16,
-                                   sampleRate,
-                                   framesPerBuffer,
-                                   cb,
-                                   userdata);
+        if (outputDeviceName && defaultOutputInfo) {
+            std::ostringstream oss;
+            oss << "默认输出设备: [" << defaultOutput << "] "
+                << defaultOutputInfo->name << " (最大输出通道: "
+                << maxOutputChannels << ")";
+            emit_status(oss.str());
+        }
     } else {
-        // 两个设备都成功找到且都是指定的，使用 Pa_OpenStream
-        emit_status("使用 Pa_OpenStream (指定设备)");
-        err = Pa_OpenStream(stream, inputParamsPtr, outputParamsPtr,
-                            sampleRate, framesPerBuffer, paNoFlag, cb, userdata);
+        maxInputChannels = inputParamsPtr ?
+                               Pa_GetDeviceInfo(inputParamsPtr->device)->maxInputChannels :
+                               0;
+        maxOutputChannels = outputParamsPtr ?
+                                Pa_GetDeviceInfo(outputParamsPtr->device)->maxOutputChannels :
+                                0;
+    }
+
+    auto channel_candidates = [](int requested, int maximum) {
+        std::vector<int> result;
+        auto add = [&result, maximum](int channels) {
+            if (channels >= 0 && channels <= maximum &&
+                std::find(result.begin(), result.end(), channels) == result.end()) {
+                result.push_back(channels);
+            }
+        };
+        if (requested == 0) {
+            result.push_back(0);
+            return result;
+        }
+        add(requested); // 优先保持内部单声道格式。
+        add(2);         // 常见声卡原生格式。
+        add(maximum);   // 最后尝试设备声明的原生最大声道数。
+        return result;
+    };
+
+    const auto inputCandidates =
+        channel_candidates(inputChannels, maxInputChannels);
+    const auto outputCandidates =
+        channel_candidates(outputChannels, maxOutputChannels);
+    err = paInvalidChannelCount;
+    for (int candidateInput : inputCandidates) {
+        for (int candidateOutput : outputCandidates) {
+            PaStreamParameters candidateInputParams{};
+            PaStreamParameters candidateOutputParams{};
+            PaStreamParameters *candidateInputPtr = nullptr;
+            PaStreamParameters *candidateOutputPtr = nullptr;
+            if (!openDefaults) {
+                if (inputParamsPtr) {
+                    candidateInputParams = *inputParamsPtr;
+                    candidateInputParams.channelCount = candidateInput;
+                    candidateInputPtr = &candidateInputParams;
+                }
+                if (outputParamsPtr) {
+                    candidateOutputParams = *outputParamsPtr;
+                    candidateOutputParams.channelCount = candidateOutput;
+                    candidateOutputPtr = &candidateOutputParams;
+                }
+            }
+
+            *stream = nullptr;
+            if (openDefaults) {
+                err = Pa_OpenDefaultStream(stream, candidateInput,
+                                           candidateOutput, paInt16, sampleRate,
+                                           framesPerBuffer, cb, userdata);
+            } else {
+                err = Pa_OpenStream(stream, candidateInputPtr,
+                                    candidateOutputPtr, sampleRate,
+                                    framesPerBuffer, paNoFlag, cb, userdata);
+            }
+            if (err == paNoError) {
+                _input_channels = candidateInput;
+                _output_channels = candidateOutput;
+                std::ostringstream oss;
+                oss << "PortAudio 声道协商成功: 输入=" << candidateInput
+                    << "，输出=" << candidateOutput
+                    << "，采样率=" << sampleRate;
+                emit_status(oss.str());
+                break;
+            }
+        }
+        if (err == paNoError)
+            break;
     }
 
     if (err != paNoError) {
@@ -565,7 +585,9 @@ PaError AudioDevice::openStreamByName(const char *inputDeviceName,
     } else {
         std::ostringstream oss;
         oss << "成功打开流 (采样率: " << sampleRate
-            << " Hz, 缓冲: " << framesPerBuffer << " frames)";
+            << " Hz, 输入通道: " << _input_channels
+            << ", 输出通道: " << _output_channels
+            << ", 缓冲: " << framesPerBuffer << " frames)";
         emit_status(oss.str());
     }
 
@@ -774,12 +796,21 @@ int AudioDevice::audio_cb(const void *inputBuffer, void *outputBuffer,
     }
     if (frames_to_read > 0) {
         subtract_saturating(_speaker_buffered_frames, frames_to_read);
-        memcpy(out, _speaker_buf.get(),
-               frames_to_read * sizeof(AudioDeviceFrameType));
         if (frames_to_read < framesPerBuffer) {
-            memset(out + frames_to_read, 0,
+            memset(_speaker_buf.get() + frames_to_read, 0,
                    (framesPerBuffer - frames_to_read) *
                        sizeof(AudioDeviceFrameType));
+        }
+        if (_output_channels == 1) {
+            memcpy(out, _speaker_buf.get(),
+                   framesPerBuffer * sizeof(AudioDeviceFrameType));
+        } else {
+            for (size_t frame = 0; frame < framesPerBuffer; ++frame) {
+                for (int channel = 0; channel < _output_channels; ++channel) {
+                    out[frame * _output_channels + channel] =
+                        _speaker_buf.get()[frame];
+                }
+            }
         }
         if (!speaker_callback_logged_.exchange(true)) {
             int peak = 0;
@@ -788,27 +819,41 @@ int AudioDevice::audio_cb(const void *inputBuffer, void *outputBuffer,
             }
             LOG(INFO) << "PortAudio 首次取得扬声器 PCM: samples="
                       << frames_to_read << ", peak=" << peak
+                      << ", output_channels=" << _output_channels
                       << ", callback_flags=" << statusFlags;
         }
         // 消费后通知，让写入线程检查水位
         play_cv_.notify_one();
     } else {
-        memset(out, 0, sizeof(AudioDeviceFrameType) * framesPerBuffer);
+        memset(_speaker_buf.get(), 0,
+               sizeof(AudioDeviceFrameType) * framesPerBuffer);
+        memset(out, 0, sizeof(AudioDeviceFrameType) * framesPerBuffer *
+                           _output_channels);
         // 缓冲区空了也通知，让写入线程可以继续填充
         play_cv_.notify_one();
     }
     //存储1秒内的所有播放过的声音，用于回声消除
     memcpy(_speaker_ref_buf.get(), _speaker_ref_buf.get() + framesPerBuffer,
            (_SampleRate - framesPerBuffer) * sizeof(AudioDeviceFrameType));
-    memcpy(_speaker_ref_buf.get() + _SampleRate - framesPerBuffer, out,
+    memcpy(_speaker_ref_buf.get() + _SampleRate - framesPerBuffer,
+           _speaker_buf.get(),
            framesPerBuffer * sizeof(AudioDeviceFrameType));
     //构建一包回声消除数据包
     const int frames_before = std::min(
         _SampleRate - _DelayMs * _SampleRate / 1000, _SampleRate - _FrameSize);
     AEC_Item _tmp_aec_item(framesPerBuffer);
-    if (in) {
+    if (in && _input_channels == 1) {
         memcpy(_tmp_aec_item.micro.data(), in,
                framesPerBuffer * sizeof(AudioDeviceFrameType));
+    } else if (in && _input_channels > 1) {
+        for (size_t frame = 0; frame < framesPerBuffer; ++frame) {
+            int64_t sum = 0;
+            for (int channel = 0; channel < _input_channels; ++channel) {
+                sum += in[frame * _input_channels + channel];
+            }
+            _tmp_aec_item.micro[frame] =
+                static_cast<AudioDeviceFrameType>(sum / _input_channels);
+        }
     } else {
         std::fill(_tmp_aec_item.micro.begin(), _tmp_aec_item.micro.end(), 0);
     }
