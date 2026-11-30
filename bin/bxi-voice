@@ -1,0 +1,6 @@
+#!/bin/bash
+# 遥控器（remote_controller 的 xbox_default.yaml start 动作）会执行：
+#   su bxi -c "cd /home/bxi/bxi_ws/bxi_voice && ./bin/bxi-voice"
+# 真正的二进制在 build/ 下，这里做一层包装：指定 doubao 配置（bxi.json 的 key 已失效 401）
+cd "$(dirname "$0")/.." || exit 1
+exec ./build/bxi-voice --config config/doubao.json "$@"
