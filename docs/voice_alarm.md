@@ -39,15 +39,18 @@ S IY1 M UW1 N #0.1 @seemun
 }
 ```
 
-当前 ELF4 ARM-01 保留用户设置的 60°C。省略配置时程序默认 10°C。温度取 CPU/SoC 相关传感器最高值，严格大于阈值才报警。
+当前 ELF4 ARM-01 按用户要求设为 60°C，省略该字段时也默认 60°C。温度取 CPU/SoC 相关传感器最高值，每秒采样一次。持续超温时按以下间隔排队一轮三声蜂鸣：
 
-当前检查及重复报警间隔为20秒，位于 `src/main.cpp`：
+| 温度 | 一轮报警间隔 |
+| --- | --- |
+| ≤60°C | 不报警 |
+| >60°C 且 ≤70°C | 20 秒 |
+| >70°C 且 ≤80°C | 10 秒 |
+| >80°C | 5 秒 |
 
-```cpp
-next_temperature_check = now + 20s;
-```
+严格高于才进入下一档：整70°C仍为20秒，整80°C仍为10秒。第一次超温立即报警；后续用当前温度所在档位的间隔与上次报警时间比较，升温缩短、降温延长间隔。降到阈值及以下后清除计时，再次超温立即报警。间隔从排队时刻计算，每秒采样可能带来约一秒检测延迟，实际发声仍受已有播放队列影响。
 
-每次检查若仍然超温，就排队三声蜂鸣。改 JSON 阈值后需重启；改源码间隔后需重新编译再重启。
+起报阈值在 JSON 的 `cpu_temperature.alarm_threshold_c`；70/80°C 分界及20/10/5秒间隔在 `src/TemperatureAlarmSchedule.hpp` 的 `temperature_alarm_interval()`，采样周期在 `src/main.cpp` 的 `next_temperature_check = now + 1s`。改 JSON 后重启；改源码后重新编译再重启。
 
 ```bash
 cmake --build build --target bxi-voice -j4
@@ -59,6 +62,9 @@ cmake --build build --target bxi-voice -j4
 ## 验证
 
 ```bash
+g++ -std=c++17 -Wall -Wextra -Werror -Isrc tests/test_temperature_alarm_schedule.cpp -o /tmp/test-temperature-alarm-schedule
+/tmp/test-temperature-alarm-schedule
+
 g++ -std=c++17 -Wall -Wextra -Werror -Isrc/voice_dialog tests/test_temperature_alarm.cpp -o /tmp/test-temperature-alarm
 /tmp/test-temperature-alarm
 
@@ -66,4 +72,4 @@ g++ -std=c++17 -Wall -Wextra -Werror -Isrc tests/test_cpu_temperature.cpp -o /tm
 /tmp/test-cpu-temperature
 ```
 
-测试覆盖三声时长、间隔静音、峰值限制、淡入淡出端点、1000 Hz 主频及 CPU 温度读取。实际启动时应看到 `sherpa-onnx 唤醒词检测已启用`；超温时看到 `[CPU温度蜂鸣报警] 已排队：滴滴滴`，随后由现有 PortAudio 通路输出。
+测试覆盖60/70/80°C边界、连续计时、升降档、恢复后再超温，以及三声时长、间隔静音、峰值限制、淡入淡出端点、1000 Hz 主频及 CPU 温度读取。实际启动时应看到 `sherpa-onnx 唤醒词检测已启用`；超温时看到 `[CPU温度蜂鸣报警] 已排队：滴滴滴`，随后由现有 PortAudio 通路输出。

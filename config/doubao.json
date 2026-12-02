@@ -1,4 +1,7 @@
 {
+    "cpu_temperature": {
+        "alarm_threshold_c": 60.0
+    },
     "voice_provider": "doubao",
     "audio_device": {
         "input_device_name": "hw:3,0",

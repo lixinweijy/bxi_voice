@@ -12,6 +12,7 @@
 #include "voice_dialog/VoiceDialog.hpp"
 #include "portaudio.h"
 #include "CpuTemperatureMonitor.hpp"
+#include "TemperatureAlarmSchedule.hpp"
 #include <atomic>
 #include <chrono>
 #include <cmath>
@@ -236,7 +237,7 @@ int main(int argc, char **argv)
         const auto config = nlohmann::json::parse(config_stream);
         const double alarm_threshold_c =
             config.value("cpu_temperature", nlohmann::json::object())
-                .value("alarm_threshold_c", 10.0);
+                .value("alarm_threshold_c", 60.0);
         if (!std::isfinite(alarm_threshold_c))
             throw std::runtime_error("cpu_temperature.alarm_threshold_c must be finite");
 
@@ -251,6 +252,7 @@ int main(int argc, char **argv)
         shutdown_thread = std::thread([&run_finished, alarm_threshold_c]() {
             using namespace std::chrono_literals;
             auto next_temperature_check = std::chrono::steady_clock::now();
+            konodoki::TemperatureAlarmSchedule temperature_alarm;
             while (!run_finished.load(std::memory_order_acquire) &&
                    shutdown_signal == 0) {
                 const auto now = std::chrono::steady_clock::now();
@@ -262,7 +264,7 @@ int main(int argc, char **argv)
                                 << "当前=" << *temperature << "°C，报警阈值="
                                 << alarm_threshold_c << "°C";
                         status_cb("[CPU温度] " + message.str());
-                        if (*temperature > alarm_threshold_c) {
+                        if (temperature_alarm.due(*temperature, now, alarm_threshold_c)) {
                             LOG(ERROR) << "[CPU温度报警] " << message.str();
                             try {
                                 voice_dialog->BeepAlarm();
@@ -274,7 +276,7 @@ int main(int argc, char **argv)
                     } else {
                         LOG(ERROR) << "[CPU温度] 无法读取 CPU/SoC 温度传感器";
                     }
-                    next_temperature_check = now + 20s;
+                    next_temperature_check = now + 1s;
                 }
                 std::this_thread::sleep_for(20ms);
             }
