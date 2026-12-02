@@ -2,3 +2,4 @@
 # Format: <text-or-char> <token...>
 小 x iǎo
 半 b àn
+西穆恩 x ī m ù ēn

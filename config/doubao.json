@@ -4,8 +4,8 @@
     },
     "voice_provider": "doubao",
     "audio_device": {
-        "input_device_name": "hw:3,0",
-        "output_device_name": "hw:3,0"
+        "input_device_name": "bxi_usb",
+        "output_device_name": "bxi_usb"
     },
     "audio_keepalive": {
         "enabled": true,
@@ -38,7 +38,7 @@
     },
     "session": {
         "tts": {
-            "speaker": "ICL_zh_male_cixingnansang_tob",
+            "speaker": "saturn_zh_male_fengfashaonian_tob",
             "audio_config": {
                 "channel": 1,
                 "format": "pcm_s16le",

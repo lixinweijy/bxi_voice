@@ -14,3 +14,7 @@ models/kws/*
 !models/kws/keywords_raw.txt
 !models/kws/pinyin_overrides.txt
 bxi_voice/
+
+# Python runtime cache
+__pycache__/
+*.py[cod]
