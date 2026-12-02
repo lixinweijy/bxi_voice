@@ -420,6 +420,9 @@ endif()
 awsome_install_sanitized_config_tree(
     "${CMAKE_CURRENT_SOURCE_DIR}/config"
     "${AWSOME_INSTALL_CONFIGDIR}")
+awsome_install_optional_directory(
+    "${CMAKE_CURRENT_SOURCE_DIR}/config/prompts"
+    "${AWSOME_INSTALL_CONFIGDIR}/prompts")
 awsome_install_python_directory(
     "${CMAKE_CURRENT_SOURCE_DIR}/mcp_plugins_py"
     "${AWSOME_INSTALL_MCP_PY_DIR}")

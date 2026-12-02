@@ -1,4 +1,5 @@
 #include "VoiceDialogConfig.hpp"
+#include "CharacterManifestFile.hpp"
 
 #include "VoiceBackendConfigRegistry.hpp"
 #include "VoiceBackendRegistry.hpp"
@@ -692,6 +693,8 @@ VoiceDialogLoadedConfig build_config(std::string config_file_path,
                                      nlohmann::json session_json)
 {
     annotate_config_dir(connection_json, config_file_path);
+    load_character_manifest_file(session_json,
+        dirname(session_file_path.empty() ? config_file_path : session_file_path));
 
     VoiceDialogLoadedConfig cfg;
     cfg.config_file_path = std::move(config_file_path);
