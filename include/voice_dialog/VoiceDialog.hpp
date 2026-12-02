@@ -29,6 +29,7 @@ public:
 
     void Run();
     void Stop();
+    void BeepAlarm();
     ~VoiceDialog();
 
 private:

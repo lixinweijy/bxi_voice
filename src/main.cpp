@@ -11,8 +11,10 @@
 #include "iostream"
 #include "voice_dialog/VoiceDialog.hpp"
 #include "portaudio.h"
+#include "CpuTemperatureMonitor.hpp"
 #include <atomic>
 #include <chrono>
+#include <cmath>
 #include <csignal>
 #include <memory>
 #include <stdexcept>
@@ -21,6 +23,8 @@
 #include <unistd.h>
 #include <vector>
 #include <fstream>
+#include <iomanip>
+#include <sstream>
 #include <ng-log/logging.h>
 #include <unordered_map>
 #include <nlohmann/json.hpp>
@@ -228,6 +232,14 @@ int main(int argc, char **argv)
     std::thread shutdown_thread;
     int exit_code = 0;
     try {
+        std::ifstream config_stream(cli.config_file);
+        const auto config = nlohmann::json::parse(config_stream);
+        const double alarm_threshold_c =
+            config.value("cpu_temperature", nlohmann::json::object())
+                .value("alarm_threshold_c", 10.0);
+        if (!std::isfinite(alarm_threshold_c))
+            throw std::runtime_error("cpu_temperature.alarm_threshold_c must be finite");
+
         if (!cli.session_file.empty()) {
             voice_dialog = std::make_shared<konodoki::VoiceDialog>(
                 cli.config_file, cli.session_file, std::move(options));
@@ -236,10 +248,34 @@ int main(int argc, char **argv)
                 cli.config_file, std::move(options));
         }
 
-        shutdown_thread = std::thread([&run_finished]() {
+        shutdown_thread = std::thread([&run_finished, alarm_threshold_c]() {
             using namespace std::chrono_literals;
+            auto next_temperature_check = std::chrono::steady_clock::now();
             while (!run_finished.load(std::memory_order_acquire) &&
                    shutdown_signal == 0) {
+                const auto now = std::chrono::steady_clock::now();
+                if (now >= next_temperature_check) {
+                    const auto temperature = konodoki::read_cpu_temperature();
+                    if (temperature) {
+                        std::ostringstream message;
+                        message << std::fixed << std::setprecision(1)
+                                << "当前=" << *temperature << "°C，报警阈值="
+                                << alarm_threshold_c << "°C";
+                        status_cb("[CPU温度] " + message.str());
+                        if (*temperature > alarm_threshold_c) {
+                            LOG(ERROR) << "[CPU温度报警] " << message.str();
+                            try {
+                                voice_dialog->BeepAlarm();
+                                status_cb("[CPU温度蜂鸣报警] 已排队：滴滴滴");
+                            } catch (std::exception const &e) {
+                                LOG(ERROR) << "[CPU温度蜂鸣报警] " << e.what();
+                            }
+                        }
+                    } else {
+                        LOG(ERROR) << "[CPU温度] 无法读取 CPU/SoC 温度传感器";
+                    }
+                    next_temperature_check = now + 20s;
+                }
                 std::this_thread::sleep_for(20ms);
             }
             if (shutdown_signal != 0) {

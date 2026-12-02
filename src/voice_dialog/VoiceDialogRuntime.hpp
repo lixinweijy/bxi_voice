@@ -29,6 +29,7 @@ public:
 
     void Run();
     void Stop();
+    void BeepAlarm();
 
 private:
     void send_tts_text(bool first_chunk, bool last_chunk,

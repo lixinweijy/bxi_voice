@@ -69,6 +69,11 @@ void VoiceDialog::Stop()
     impl_->runtime.Stop();
 }
 
+void VoiceDialog::BeepAlarm()
+{
+    impl_->runtime.BeepAlarm();
+}
+
 VoiceDialog::~VoiceDialog() = default;
 
 } // namespace konodoki::voice_dialog

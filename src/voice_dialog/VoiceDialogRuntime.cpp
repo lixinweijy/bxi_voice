@@ -1,6 +1,7 @@
 #include "VoiceDialogRuntime.hpp"
 
 #include "VoiceBackendRegistry.hpp"
+#include "TemperatureAlarmTone.hpp"
 #include "mcp/McpPluginLoader.hpp"
 
 #include <memory>
@@ -117,6 +118,11 @@ void VoiceDialogRuntime::Initialize(VoiceDialogOptions options)
         }
     });
     playback_.start();
+}
+
+void VoiceDialogRuntime::BeepAlarm()
+{
+    playback_.enqueue(make_temperature_alarm_tone());
 }
 
 void VoiceDialogRuntime::send_tts_text(bool first_chunk, bool last_chunk,
