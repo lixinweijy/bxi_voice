@@ -3,4 +3,14 @@
 #   su bxi -c "cd /home/bxi/bxi_ws/bxi_voice && ./bin/bxi-voice"
 # 真正的二进制在 build/ 下，这里做一层包装：指定 doubao 配置（bxi.json 的 key 已失效 401）
 cd "$(dirname "$0")/.." || exit 1
+# USB HK MIC is 48 kHz stereo; ALSA plug converts the internal 16 kHz mono stream.
+export PA_ALSA_PLUGHW=1
+# This USB module was audible at its maximum PCM control setting.
+if [[ -r /proc/asound/MIC/stream0 ]] && grep -q "HK MIC" /proc/asound/MIC/stream0; then
+    amixer -c MIC sset PCM 80% unmute >/dev/null || exit 1
+    # This USB mic produces all-zero input at zero capture gain.
+    if amixer -c MIC sget Mic | grep -q 'Capture 0 \[0%\]'; then
+        amixer -c MIC sset Mic 60% cap >/dev/null || exit 1
+    fi
+fi
 exec ./build/bxi-voice --config config/doubao.json "$@"
